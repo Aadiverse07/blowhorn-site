@@ -23,7 +23,7 @@
         <img src="{{ .still | relURL }}" alt="" width="320" height="320" loading="lazy">
         {{- if eq (getenv "HUGO_PREVIEW") "true" }}
         {{- with .loop }}
-        <video class="posture-loop" data-src="{{ . | relURL }}" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
+        <video class="posture-loop" data-src="{{ (strings.TrimPrefix "/" .) | relURL }}" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
         {{- end }}
         {{- end }}
         <span class="visually-hidden">{{ .name }}, {{ .subtitle }}</span>
