@@ -8,7 +8,7 @@
   const render = index => {
     range.value = index;
     range.setAttribute('aria-valuetext', stops[index].dataset.postureLabel);
-    preview.style.setProperty('--posture-fill', `${index * 50}%`);
+    preview.dataset.stop = index;
   };
   const sync = () => {
     const index = stops.findIndex(stop => stop.checked);

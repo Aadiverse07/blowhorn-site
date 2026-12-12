@@ -21,8 +21,10 @@
       <input class="posture-radio visually-hidden" type="radio" name="posture-stop" id="posture-{{ .id }}" value="{{ .id }}"{{ if eq (getenv "HUGO_PREVIEW") "true" }} data-posture-label="{{ .name }}"{{ end }}{{ if .default }} checked{{ end }}>
       <label class="posture-figure" for="posture-{{ .id }}" data-tone="{{ .tone }}">
         <img src="{{ .still | relURL }}" alt="" width="320" height="320" loading="lazy">
+        {{- if eq (getenv "HUGO_PREVIEW") "true" }}
         {{- with .loop }}
         <video class="posture-loop" data-src="{{ . | relURL }}" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
+        {{- end }}
         {{- end }}
         <span class="visually-hidden">{{ .name }}, {{ .subtitle }}</span>
       </label>
