@@ -45,7 +45,7 @@
           "value": "None"
         }
       ],
-      "loop": "/assets/brand/cast/major-roe-safety-on-loop.webm"
+      "loop": "assets/brand/cast/major-roe-safety-on-loop.webm"
     },
     {
       "id": "standard",
@@ -89,7 +89,7 @@
           "value": "None"
         }
       ],
-      "loop": "/assets/brand/cast/major-roe-weapons-tight-loop.webm"
+      "loop": "assets/brand/cast/major-roe-weapons-tight-loop.webm"
     },
     {
       "id": "brisk",
