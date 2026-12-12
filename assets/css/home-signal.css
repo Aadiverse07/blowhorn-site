@@ -1496,9 +1496,9 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   background: var(--near-black);
   color: var(--cream);
 }
-.posture-preview[data-stop="0"] { --posture-tone: var(--teal-bright); --posture-thumb: url("../assets/brand/cast/major-roe-safety-on.webp"); }
-.posture-preview[data-stop="1"] { --posture-tone: var(--yellow); --posture-thumb: url("../assets/brand/cast/major-roe-weapons-tight.webp"); }
-.posture-preview[data-stop="2"] { --posture-tone: var(--coral); --posture-thumb: url("../assets/brand/cast/major-roe-weapons-free.webp"); }
+.posture-preview[data-stop="0"] { --posture-tone: var(--teal-bright); }
+.posture-preview[data-stop="1"] { --posture-tone: var(--yellow); }
+.posture-preview[data-stop="2"] { --posture-tone: var(--coral); }
 .posture-preview-range {
   appearance: none;
   width: 100%;
@@ -1519,18 +1519,16 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   appearance: none;
   width: 2.5rem;
   height: 2.5rem;
-  border: 3px solid var(--posture-tone, var(--yellow));
-  border-radius: 50%;
-  background: var(--cream) var(--posture-thumb) center / cover no-repeat;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
 }
 .posture-preview-range::-moz-range-thumb {
   width: 2.5rem;
   height: 2.5rem;
-  border: 3px solid var(--posture-tone, var(--yellow));
-  border-radius: 50%;
-  background: var(--cream) var(--posture-thumb) center / cover no-repeat;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
 }
 .posture-preview-labels {
   display: grid;
