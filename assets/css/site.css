@@ -1530,11 +1530,18 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
   gap: var(--space-1);
 }
 .download-requirements-list span { color: var(--ink-muted); }
-.download-verify a { color: var(--ink-muted); }
-.download-verify a:hover { color: var(--link); }
+@media (min-width: 560px) {
+  .download-requirements-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (min-width: 900px) {
-  .download-requirements { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 2fr); align-items: center; }
-  .download-requirements-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .download-requirements-list {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+}
+@media (min-width: 1080px) {
+  .download-requirements { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); align-items: center; }
 }
 
 /* Windows has two states (layouts/download.html). With data/download.json's
@@ -1795,6 +1802,20 @@ a.status-link:hover { color: var(--teal-bright); text-decoration: none; }
    wrap at its spaces. */
 .table-scroll :is(th, td) code { overflow-wrap: normal; }
 .docs-page .table-scroll :is(th, td) code { white-space: nowrap; }
+/* The one exception: the internal Browser quality page's Every run table
+   (layouts/_shortcodes/internal-browser-quality.html, "runs") fits its
+   column at 1440px instead of scrolling, so a failing test name of up to
+   about 85 characters may break, only after an underscore (a <wbr> the
+   shortcode adds). Each test is its own block, a small gap apart, in place
+   of the <br> between them. The shortcode owns the column order, so the
+   widths go by position: Versions takes no description floor, and the
+   Suite column (the second) keeps the 12rem one, so most suite names stay
+   whole, and the failing tests get the rest. */
+.docs-page .table-scroll table.browser-runs td code { display: block; width: fit-content; white-space: normal; }
+.docs-page .table-scroll table.browser-runs td code + br { display: none; }
+.docs-page .table-scroll table.browser-runs td code + br + code { margin-top: var(--space-1); }
+.docs-page .table-scroll table.browser-runs:not(.coverage) td.table-desc { min-width: 0; }
+.docs-page .table-scroll table.browser-runs:not(.coverage) td:nth-child(2) { min-width: 12rem; }
 /* Scroll affordance: while a table has more to either side, that edge fades
    out (a mask, so it works over any ground, the dark glow included). Driven
    by the wrapper's own scroll position; a table that fits has no fade.
@@ -2662,9 +2683,6 @@ body { background: var(--surface); }
 .mini-add { position: relative; justify-self: end; padding: 5px 12px; border-radius: var(--radius-pill); background: var(--teal); color: var(--on-teal); font-weight: 600; box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.5); }
 .mini-add .mini-cursor { right: -6px; bottom: -14px; }
 
-.thanks-updates { margin-top: var(--space-16); display: grid; justify-items: center; }
-.newsletter-center { margin-top: 0; width: 100%; max-width: 24rem; text-align: center; }
-.newsletter-center .newsletter-label { color: var(--ink-muted); }
 .thanks-help { margin-top: var(--space-6); text-align: center; }
 
 @media (max-width: 380px) {
@@ -4247,7 +4265,9 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
   .tells-callout { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: var(--space-8); }
 }
 
-/* /download/thanks/: one small card after the install steps. */
+/* /download/thanks/: one small card after the install steps. It has its own
+   coral fill and the Blowhorn Tells logo, so it does not look like the glass
+   panels around it. Coral #EE5A44 with near-black text is 4.8:1. */
 .tells-thanks {
   display: flex;
   flex-direction: column;
@@ -4258,10 +4278,21 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
   padding: var(--card-pad);
   border-radius: var(--radius-lg);
   text-align: center;
+  background: var(--coral);
+  color: var(--near-black);
 }
-.tells-thanks p { margin: 0; color: var(--ink-muted); max-width: var(--text-measure); }
+.tells-thanks-logo { flex: none; width: 112px; height: 112px; }
+.tells-thanks p { margin: 0; color: var(--near-black); font-weight: 500; max-width: var(--text-measure); }
+.tells-thanks .tells-thanks-button {
+  background: var(--near-black);
+  border-color: var(--near-black);
+  color: var(--white);
+}
+.tells-thanks .tells-thanks-button:hover { background: var(--charcoal); border-color: var(--charcoal); }
+.tells-thanks .tells-thanks-button:focus-visible { outline: 2px solid var(--near-black); outline-offset: 3px; }
 @media (min-width: 720px) {
-  .tells-thanks { flex-direction: row; justify-content: space-between; text-align: left; }
+  .tells-thanks { flex-direction: row; justify-content: flex-start; gap: var(--space-6); text-align: left; }
+  .tells-thanks p { flex: 1 1 auto; }
   .tells-thanks .button { flex: none; }
 }
 
@@ -4367,14 +4398,18 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
   flex-wrap: wrap;
 }
 .docs-page-meta .td-page-meta__lastmod { margin: 0; }
-.docs-page-edit-link {
+.docs-page-edit-link,
+.docs-page-meta-edit,
+.docs-page-meta-view {
   color: var(--ink-muted);
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 0.5px;
   text-underline-offset: 2px;
 }
-.docs-page-edit-link:hover { color: var(--link); }
+.docs-page-edit-link:hover,
+.docs-page-meta-edit:hover,
+.docs-page-meta-view:hover { color: var(--link); }
 
 /* ---------- Support page (/support/) ---------- */
 .support-contact-grid {

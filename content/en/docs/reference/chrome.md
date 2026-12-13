@@ -55,6 +55,11 @@ entry alone (see [its section](#blowhorn-chrome-extension-status)).
 for setup's confirm step (see [its section](#blowhorn-chrome-discover));
 nothing outside that list, and never a saved password or a cookie's
 value beyond the one named there.
+An activity through the extension or an attach (`cdp`, or `auto` with
+Chrome ready) reads saved-login usernames and session cookies from that
+list too: when the mapped Chrome profile does not show the recorded
+account, it reads them in every other Chrome profile before it stops or
+signs in (see [When an account moves to another Chrome profile](/docs/how-to/set-up/map-chrome-profiles/#when-an-account-moves-to-another-chrome-profile)).
 `blowhorn chrome map` also asks Chrome to open a window on the
 extension's pairing page in the mapped Chrome profile, and creates this
 computer's pairing key outside Chrome's directory (see [Pairing](#pairing)).
@@ -225,7 +230,10 @@ How the run reaches Chrome once the mapping holds:
   re-activated so it takes no focus. A minimized or app-hidden window
   puts the page into `visibilityState: 'hidden'` with timers throttled to
   about one second; the visible
-  posture is what keeps a flow's waits running at pace.
+  posture is what keeps a flow's waits running at pace. A locked screen or
+  a sleeping display covers the window as well, so Blowhorn keeps its tab
+  visible to the page with focus emulation, and a run on a locked Mac
+  clicks and types at its usual pace.
 
 Chrome is never launched headless and never replaced with bundled
 Chromium: a headless run would announce itself to every site.
@@ -369,9 +377,12 @@ place, when:
 | `BLOWHORN_CHROME_START` is set to anything but `rust` | Unset it. It chose between two ways of opening Chrome, and only the helper is left. |
 
 Under the extension default, `blowhorn profile auth` is a sign-in by
-hand: it opens the platform's sign-in page once in your mapped Chrome
-profile, types nothing, and waits a bounded time for you to finish
-signing in, then confirms the session once.
+hand. It first opens the platform's signed-in page (the feed, home, or
+front page) in your mapped Chrome profile and reads the session there:
+a session that already reads as signed in is confirmed as it stands, with
+no sign-in asked for. Otherwise it opens the platform's sign-in page
+once, types nothing, and waits a bounded time for you to finish signing
+in, then confirms the session once.
 
 ## `blowhorn chrome status`
 
@@ -484,6 +495,14 @@ refused: that host is gone.
 
 ### What the side panel says about your sign-in
 
+An open side panel changes by itself, with no click or reopen. When you
+sign in or out or switch organization, or when the Blowhorn app finishes
+setup or records which Blowhorn profile this Chrome profile is mapped to,
+the native host tells the extension within a few seconds and the panel's
+**This Chrome profile** section and the toolbar button follow. A mapping
+made only from the command line reaches the panel after the app next
+reads the mappings.
+
 The extension asks the native host whether you are signed in to your
 Blowhorn account each time the side panel opens or comes back into view,
 whenever it reconnects to the host, and while the panel is checking. The
@@ -491,8 +510,7 @@ host reads the answer from what this computer keeps for your sign-in
 (the saved token and the account it belongs to) at that moment, so it
 holds whether the Blowhorn app is running or not, and a sign-out shows
 as one as soon as `blowhorn auth logout` (or the app's Sign out) has
-finished. When a sign-in, sign-out or organization switch happens while
-the panel is open, the host tells the extension within a few seconds.
+finished.
 
 If the host cannot read your sign-in (for example while your keychain is
 locked), the panel says "Blowhorn couldn't read your sign-in." and
@@ -600,15 +618,17 @@ With the extension driver, a run uses one of two behaviors:
 | bringing the tab forward | never. When Blowhorn needs you it turns the Blowhorn group yellow and opens it, posts a notification when "Tell me when something needs me" is on in Posture, and waits for you to click the tab | the same |
 | no Chrome window open | that profile stops and you are asked to open a Chrome window. Opening one itself would bring Chrome in front of what you are doing. A post moves on to the next profile; other commands end there, and nothing that did not happen is recorded | the same |
 
+In background mode a run keeps working while your Mac's display is asleep or
+its screen is locked: focus emulation keeps Blowhorn's tab visible to Chrome,
+so its clicks and typing still land.
+
 background is the default. classic keeps the input and debugger behavior of
 the Chrome Web Store build 1.12.10 (synthetic input, the debugger only while
-an action holds it) with the same tab placement as background, and
-`BLOWHORN_EXTENSION_ROLLBACK=classic` forces it on a computer.
+an action holds it) with the same tab placement as background.
 Where the mode comes from, top wins:
 
 | layer | spelling |
 | --- | --- |
-| this computer | `BLOWHORN_EXTENSION_ROLLBACK=classic` forces classic |
 | one scheduled job | its `Driver Mode`: `extension-classic` or `extension-background` |
 | your account | the extension mode on Settings, Chrome extension (saved as `extensionMode` in your Blowhorn preferences, so it follows you to every computer) |
 | nothing set | background |
@@ -699,12 +719,9 @@ window on a desktop you are not looking at still reads as hidden to
 the page, so a desktop is a place to keep the work, not a way to hide
 it from detection.
 
-`BLOWHORN_EXTENSION_ROLLBACK=1` still swaps the driver for Blowhorn's own
-Chrome as before; it says nothing about the mode. `0`, `false` and `off` read
-as unset; any other value is refused before the run starts. On Settings the
+On Settings the
 selector is your account setting; the description under it is the mode this
-computer runs, and the card says when the variable overrides the account or
-holds a refused value. The features a
+computer runs. The features a
 mode sets are `placement`, `first_page`, `lease_at_goto`, `quiet_screenshot`,
 `checkpoint_front` and `trusted_input`. `first_page` is background only: a new
 Blowhorn tab first loads a blank page that belongs to the extension, then the
@@ -726,8 +743,19 @@ real input. That is what lets X posting, threads, replies and X credential
 sign-in run under the extension in background mode: X's editor and sign-in
 form read their own input handling, which a written field value never
 reaches. In classic mode typing writes the field's value or text with no
-input event, and those X flows refuse by name there. Clearing a field
-before typing stays a page-side clear in both modes.
+input event, and those X flows refuse by name there.
+
+Background typing also reaches editors that keep their text in paragraphs or
+formatted spans, and text of several lines. Classic typing refuses such an
+editor, because writing its text would remove those elements.
+
+Clearing a field follows the input row as well. In background mode it is a
+select-all and a Backspace through the debugger, so an editor that keeps its
+own copy of the text empties that copy too. A field that is already empty gets
+no key. A field that holds text but does not take focus is refused
+(`not_focused`) before any key is sent, and one that still holds text
+afterwards fails `not_cleared`. In classic mode, and with an extension too old
+for this, the field's value or text is removed by the extension's page script.
 
 A single key press (Enter to send a comment, Escape to close a dialog, a
 select-all before replacing a post's text) follows the input row too. In
@@ -812,7 +840,11 @@ lock, the same lock `blowhorn chrome extension-status` writes.
 
 Whether the extension is installed, which version answers, and whether
 it says connected. A version older than the run needs is the
-`extension_outdated` refusal above.
+`extension_outdated` refusal above. On Windows, when the bridge socket is
+missing and the command confirms the extension is absent from the checked
+Chrome profiles, it may point you to the Chrome Web Store. Add Blowhorn in
+the Google Chrome profile you use. Reloading Chrome does not add the extension.
+The command checks per-user install routes, not every computer-wide policy.
 
 It also reads each Chrome profile's `Secure Preferences`, then
 `Preferences`, under the Chrome data directory for the extension's entry,
@@ -945,9 +977,12 @@ Blowhorn profile directory, with the same handoff as `open-profile`
 (`open -na "Google Chrome" --args --profile-directory=Blowhorn
 --new-window chrome://newtab/` on macOS). With no directory it opens the
 first unused Blowhorn directory in `Local State`: `Blowhorn`, else
-`Blowhorn 2`, `Blowhorn 3`, and so on. A directory outside that family
-is refused and nothing opens, so the command never touches a profile of
-yours. Chrome makes that profile the
+`Blowhorn 2`, `Blowhorn 3`, and so on. Without `--sign-in`, a directory
+outside that family is refused and nothing opens, so the command never
+touches a profile of yours. With `--sign-in` it also opens a directory of
+your own that `Local State` lists, such as `Default` or `Profile 5`, so
+setup can guide a sign-in in a profile you already have; a directory
+`Local State` does not list is refused and nothing opens. Chrome makes that profile the
 first time and opens the same one every time after, so running it again
 for the same directory makes no second profile. That held in a live check
 on Google Chrome 156,
@@ -1006,6 +1041,10 @@ blowhorn chrome discover --json
 
 The survey behind setup's Confirm troops step: for every Chrome profile,
 who it is and which platform accounts it holds, with nothing applied.
+On Windows, if Google Chrome is installed but has never opened at its default
+data location, `blowhorn chrome discover --local` returns an empty profile list.
+Open Google Chrome once, then run discovery again.
+
 It reads only this allowlist, and nothing else in Chrome's directory:
 
 - `Local State` and each profile's `Preferences`: the profile's
@@ -1087,7 +1126,10 @@ and `other_handles`:
 
 `other_handles` lists the other Bluesky accounts bsky.app holds signed
 in there, besides the one in `username`; it is reported only, and
-nothing is done with them. The document's `mappings` lists every mapping on this computer, each with
+nothing is done with them. Bluesky's cell also carries
+`app_password_from_session`: `true` when the sign-in is good and
+`session_kind` is `full`, meaning confirm
+can make the app password itself (see the confirm document below). The document's `mappings` lists every mapping on this computer, each with
 its `profile`, `directory`, `platforms`, `identity` and `detail` (the
 sentence a run through it would be refused with, or `null`), including
 one whose Chrome profile is gone (`identity` `missing`): `profiles`
@@ -1171,6 +1213,29 @@ is written: its result carries `"code": "blowhorn-engine-1022"` and an
 `error` naming the platform, so a handle alone is never kept as a
 connected account. Check the secret first with `blowhorn profile verify`.
 A username omitted from the document is re-read from discovery.
+
+Instead of an app password, a Bluesky entry may ask Blowhorn to make one
+from bsky.app's sign-in in the Chrome profile being confirmed:
+
+```json
+{"assignments": [{"directory": "Profile 1",
+  "platforms": {"bluesky": {"attach": true, "username": "alice.bsky.social",
+                            "app_password_from_session": true}}}]}
+```
+
+It works only when bsky.app is signed in there with your main password,
+as the account the entry names. Blowhorn makes an app password named
+`Blowhorn <profile>` that can read and send direct messages, checks it
+signs in and reaches your direct messages, and stores it in your
+Blowhorn account, as `blowhorn profile auth --platform bluesky
+--from-chrome` does. Bluesky is attached only when that worked. If it
+did not, Bluesky is left as it was, the other platforms are confirmed as sent, and
+the reason says what to do (most often: paste an app password instead).
+An entry with both `app_password` and `app_password_from_session` is
+refused before anything is written. Each result then carries `bluesky`:
+`{"outcome", "handle", "name", "reason"}`, where `outcome` is `created`,
+`refused`, `created_not_read`, `not_eligible` or, on a dry run,
+`would_create`. The password is never in it.
 
 An account is a connection in your Blowhorn account linked to the profile with
 `addConnectionToProfile`, the only way an account becomes a profile's. Its

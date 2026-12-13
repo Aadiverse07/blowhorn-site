@@ -17,7 +17,8 @@ include .github/build/Makefile.show-help.mk
 #-----------------------------------------------------------------------------
 # blowhorn.ai is a Hugo site with Docsy as a Hugo module, built like
 # layer5io/docs. You need Go (Hugo modules), Node.js and npm (the pinned
-# hugo-extended and postcss come from package.json), Python 3 (checks) and make.
+# hugo-extended, postcss and Dart Sass come from package.json), Python 3 (checks)
+# and make.
 #
 # MAIN TARGETS (the website targets of the blowhorn repository, mirrored so the
 # two repositories share one vocabulary; the layer5io/docs names
@@ -39,9 +40,10 @@ include .github/build/Makefile.show-help.mk
 #   setup-ci           Install the exact locked dependencies (npm ci), as CI does.
 #   validate-html      Production build, then html-validate on every page.
 #   check-third-party  Production build, then fail on any request to another host.
+#   check-security-headers  Production build, then fail on a missing CSP, integrity hash or security.txt.
 #   check-urls         Production build, then fail on a lost public URL or anchor.
 #   site-check         Production build once, then validate-html, check-links,
-#                      check-third-party, check-urls, check-no-internal,
+#                      check-third-party, check-security-headers, check-urls, check-no-internal,
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
@@ -77,6 +79,9 @@ include .github/build/Makefile.show-help.mk
 #                      BLOWHORN_DIR, default ../blowhorn) into public-internal/.
 #                      BASE_URL=... sets the base URL (the deploy passes
 #                      https://internal.blowhorn.ai/).
+#   site-internal-search-check
+#                      Verify the internal build includes Pagefind's UI and
+#                      generated search index.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -97,8 +102,8 @@ include .github/build/Makefile.show-help.mk
 #                      (pr-guards.yml).
 #   pr-docs-sync       Fail if content/en/docs/ changed without a matching
 #                      blowhorn PR link or the site-only label.
-#   pr-emdash          Fail if the pull request title or body contains an
-#                      em dash.
+#   pr-emdash          Fail if committed content added by the pull request
+#                      contains an em dash.
 #   copilot-pr-handle  Mark a Copilot draft PR ready and approve pending runs
 #                      for its current head.
 #   check              site-check, test-scripts and workflow-check.
@@ -109,6 +114,11 @@ include .github/build/Makefile.show-help.mk
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
 #                      signature and staple; not part of publish-dmg.yml.
+#   win11-runner-setup Install the pinned actions runner on the self-hosted
+#                      win11 machine (W:\blowhorn-site-runner), once per version.
+#   win11-build        Build the Windows preview on win11 through a one-time
+#                      JIT runner: make win11-build REF=<product sha>
+#                      VERSION=<X.Y.Z> [BRANCH=master] (see docs/distribution.md).
 #   npm-fetch, npm-verify, npm-publish, npm-confirm
 #                      The steps of publish-blowhorn-axi.yml (see docs/distribution.md).
 #   product-ci         Run one suite of the private product repo's CI, printing
@@ -154,7 +164,9 @@ SOURCE_DIR ?= product
 # The private blowhorn clone that config/internal/hugo.toml mounts
 # (module import github.com/blowhorn-ai/blowhorn, replaced with this directory).
 BLOWHORN_DIR ?= ../blowhorn
-BLOWHORN_ABS = $(abspath $(BLOWHORN_DIR))
+# Resolved by the shell: make's abspath splits its argument on spaces. If the
+# directory is missing the raw value is kept so check-blowhorn can name it.
+BLOWHORN_ABS := $(shell cd "$(BLOWHORN_DIR)" 2>/dev/null && pwd || printf '%s' "$(BLOWHORN_DIR)")
 BLOWHORN_MODULE := github.com/blowhorn-ai/blowhorn
 DOCS_DIR ?= content/en/docs
 # Where `make api-reference-export` writes the public API spec (the value of
@@ -173,12 +185,14 @@ REF ?= master
 
 ## Verify required commands and local dependencies are present.
 check-deps:
-	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs)..."
+	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs) and Dart Sass (sass-embedded)..."
 	@command -v npm > /dev/null || { echo "Error: 'npm' not found. Please install Node.js and npm."; exit 1; }
 	@test -x node_modules/.bin/hugo || command -v hugo > /dev/null || { echo "Error: no 'hugo' found. Run 'make setup' for the pinned hugo-extended, or install Hugo (https://gohugo.io/installation/)."; exit 1; }
 	@test -x node_modules/.bin/postcss || command -v postcss > /dev/null || { echo "Error: no 'postcss' found (Docsy's stylesheets need it). Run 'make setup'."; exit 1; }
+	@tools/sass/sass --embedded --version > /dev/null 2>&1 || { echo "Error: tools/sass/sass cannot run sass-embedded's native Dart Sass (Hugo compiles Docsy's SCSS with it). Run 'make setup'."; exit 1; }
 	@if test -x node_modules/.bin/hugo; then echo "hugo: node_modules/.bin/hugo (pinned)."; else echo "hugo: $$(command -v hugo) (system; 'make setup' installs the pinned one)."; fi
 	@if test -x node_modules/.bin/postcss; then echo "postcss: node_modules/.bin/postcss (pinned)."; else echo "postcss: $$(command -v postcss) (system)."; fi
+	@echo "sass: tools/sass/sass (pinned sass-embedded $$(tools/sass/sass --version))."
 	@echo "Dependencies check passed."
 
 ## Verify Go is installed locally.
@@ -198,7 +212,7 @@ help: show-help
 # LOCAL BUILDS
 # ---------------------------------------------------------------------------
 
-## Install blowhorn.ai dependencies (the pinned Hugo extended and postcss) on your local machine.
+## Install blowhorn.ai dependencies (the pinned Hugo extended, postcss and Dart Sass) on your local machine.
 setup:
 	npm install
 
@@ -243,13 +257,23 @@ site-internal-build: check-go check-deps check-blowhorn
 	if [ -n "$(BASE_URL)" ]; then \
 		base_url="$(BASE_URL)"; \
 		base_url="$${base_url%/}/"; \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url"; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url" && \
+		npm run index:search:internal; \
 	else \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal && \
+		npm run index:search:internal; \
 	fi
 
 
-.PHONY: site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check
+## Fail unless the internal build contains Pagefind's UI and generated search index.
+site-internal-search-check:
+	@test -s public-internal/pagefind/pagefind-ui.js \
+		&& test -s public-internal/pagefind/pagefind-ui.css \
+		&& test -s public-internal/pagefind/pagefind-entry.json \
+		&& find public-internal/pagefind -type f -name '*.pf_index' -print -quit | grep -q . \
+		|| { echo "Internal Pagefind output is missing; rerun make site-internal-build."; exit 1; }
+
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py
@@ -278,7 +302,7 @@ site-internal-deploy:
 		gh run watch "$$run_id" -R $(INTERNAL_SITE_REPO) --exit-status; \
 	fi
 
-## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 2 hours (needs DMG_SOURCE_TOKEN).
+## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 30 minutes (needs DMG_SOURCE_TOKEN).
 site-internal-poll:
 	.github/scripts/internal-poll.sh
 
@@ -337,6 +361,10 @@ check-docs-headings:
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
 
+## Build for production, then fail if a page lost its Content-Security-Policy, a first-party script or stylesheet lost a matching integrity hash, or /.well-known/security.txt is missing, invalid or near expiry (docs/security-headers.md).
+check-security-headers: site-build
+	python3 .github/scripts/check_security_headers.py $(BUILD_DIR)
+
 ## Build for production, then fail if a published URL or anchor is gone.
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
@@ -393,7 +421,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -483,6 +511,10 @@ test-image-lightbox:
 test-platforms-clip:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
 
+## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
+test-build-windows:
+	node --test .github/scripts/build-windows/package_part.test.mjs
+
 ## Test support intake validation/forwarding and progressive contact fields.
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
@@ -515,7 +547,7 @@ copilot-pr-handle:
 pr-docs-sync:
 	python3 .github/scripts/check_docs_sync_pairing.py
 
-## Fail if a pull request title or body contains an em dash. Use a hyphen instead.
+## Fail if committed content added by a pull request contains an em dash. Use a hyphen instead.
 pr-emdash:
 	python3 .github/scripts/check_pr_emdash.py
 
@@ -692,6 +724,18 @@ dmg-pin-download:
 dmg-sync-docs:
 	.github/scripts/publish-dmg/sync-docs.sh
 
+# build-windows.yml's win11 path, run by hand from a machine that reaches win11 over ssh, with gh
+# logged in as an administrator of this repository (see docs/distribution.md).
+
+## Install the pinned GitHub Actions runner on win11 (W:\blowhorn-site-runner), its SHA-256 checked; once per runner version. Registers nothing.
+win11-runner-setup:
+	python3 .github/scripts/build-windows/win11_runner.py setup
+
+## Build the Windows preview on win11: dispatch build-windows.yml with runner=win11 and a one-time label, start a JIT runner for that run alone on win11, then wait for the hosted signing and smoke: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]
+win11-build:
+	@test -n "$(REF)" -a -n "$(VERSION)" || (echo "usage: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]"; exit 1)
+	python3 .github/scripts/build-windows/win11_runner.py build --ref "$(REF)" --version "$(VERSION)" $(if $(BRANCH),--branch "$(BRANCH)")
+
 # publish-blowhorn-axi.yml steps. Each reads its inputs from the environment, as
 # the workflow sets them; see the script headers in .github/scripts/publish-npm/.
 # They need only bash, curl, gh, node and npm (no Go, Hugo or site dependencies).
@@ -752,6 +796,7 @@ clean:
 	validate-html \
 	check-docs-headings \
 	check-third-party \
+	check-security-headers \
 	check-urls \
 	site-check \
 	check-no-internal \
@@ -795,6 +840,9 @@ clean:
 	dmg-release \
 	dmg-pin-download \
 	dmg-sync-docs \
+	win11-runner-setup \
+	win11-build \
+	test-build-windows \
 	npm-fetch \
 	npm-verify \
 	npm-publish \

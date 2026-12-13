@@ -1,6 +1,11 @@
 # Blowhorn site design rules
 
-The brand-wide design language (principles, colour, type, liquid glass, platform logos, the mascot) lives in `internal/DESIGN.md` in the product repository (private, so it is named rather than linked). This file is the one written source for the site's own rules below; the product page links here and does not repeat them.
+The brand-wide design language (principles, color, type, liquid glass, platform logos, the mascot) lives in `internal/DESIGN.md` in the product repository (private, so it is named rather than linked). This file is the one written source for the site's own rules below; the product page links here and does not repeat them.
+
+## Brand colors and text
+
+- Use the [Blowhorn brand tokens](static/assets/brand/tokens.json) for site components, including imported controls. Map third-party styles to these tokens rather than keeping their default palettes.
+- Reserve the primary action text color (Caribbean green or Keppel green) for links and buttons. That color tells readers they can act. For non-interactive text, use an approved text token such as `--ink` or `--ink-muted` so a heading, label, or caption doesn't look clickable. This is a text rule, not a restriction on fills, borders, or illustrations.
 
 ## Whitespace and rhythm
 
@@ -35,7 +40,7 @@ The measure bounds running text, not the column. Source: "Data tables" and "Line
 - **Fluid prose.** A docs column is `.prose.prose-fluid`: it takes its whole grid track. Paragraphs, lists, quotes, headings and the section index keep `--text-measure`; tables, code cards, figures and card grids use the full column. Use `.prose-fluid` for any other column that mixes prose with wide content; never cap a whole column at the paragraph measure.
 - **Data tables.** Every Markdown table renders inside `.table-scroll` (a keyboard-focusable group) with one look: 14/20 type, semibold header in `--ink-wordmark`, a hairline under each row, first column flush with the text. Docs tables span the column. In a three-plus-column docs table each description column (one after the key whose cells average 40 characters or more, else the one with the most text; tagged `table-desc` by the render hook, wherever it sits) keeps a 12rem floor (about 26 characters a line; two of them still fit beside a tool name at 1440px), so a table that must scroll never collapses it to a word a line.
 - **The key column fits its content.** A docs table's first column (the tool, flag or field each row is about) is as wide as its widest cell and no wider; the table's spare width goes to the columns after it. A prose key wraps at `--table-key-cap` (14rem), so it cannot dominate a narrow screen; an identifier never wraps, so a key column is never narrower than its longest identifier, and an identifier key is never cut or spilled to meet the cap (below 640px the whole table scrolls, key included). Column headers are short labels and stay on one line; a description header may wrap. The render hook puts each key in a `.table-key` block (as wide as its content, capped, never under its longest unbreakable run).
-- **Identifiers never split.** Code in a docs table cell does not wrap; a table too wide for its column scrolls inside its wrapper. Code in other tables (the field manual's commands) breaks only at its spaces. Inline code and running text use `overflow-wrap: break-word`, never `anywhere`: they break inside a token only when it cannot fit on a line of its own, and they never shrink a table or flex column's minimum width.
+- **Identifiers never split.** Code in a docs table cell does not wrap; a table too wide for its column scrolls inside its wrapper. Code in other tables (the field manual's commands) breaks only at its spaces. Inline code and running text use `overflow-wrap: break-word`, never `anywhere`: they break inside a token only when it cannot fit on a line of its own, and they never shrink a table or flex column's minimum width. One exception: the internal Browser quality page's Every run table (`internal-browser-quality "runs"`, class `browser-runs`) must fit its 1440px column without scrolling, so it lists suites, versions and failing tests one per line and lets a suite or failing test name break after an underscore when its column is narrower than the name.
 - **Scroll affordance.** While a table has more to one side, that edge fades out (a mask driven by the wrapper's scroll position, so it reads on light, dark and the dark glow). A table that fits shows no fade, and a focused table drops it so the focus ring shows whole. From 640px a docs table's first column is sticky: it takes the page surface and a neutral column rule only once the table has scrolled. On a phone the whole table scrolls. Browsers without scroll-driven animations get the same scrolling table without the fade or sticky column.
 - `make check-docs-layout` (in `make check`) measures every docs page in headless Chrome at real screen sizes (1440x900, 1024x768, 768x1024, 375x812, 320x568) and fails a sideways page scroll, a wrapped identifier in a table, a table narrower than its column, a key column wider than its widest cell (a prose key counted at 14rem, an identifier in full) or a key spilling over its column, a paragraph without a measure, or a 1440px column under 800px or out of line with the header.
 
@@ -55,7 +60,7 @@ A reader who lands on a docs page sees the page first. Source: "Docs menu" and "
 
 Two rules, from the owner's order of 2 Nov 2026:
 
-1. **No stripe on one edge.** A card, callout, quote, table row or panel never carries a coloured stripe on one side: no `border-left` or `border-right` (or inline start or end) in a colour, no inset shadow down one side, no `::before` bar, and no hard offset shadow (an outer shadow with no blur pushed off one or two edges, the retired `shadow-pop` sticker that the Download button and the Major card wore; Lee, 2 Nov 2026). Depth is the soft `--glass-shadow`. A card keeps an even border on all sides, or none. Emphasis comes from the eyebrow label, the type and the fill. Neutral 1px column rules, the selected-tab mark and checkmarks are structure, not stripes.
+1. **No stripe on one edge.** A card, callout, quote, table row or panel never carries a colored stripe on one side: no `border-left` or `border-right` (or inline start or end) in a color, no inset shadow down one side, no `::before` bar, and no hard offset shadow (an outer shadow with no blur pushed off one or two edges, the retired `shadow-pop` sticker that the Download button and the Major card wore; Lee, 2 Nov 2026). Depth is the soft `--glass-shadow`. A card keeps an even border on all sides, or none. Emphasis comes from the eyebrow label, the type and the fill. Neutral 1px column rules, the selected-tab mark and checkmarks are structure, not stripes.
 2. **No single generic card.** Pick the variant by what the content is. No two cards in the same row share a variant, and no card shares one with the card directly above it, at any width the grid is shown at: a 3-column grid that drops to 2 columns on a tablet and 1 on a phone has to hold at all three.
 
 The variants live once, in `assets/css/cards.css`. The same file is published unminified at `/assets/brand/cards.css` for tells.blowhorn.ai. `.card` (padding, radius, gaps) stays the structural base in `site.css`; a variant only sets the look.
@@ -65,7 +70,7 @@ How a grid gets its variants:
 - **A loop** calls `layouts/_partials/card-variant.html` with the card's index, the grid (`"grid" "grid-3"`, or `"cols"` with every column count it shows), the number of cards (`"n"`, required) and, if the default does not fit the content, the variants in order of preference. `card-deal.html` deals them card by card: each card takes the first variant that no card in its row and not the card above it holds, at any of those widths, and the build fails when the variants run out. A grid that shows 3 or 4 across needs four variants once it has a second row.
 - **A grid class** that holds cards lists its column counts in `card-deal.html`, so keep that map in step with the CSS. Card grids use fixed breakpoints, not `auto-fill`, so the counts are known.
 - **A filter** that hides cards (`resources.js`, `action-filter.js`) hands the variants out again: the grid prints its deal as `data-card-deal`, and `assets/js/card-deal.js` gives its first k entries to the k visible cards after each change (the deal for fewer cards is always the start of the deal for more). Load the filter through `layouts/_partials/filter-script.html`.
-- **Docs cards** come from the synced Markdown without a variant; `layouts/_partials/docs-content.html` deals each grid of them for the columns its container shows. Two grids are dealt by content instead: the start list (Install on paper, the featured item; platforms on dispatch) and the quadrants (Reference on dispatch, Explanation on stamp). `card-deal.html` still checks an explicit deal: one variant per card, a known variant, and the neighbour rule at every width, or the build fails.
+- **Docs cards** come from the synced Markdown without a variant; `layouts/_partials/docs-content.html` deals each grid of them for the columns its container shows. Two grids are dealt by content instead: the start list (Install on paper, the featured item; platforms on dispatch) and the quadrants (Reference on dispatch, Explanation on stamp). `card-deal.html` still checks an explicit deal: one variant per card, a known variant, and the neighbor rule at every width, or the build fails.
 - **A hand-written grid** names each card's variant; or, better, calls the helper with literal indexes; check it at every width the grid shows. Count only the cards drawn: collect a filtered list first, then range over it.
 
 Paper and Dispatch keep one palette in both themes, so they also set `--ink`, `--ink-muted`, `--link`, `--line` and `--surface-tint` for everything inside them. A component rule that reads those tokens stays legible inside either card without a per-variant override. A card link's round arrow chip fills with `--card-chip`, which defaults to `--surface-tint`; Field, whose own fill is that tint, sets it to `--surface` so the chip still shows.
@@ -73,11 +78,13 @@ Paper and Dispatch keep one palette in both themes, so they also set `--ink`, `-
 | Class | Name | Use for | Fill | Edge | Text (light / dark) | Contrast |
 |---|---|---|---|---|---|---|
 | `card-paper` | Field order | Major's voice, testimonials, the one featured item in a section | cream in both themes | 1.5px near-black, no shadow | near-black ink, charcoal muted | ink 15.2:1, muted 8.6:1 in both themes |
-| `card-dispatch` | Dispatch | developer notes, API and JSON facts, commands | near-black in both themes | 1px dashed teal-shade (#008F80) | cream ink, mint muted, teal-bright mono `>` label | ink 15.2:1, muted 12.1:1, label 8.5:1 |
+| `card-dispatch` | Dispatch | developer notes, API and JSON facts, commands | near-black in both themes | 1px dashed teal-shade (#008F80) | cream ink; secondary text and mono `>` label use approved non-action text tokens (target) | cream ink 15.2:1 |
 | `card-stamp` | Stamp | facts, stats, guarantees, proof points, compliance | none (the page shows through) | 2px ink (1px border plus a 1px inset ring, so the box matches the other variants); label boxed in mono caps | ink, ink-muted | 16.3:1 and 5.6 / 7.2:1 for muted; edge 16.3:1 |
 | `card-field` | Field | feature and explanation grids, the common case | surface-tint | none; the hover edge is line-strong | ink, ink-muted | 14.2 / 12.4:1 ink; 4.9 / 5.5:1 muted |
 | `card-plain` | Plain | secondary lists, link lists, low emphasis | none | 1px line-strong on all sides | ink, ink-muted | 16.3 / 16.3:1 ink; 5.6 / 7.2:1 muted; edge 3.7 / 4.4:1 |
 | `card-glass` | Glass | one floating surface over content: a menu, the header, a hero. Also the `.glass` panel class. Never on a grid | liquid glass (sheen, blur, rim) | rim highlight, no solid edge | ink, ink-muted | 16.0 / 15.0:1 ink; 5.5 / 6.6:1 muted |
+
+The Dispatch text column is the target. Existing styles use muted mint and a teal label in some views. This records current practice, not approval to use illustration tokens for text. Align those styles separately with the approved text tokens.
 
 Ratios are WCAG 2.1 for the pair named, computed for light and dark. Two edges are deliberate:
 
@@ -97,7 +104,7 @@ Don't:
 - Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill and gloss.
 - Put the same variant on two cards in a row or on a card and the one above it, or make a whole grid one variant.
 - Put glass on a grid of cards, or on anything that is not a floating surface.
-- Hard-code a card's colours in a template: add a variant, or use an existing one.
+- Hard-code a card's colors in a template: add a variant, or use an existing one.
 
 Live specimen: /brand/#cards.
 
@@ -138,8 +145,9 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 - [ ] Paragraphs stay within `--text-measure`; cards use `--card-pad` and `--grid-gap`
 - [ ] Tables, code and figures use the full column (`.prose-fluid`); no identifier in a table wraps; wide tables scroll inside `.table-scroll`
 - [ ] Docs pages: the article title is on the first screen at 320 to 1440px; the Docs menu and On this page disclosures work by keyboard
-- [ ] No coloured stripe on one edge of a card, callout, quote, table row or panel, and no hard offset shadow; no two cards in a row, and no card and the one above it, share a card variant, at any width the grid shows
+- [ ] No colored stripe on one edge of a card, callout, quote, table row or panel, and no hard offset shadow; no two cards in a row, and no card and the one above it, share a card variant, at any width the grid shows
 - [ ] Checked at 1280, 390 and 320 px, light and dark
+- [ ] Component colors come from brand tokens; primary action text colors appear only on links or buttons
 - [ ] One teal primary per view; install links come from `download-button.html` and say "Download"
 - [ ] Intros <= 2 sentences, card bodies <= ~30 words, one idea per sentence
 - [ ] No em dashes; no trailing periods on section titles
@@ -149,8 +157,8 @@ Say less, more clearly. Turn the verbosity dial down a notch from your first dra
 Rule (Lee, 12 Oct 2026): **anywhere the site shows a command a reader might run, it can be copied in one click.** Source: `layouts/_partials/code-card.html`, `layouts/_markup/render-codeblock.html`, `assets/js/code-card.js` and the "Terminal code card" section of `assets/css/site.css`.
 
 1. **Every code block is a terminal code card:** title bar with three dots, a file or `terminal` label, a language pill and a Copy button, in a window that is light in light mode and near-black in dark mode (a window, not a card variant; see Cards). Docs fences get it through the render hook; layouts call the partial.
-2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma highlights it with the brand token colours. Markdown front matter is highlighted as YAML.
-3. **Prompts and output are never copied.** Shell cards draw a `$` before each command line (not before comments, blank lines or continuation lines) as an unselectable element that copy drops. Untyped or `text` fences are sample output: labelled `output`, muted, no copy button.
+2. **Declare the language.** Each card names the language of its actual content (`bash`, `markdown`, `json`, `toml`, `yaml`...) so Chroma can highlight it with brand tokens. For syntax text, use legible brand foregrounds other than the primary action colors. Audit existing Chroma foregrounds separately for those exact colors. Markdown front matter is highlighted as YAML.
+3. **Prompts and output are never copied.** Shell cards draw a `$` before each command line (not before comments, blank lines or continuation lines) as an unselectable element that copy drops. Untyped or `text` fences are sample output: labeled `output`, muted, no copy button.
 4. **Inline commands in prose** (`blowhorn ...` in backticks) get a small copy button after them. A layout marks any other inline command with `data-copy` (`<code data-copy>npx blowhorn-axi</code>`), since the script cannot tell it from a name. Commands with placeholders such as `<url>` are not copyable; show them in a card with the placeholder explained instead.
 5. **Accessible:** the copy button is a real button with an `aria-label`, reachable by keyboard, and "Copied" is announced through an `aria-live` region. Code scrolls horizontally rather than wrapping; it must work at 320px.
 6. **No third-party scripts** for highlighting or copy: Hugo's built-in Chroma with class output, and a small local script.
@@ -188,7 +196,7 @@ Every bubble uses `layouts/_partials/bubble.html`; styles are under "Speech bubb
 | `mint` | what a person says to an agent | mint | teal-deep | charcoal | 6.9:1 |
 | `command` | Major's orders, calls to action | teal-deep | none | white | 5.6:1 |
 
-Paper, mint and command keep their colours in dark mode so a voice looks the same in both themes; neutral follows the theme. All pass WCAG AA for body text.
+Paper, mint and command keep their colors in dark mode so a voice looks the same in both themes; neutral follows the theme. All pass WCAG AA for body text.
 
 - Do pick the variant by who is talking, and use the same variant for the same voice on every page.
 - Do keep command to one per section.

@@ -94,7 +94,7 @@ These settings are rejected on a non-YouTube activity. This payload is
 refused:
 
 ```bash
-blowhorn content upsert --payload '{"Platform":"LinkedIn","Profile":"your-profile","Message Text":"Hello from the launch.","Visibility":"private","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"LinkedIn","Profile":"your-profile","Message Text":"Hello from the launch.","Visibility":"private","Approved?":"yes"}'
 ```
 
 The refusal names the setting: `Visibility is a YouTube setting; a
@@ -124,7 +124,9 @@ record is the same either way. The record names the approver's signed-in
 identity from the cloud session cache when there is one, else the local
 user name, with the time. The desktop app shows an email there as the
 display name of the profile whose person has that email, and shows no name
-when no profile matches; the stored record is unchanged. The record is a record, not a claim: no payload
+when no profile matches; the stored record is unchanged.
+
+The record is a record, not a claim: no payload
 can set it, editing an approved activity keeps it, un-approving an
 activity clears it, and approving an already-approved or missing activity
 is refused. An agent-signalled caller is refused by the command itself,
@@ -139,8 +141,11 @@ An activity is posted only when both of these say yes:
 2. **Not held for approval.** Your Blowhorn account holds an activity for
    approval when it was written under a policy that requires approval -
    for example, an AI app's write when your plan includes approval before
-   publishing. Until someone with the right to decide approves it there,
-   a marked-ready activity reads as `held` and no run picks it up. An
+   publishing. Until someone with the right to decide approves it (in the
+   desktop app's **Held for approval** list, or with `blowhorn approvals
+   approve`; see [Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)),
+   a marked-ready activity reads as `held` and no run picks it up.
+   Approving lifts the hold only: a draft stays a draft. An
    activity your account never held, and any activity read from an
    account that does not report holds, is held by nothing.
 
@@ -162,7 +167,7 @@ sends the activity back exactly as stored with only those values changed.
 | unread | Clicked, outcome not read: the sending control was clicked and no confirmation was read back. Not pending again, and not done. "Date Promoted" carries `clicked, outcome not read` and no promotion link is written |
 | draft | Not marked ready: `Approved?` is not `yes` |
 | held | Marked ready, and held for approval in your Blowhorn account; posted once it is approved there |
-| invalid | Refused: an unresolvable profile, a blank profile, an unparseable date, an overlong HN title. A stored "Promote On" that cannot be read as a time makes only that activity invalid - `content list --json` gives the reason in its `problem` and the rest of the queue is read and posted as usual. Fix it with `content upsert --activity N` and a good time, or delete it; `content approve` refuses it until then |
+| invalid | Refused: an unresolvable profile, a blank profile, an unparseable date, an overlong HN title. A stored "Promote On" that cannot be read as a time makes only that activity invalid - `content list --json` gives the reason in its `problem` and the rest of the queue is read and posted as usual. Fix it with `content save --activity N` and a good time, or delete it; `content approve` refuses it until then |
 | unsupported | Names a platform no command in scope acts on |
 
 Clearing an unread activity's "Date Promoted" tries the activity again. Neither a

@@ -14,7 +14,7 @@ bookmarklet. `blowhorn post` publishes from these activities and nothing else.
 
 | Column | What to put there |
 | --- | --- |
-| `Platform` | One `blowhorn post` publishes to: `linkedin`, `x`, `reddit`, `hn`, `slack`, `bluesky`, `github` (`twitter` and `bsky` also work) |
+| `Platform` | One `blowhorn post` publishes to: `linkedin`, `x`, `reddit`, `hn`, `slack`, `bluesky`, `github` (`twitter` and `bsky` also work, in any case; it is kept as the platform's own name, so `X` reads back as `x`) |
 | `Profile` | Who posts it, or `all`. Never blank: a blank profile is refused rather than read as `all` |
 | `Destination` | Where it goes: `r/<sub>` on Reddit, a link URL on Hacker News, the workspace on Slack (the channel goes in `Amplify`) |
 | `Message Text` | The post itself |
@@ -83,6 +83,12 @@ blowhorn content posts
 # Only what a run would pick up now, as JSON.
 blowhorn content list --pending --json
 
+# The first 50 activities. With --json the answer says whether more remain.
+blowhorn content list --limit 50 --json
+
+# The first 50 posts and the first 50 jobs, each half saying where its next 50 start.
+blowhorn content posts --limit 50 --json
+
 # One profile's activities; only X activities.
 blowhorn content list --profile company
 blowhorn content list --platform x
@@ -91,11 +97,11 @@ blowhorn content list --platform x
 blowhorn content get 12 --json
 
 # Create an activity: it takes the next activity number, which is never reused.
-blowhorn content upsert --payload '{"Platform":"linkedin","Profile":"company","Message Text":"Our v2.0 release is out","Approved?":"yes"}'
+blowhorn content save --payload '{"Platform":"linkedin","Profile":"company","Message Text":"Our v2.0 release is out","Approved?":"yes"}'
 
 # Update in place: the payload is merged over the activity; columns it does not
 # name are left as they were.
-blowhorn content upsert --activity 12 --payload '{"Approved?":"yes"}'
+blowhorn content save --activity 12 --payload '{"Approved?":"yes"}'
 
 # Approve an activity, recording who approved it and when in `Approved by`.
 # Under approval mode (defaults.approval.mode) this is the door activities

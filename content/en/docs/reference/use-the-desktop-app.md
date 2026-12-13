@@ -21,7 +21,8 @@ console's main areas.
 - **1. Window controls.** Close, hide and resize, as in any Mac app.
 - **2. The rail.** The column on the left: the places you can go, this computer's
   duty switch and your account button.
-- **3. The screen toolbar.** The screen's tabs, filters and search.
+- **3. The screen toolbar.** The screen's tabs and filters, its one button,
+  and **Search** with its `⌘K` chip in the upper right corner.
 - **4. The main area.** The screen's list, table, calendar or cards.
 - **5. Details window.** Clicking a row opens its details over the screen.
 - **6. The footer.** A status line at the bottom of some screens.
@@ -48,9 +49,11 @@ From top to bottom, the popover shows:
 - **Three stats:** items that need you, runs in the last seven days, and the
   success share for that week. A dash means no runs or no reading.
 - **New order**, or **New activity** when Major Blowhorn is off in Settings.
-- **NEXT UP:** the next three due items. **open ›** opens one in Activity.
+- **NEXT UP:** the next three due items. **open ›** opens one in Activity, and
+  **N more ›** opens the rest in Activity.
 - **RECENTLY DONE:** the three newest posts from the last seven days. **↗**
-  opens a post's proof link in Google Chrome.
+  opens a post's proof link in Google Chrome, and **N more ›** opens the rest
+  in Content's **Sent** tab.
 - **Duty:** the **This computer** and **Fleet** switches. Each name opens its
   screen.
 - **Open console**, and an update card when a new version is ready.
@@ -113,6 +116,24 @@ places:
 Each screen reads live state when it opens. Until you are signed in and the
 extension is ready, every place but Home is locked. See
 [Set up Blowhorn at first muster](/docs/how-to/set-up/first-muster-setup/).
+
+### Search and commands
+
+Press `⌘K`, or choose **Search** in the upper right of a screen, to open the
+command box. Type to narrow what it lists, use the arrow keys to pick and press
+Return to run it.
+
+- **Filter this screen.** On Activity, Routines, History and Profiles, the first
+  line filters the screen's list for what you typed. The filter then shows as a
+  chip beside **Search**. Click its **x** to clear it.
+- **This screen's other actions.** For example, Reload activity and Capture a
+  page from Chrome on Activity, Add sample routines on Routines, and
+  Re-authenticate all profiles on Profiles.
+- **Go anywhere.** Every place on the rail, This computer, Setup and Settings,
+  plus New activity (`⌘N`).
+
+Lists that update on their own, such as History, have no Refresh button.
+Activity reads again when you come back to the window.
 
 ### The duty switch
 
@@ -190,7 +211,7 @@ The buttons at the bottom:
 - **Cancel** closes the order without saving.
 
 After you deploy, the debrief lists each platform and when its posts go out.
-**Debrief** opens Performance filtered to this order's posts. If a platform
+**Debrief** opens Performance on this order's posts. If a platform
 refuses, the debrief lists each refusal with **Re-engage** to retry or
 **Withdraw** to drop it. What already went out is never sent twice.
 
@@ -205,6 +226,10 @@ Activity holds every post, routine and past run in one place.
 
 - **List** and **Calendar** show the same items. Calendar has day, week and
   month views.
+- The first time Activity or its routines load, **List** shows the first rows
+  while the rest are read, and the footer says "loading the rest". Scrolling to
+  the end shows more as they arrive. Counts and the calendar wait for the whole
+  list, so a number you see is never a partial one.
 - **Filters** narrows by time (Past, Upcoming), recurrence (Once, Recurring),
   status and date range.
 - **History** is Activity with Past on and Upcoming off. Click a run to see
@@ -235,14 +260,21 @@ open it. It has three tabs:
 
 - **Accounts:** each connected account. One that needs you reads **Reconnect**.
 - **Browser:** the Google Chrome profiles on this computer. Turn each one on or
-  off for Blowhorn, sign in to accounts, and set up YouTube.
+  off for Blowhorn, sign in to accounts, and set up YouTube. An account's last
+  check, such as **Session valid**, shows only on the Chrome profile Blowhorn
+  uses for that account. Another Chrome profile names the one in use, such as
+  **On in Work.** When the profile has several Chrome profiles and none is
+  chosen for an account, Blowhorn won't use that account until you choose one:
+  the account is off on every Chrome profile, each reads **Choose which Chrome
+  profile to use for X**, and turning it on in one Chrome profile chooses it.
   On the Browser tab, a Bluesky switch says what turning it on allows: Blowhorn
   can post, reply, follow and send direct messages as that account. If you are
   signed in to bsky.app in that Chrome profile with the account's own
-  password, the switch makes the app password for you: the row reads "Making
-  an app password with Bluesky...", then shows the account signed in, and you
-  paste nothing. If Blowhorn can't do that, the switch goes back off and the
-  row says why in one line. Any other case opens the app password panel, which
+  password, you paste nothing: saving the card makes the app password, named
+  `Blowhorn <profile>`. If Blowhorn can't make it, Bluesky is left as it was
+  and the row says why in one line, with **Add app password** to paste one
+  instead. Setup's Confirm troops step works the same way. Any other case opens
+  the app password panel, which
   starts with one line for its case: not signed in to bsky.app, signed in with
   an app password, a sign-in that needs bsky.app opened once, or signed in as a
   different account than the profile's. In setup and in Profiles, an app password
@@ -271,13 +303,23 @@ Home has two tabs:
 ## Performance
 
 <figure class="docs-figure">
-  <a href="/assets/docs/desktop-app/console-performance.webp"><img src="/assets/docs/desktop-app/console-performance.webp" alt="The Performance screen: filters for time, profiles and platforms, a bar chart of activity by platform over 30 days, and a table of what each profile did over the last 30 days." width="1400" height="1141" loading="lazy" decoding="async"></a>
-  <figcaption>Performance over the last 30 days. Shown with demo data.</figcaption>
+  <a href="/assets/docs/desktop-app/console-performance.webp"><img src="/assets/docs/desktop-app/console-performance.webp" alt="The Performance screen: a period trend, six figures, and cards for the top post, the best time and where it lands." width="1400" height="1141" loading="lazy" decoding="async"></a>
+  <figcaption>Performance.</figcaption>
 </figure>
 
-**Performance** shows followers, growth and activity for each profile. It has
-three tabs: **Activity**, **History** and **Report**. It refreshes every 60
-seconds, and **Collect now** gathers fresh numbers. See
+**Performance** shows how the period went. Pick 30 days, 90 days or 12
+months, a day, week or month grain, and all accounts or one. The chart draws
+impressions, engagement or followers, and Compare adds the previous period as
+a dashed line. Six figures sit under it: followers, engagement, clicks,
+reach, posts and click rate. A figure that was not collected says "Not
+collected yet". Engagement opens the rate by platform or by type. Three cards
+name the top post, the best time to post, and where the impressions landed.
+**Details** holds activity per profile, follower health, LinkedIn pages, the
+HTML report and **Collect now**. The screen refreshes every 60 seconds. The
+trend, the engagement chart and the charts inside Details each have
+**Export**, which saves a PNG or a CSV. With no readings yet, the
+screen draws no figures: it offers **Collect now**, which takes the first
+readings. See
 [Collect and read your analytics](/docs/how-to/measure/analytics/).
 
 ## This computer

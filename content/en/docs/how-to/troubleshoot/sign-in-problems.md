@@ -10,6 +10,22 @@ profile, or run `blowhorn profile auth` for that platform. Scheduled passes
 never wait for a person: an unattended job whose session is gone fails by
 name instead of hanging.
 
+## Blowhorn account
+
+This is separate from signing in to LinkedIn, X or Reddit. When the app or
+`blowhorn auth login` opens the sign-in page, finish in the browser and choose
+**Allow**. If the page asks you to update Blowhorn, update it and start sign-in
+again. If you see **Authorization complete**, return to the app or terminal;
+the browser tab can stay open.
+
+If the browser stays on a Blowhorn error page, the app or terminal is still
+waiting for a sign-in response. Cancel the wait and try again. If you just
+created the account, verify your email first; do not create another account.
+The command stops waiting after ten minutes. If you cannot reach the sign-in
+page at all, check your internet connection before trying again. If the same
+error comes back, [contact support](https://blowhorn.ai/support/) with the
+message shown on the page, not the sign-in link or any verification code.
+
 ## LinkedIn
 
 When LinkedIn challenges the session or signs it out, the run stops and names
@@ -29,9 +45,17 @@ Check the session first without posting anything:
 blowhorn profile auth --platform x --profile ada
 ```
 
-Under the extension driver the walk runs nowhere: the extension's typing does
-not reach X's sign-in form, so sign in by hand in the tab, or run with
-`--chrome-launch cdp` to use the stored credentials.
+Under the default extension launch mode, `profile auth` types nothing. It
+confirms a session that is already signed in; otherwise it opens X's sign-in
+page and waits for you to sign in by hand. With `--chrome-launch cdp` it tries
+the stored credentials.
+
+A run that finds X signed out signs in with the stored credentials itself.
+Under the extension's
+[classic mode](/docs/reference/chrome/#extension-mode-classic-or-background),
+or with an older extension, it stops before typing, because typing does not
+reach X's sign-in form: sign in by hand in the tab, or run with
+`--chrome-launch cdp`.
 
 Blowhorn types only into the sign-in dialog's own field, and only into a field
 a person could actually click. It never navigates the page away, never submits
