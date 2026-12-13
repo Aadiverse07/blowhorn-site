@@ -101,8 +101,8 @@ include .github/build/Makefile.show-help.mk
 #                      (pr-guards.yml).
 #   pr-docs-sync       Fail if content/en/docs/ changed without a matching
 #                      blowhorn PR link or the site-only label.
-#   pr-emdash          Fail if the pull request title or body contains an
-#                      em dash.
+#   pr-emdash          Fail if committed content added by the pull request
+#                      contains an em dash.
 #   copilot-pr-handle  Mark a Copilot draft PR ready and approve pending runs
 #                      for its current head.
 #   check              site-check, test-scripts and workflow-check.
@@ -540,7 +540,7 @@ copilot-pr-handle:
 pr-docs-sync:
 	python3 .github/scripts/check_docs_sync_pairing.py
 
-## Fail if a pull request title or body contains an em dash. Use a hyphen instead.
+## Fail if committed content added by a pull request contains an em dash. Use a hyphen instead.
 pr-emdash:
 	python3 .github/scripts/check_pr_emdash.py
 
