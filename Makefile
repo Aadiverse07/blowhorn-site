@@ -531,8 +531,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support and resources tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-resources
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support, win11 packaging-split and resources tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-build-windows test-resources
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows.
