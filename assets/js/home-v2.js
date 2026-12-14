@@ -22,6 +22,12 @@ if (hero) {
       introTimeline.progress(1).kill();
       hero.classList.remove("home-v2-intro-running");
       introTimeline = null;
+      // The intro tweens the header items; never leave an inline transform
+      // on them (even identity) or they become containing blocks that trap
+      // the absolutely-positioned dropdown panels inside the nav item.
+      document.querySelectorAll(".site-header .mm-item, .site-header .mm-list, .site-header .button").forEach((el) => {
+        gsap.set(el, { clearProps: "transform" });
+      });
     }
   });
   const motionTokens = Object.freeze({
@@ -46,12 +52,21 @@ if (hero) {
     const lines = headline ? [...headline.querySelectorAll(".home-v2-title-line")] : [];
     const words = lines.map((line) => [...line.querySelectorAll(".home-v2-title-word")]);
     const accentLines = lines.filter((line) => line.classList.contains("home-v2-title-accent"));
-    const tl = gsap.timeline({ defaults: { ease: motionTokens.intro.ease }, onComplete: () => hero.classList.remove("home-v2-intro-running") });
+    const tl = gsap.timeline({ defaults: { ease: motionTokens.intro.ease }, onComplete: () => {
+      hero.classList.remove("home-v2-intro-running");
+      // Belt and braces with the tween clearProps below: no inline transform
+      // may survive on header items (see the reduced-motion handler above).
+      if (navItems.length) gsap.set(navItems, { clearProps: "transform" });
+    } });
     introTimeline = tl;
     hero.classList.add("home-v2-intro-running");
 
     if (brand) tl.fromTo(brand, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.24 }, 0);
-    if (navItems.length) tl.fromTo(navItems, { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: 0.28, stagger: 0.025 }, 0.05);
+    // clearProps: GSAP otherwise leaves transform: translate(0px, 0px) inline
+    // forever, and any transform (even identity) on .mm-item/.mm-list makes
+    // it the containing block for .mm-panel, crushing the mega menu into a
+    // narrow strip under its trigger.
+    if (navItems.length) tl.fromTo(navItems, { autoAlpha: 0, y: 5 }, { autoAlpha: 1, y: 0, duration: 0.28, stagger: 0.025, clearProps: "transform" }, 0.05);
 
     lines.forEach((line, lineIndex) => {
       const lineWords = words[lineIndex];
@@ -367,7 +382,16 @@ if (hero) {
         onMotionChange = (event) => syncMotion(event.matches);
         reducedMotion.addEventListener?.("change", onMotionChange);
         syncMotion();
-        window.addEventListener("pagehide", () => {
+        // Lifecycle: a persisted pagehide only parks the page in the back/
+        // forward cache - the same JS objects are restored on pageshow, so
+        // nothing may be destroyed there (the ticker, Lenis and wave are
+        // paused and resumed instead). Full teardown runs only on a real
+        // unload (persisted === false). The old once-only teardown left the
+        // animation permanently dead after Back restored the page.
+        let tornDown = false;
+        const teardown = () => {
+          if (tornDown) return;
+          tornDown = true;
           resizeObserver.disconnect();
           window.removeEventListener("resize", scheduleResize);
           clearTimeout(resizeTimer);
@@ -381,7 +405,23 @@ if (hero) {
           }
           waveGeometry.dispose();
           waveMaterial.dispose();
-        }, { once: true });
+        };
+        window.addEventListener("pagehide", (event) => {
+          if (event.persisted) {
+            if (lenis) lenis.stop();
+            if (ticking) {
+              gsap.ticker.remove(onTick);
+              ticking = false;
+            }
+            return;
+          }
+          teardown();
+        });
+        window.addEventListener("pageshow", (event) => {
+          if (!event.persisted || tornDown) return;
+          resize();
+          syncMotion();
+        });
       }
     }
   } else {
