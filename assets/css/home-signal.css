@@ -1550,3 +1550,15 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .posture-preview[data-stop="1"] .posture-preview-labels label:nth-child(2),
 .posture-preview[data-stop="2"] .posture-preview-labels label:nth-child(3) { box-shadow: inset 0 -3px 0 currentColor; }
 .posture[data-posture-preview-ready] .posture-track { display: none; }
+/* Preview only: the readout name underline (.posture-name strong, toned by
+   --tone) follows the slider thirds, so Weapons tight carries the yellow
+   line its label does instead of the production teal. The preview element
+   exists only in HUGO_PREVIEW builds, so production tones are unchanged. */
+.posture:has(.posture-preview) .posture-readout[data-stop="cautious"] { --tone: var(--teal-bright); }
+.posture:has(.posture-preview) .posture-readout[data-stop="standard"] { --tone: var(--yellow); }
+.posture:has(.posture-preview) .posture-readout[data-stop="brisk"] { --tone: var(--coral); }
+@media (prefers-reduced-motion: no-preference) {
+  .posture:has(.posture-preview) .posture-readout { animation: posture-readout-in 240ms ease-out; }
+  .posture-preview-labels label { transition: box-shadow 200ms ease-out; }
+}
+@keyframes posture-readout-in { from { opacity: 0; transform: translateY(4px); } }
