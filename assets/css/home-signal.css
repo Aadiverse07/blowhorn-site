@@ -1539,10 +1539,14 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   font-weight: 600;
   text-align: center;
 }
-.posture-preview-labels span:nth-child(1) { color: var(--teal-bright); }
-.posture-preview-labels span:nth-child(2) { color: var(--yellow); }
-.posture-preview-labels span:nth-child(3) { color: var(--coral); }
-.posture-preview[data-stop="0"] .posture-preview-labels span:nth-child(1),
-.posture-preview[data-stop="1"] .posture-preview-labels span:nth-child(2),
-.posture-preview[data-stop="2"] .posture-preview-labels span:nth-child(3) { box-shadow: inset 0 -3px 0 currentColor; }
+.posture-preview-labels label {
+  padding: var(--space-2) var(--space-1);
+  cursor: pointer;
+}
+.posture-preview-labels label:nth-child(1) { color: var(--teal-bright); }
+.posture-preview-labels label:nth-child(2) { color: var(--yellow); }
+.posture-preview-labels label:nth-child(3) { color: var(--coral); }
+.posture-preview[data-stop="0"] .posture-preview-labels label:nth-child(1),
+.posture-preview[data-stop="1"] .posture-preview-labels label:nth-child(2),
+.posture-preview[data-stop="2"] .posture-preview-labels label:nth-child(3) { box-shadow: inset 0 -3px 0 currentColor; }
 .posture[data-posture-preview-ready] .posture-track { display: none; }

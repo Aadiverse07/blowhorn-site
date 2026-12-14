@@ -35,7 +35,7 @@
       <label class="visually-hidden" for="posture-preview-range">Posture</label>
       <input id="posture-preview-range" class="posture-preview-range" type="range" min="0" max="2" step="1" value="1">
       <div class="posture-preview-labels" aria-hidden="true">
-        {{- range $p.stops }}<span>{{ .name }}</span>{{ end }}
+        {{- range $p.stops }}<label for="posture-{{ .id }}">{{ .name }}</label>{{ end }}
       </div>
     </div>
     {{- end }}
