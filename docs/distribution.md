@@ -385,6 +385,7 @@ run's inputs have the same names):
 | `draft` | no | `false` publishes; anything else (and absent) leaves a draft |
 | `notes` | no | Markdown put above the generated Download and SHA-256 sections |
 | `windows_run_id` | no | Id of the `build-windows.yml` run from step 2, as a string or a number. Absent or empty: Mac only |
+| `dmg_run_id` | no | Id of the developer-id `build-dmg.yml` run that built this DMG, as a string or a number. Its `blowhorn-cli-tarball` artifact (kept 1 day) is attached to the release, so no Mac is needed. Absent or empty: the publish waits `CLI_TARBALL_WAIT` (1800 s) for a tarball uploaded to the draft. A prerelease carries no tarball and ignores it |
 
 ```bash
 gh api repos/blowhorn-ai/blowhorn-site/dispatches \
@@ -393,7 +394,8 @@ gh api repos/blowhorn-ai/blowhorn-site/dispatches \
   -F 'client_payload[dmg_url]=https://api.github.com/repos/blowhorn-ai/blowhorn/releases/assets/<id>' \
   -F 'client_payload[arch]=universal' \
   -F 'client_payload[draft]=false' \
-  -f 'client_payload[windows_run_id]=<build-windows run id>'
+  -f 'client_payload[windows_run_id]=<build-windows run id>' \
+  -f 'client_payload[dmg_run_id]=<build-dmg run id>'
 ```
 
 **What the publish checks** (`make dmg-windows`, `.github/scripts/publish-dmg/windows.py`,
@@ -513,12 +515,13 @@ them, so a step can be rehearsed locally:
 
 | Target | Inputs | Does |
 |---|---|---|
-| `dmg-resolve` | `IN_VERSION`, `IN_URL`, `IN_ARCH`, `IN_DRAFT`, optional `IN_NOTES`, optional `IN_WINDOWS_RUN_ID`, `GITHUB_OUTPUT` | validates the inputs and writes `notes.md` |
+| `dmg-resolve` | `IN_VERSION`, `IN_URL`, `IN_ARCH`, `IN_DRAFT`, optional `IN_NOTES`, optional `IN_WINDOWS_RUN_ID`, optional `IN_DMG_RUN_ID`, `GITHUB_OUTPUT` | validates the inputs and writes `notes.md` |
 | `dmg-windows` | optional `WINDOWS_RUN_ID`, `VERSION`, `GH_TOKEN` (`actions: read`), `GH_REPO`, `PRODUCT_TOKEN` (read-only product token), optional `GITHUB_OUTPUT` | without a run id, nothing; with one, verifies the `build-windows.yml` run and stages its installer, `.sha256` and `Blowhorn-Preview.cer` in `dist/windows/` |
 | `dmg-download` | `DMG_URL`, optional `DMG_SOURCE_TOKEN` | downloads to `dist/source.dmg` over HTTPS only; the token goes only to GitHub hosts |
+| `dmg-cli` | optional `DMG_RUN_ID`, `VERSION`, `GH_TOKEN` (`actions: read`), `GH_REPO`, `PRODUCT_TOKEN`, optional `GITHUB_OUTPUT`, and `dist/source.dmg` | without a run id, nothing; with one, verifies the developer-id `build-dmg.yml` run against the downloaded DMG and stages its CLI tarball and `.sha256` in `dist/cli/` |
 | `dmg-package` | `VERSION`, `ARCH`, and the `notes.md` that `dmg-resolve` wrote | runs `check-dmg.sh`, names the versioned and `Blowhorn-mac.dmg` assets, writes `SHA256SUMS.txt`, moves `notes.md` into `dist/` |
 | `dmg-verify` | (macOS only, optional, not a publish-dmg.yml step) | `hdiutil verify`, `codesign`, `spctl` and `stapler validate` on each DMG in `dist/` |
-| `dmg-release` | `GH_TOKEN`, `GH_REPO`, `VERSION`, `PRERELEASE`, `DRAFT`, `GITHUB_SHA`, optional `GITHUB_STEP_SUMMARY`, optional `CLI_TARBALL_WAIT`, optional `CLI_TARBALL_POLL` | creates a draft with the DMG and SHA256SUMS, plus `dist/windows/` when staged, whose digests it reads back; when not staying a draft, a stable release waits for the CLI tarball and its .sha256, then publishes; refuses an existing tag |
+| `dmg-release` | `GH_TOKEN`, `GH_REPO`, `VERSION`, `PRERELEASE`, `DRAFT`, `GITHUB_SHA`, optional `GITHUB_STEP_SUMMARY`, optional `CLI_TARBALL_WAIT`, optional `CLI_TARBALL_POLL` | creates a draft with the DMG and SHA256SUMS, plus `dist/windows/` and `dist/cli/` when staged, whose digests it reads back; when not staying a draft, a stable release with no staged tarball waits for the CLI tarball and its .sha256, then publishes; refuses an existing tag |
 | `dmg-pin-download` | `VERSION`, `DRAFT`, `PRERELEASE`, `GH_TOKEN`, a master checkout that can push | after a public stable release, pushes `data/download.json` (with `windows` when the release carries the installer) and starts `site.yml`. On retry, starts `site.yml` for an existing pin if master has no successful or pending run |
 | `dmg-sync-docs` | `VERSION`, `DRAFT`, `GH_TOKEN` | after a public release, starts `sync-docs.yml` at `desktop-VERSION` |
 
@@ -534,3 +537,20 @@ way (blowhorn-mcp publishes from its own repository,
 https://github.com/blowhorn-ai/blowhorn-mcp, with that repository's
 `publish.yml`): its steps are `npm-fetch`, `npm-verify`,
 `npm-publish` and `npm-confirm`, backed by `.github/scripts/publish-npm/`.
+
+**CLI tarball from the signed build** (`make dmg-cli`, `.github/scripts/publish-dmg/dmg_run.py`, in the
+`fetch` job after the DMG is downloaded). With `dmg_run_id`, the publish checks, and fails with nothing
+created unless all hold:
+
+- the run is this repository's `build-dmg.yml` and completed with `success`;
+- its run name names this version and the product commit that `desktop-vX.Y.Z` (or
+  `refs/releases/desktop-vX.Y.Z`) points at;
+- its `blowhorn-desktop-dmg` manifest is `developer-id`, names the same version and commit, and its
+  `sha256` equals the digest of the DMG just downloaded;
+- its `blowhorn-cli-tarball` artifact holds exactly `blowhorn-cli-X.Y.Z-macos-universal.tar.gz` and its
+  `.sha256`, and the `.sha256` matches the tarball.
+
+`release.sh` then attaches both files in the same `gh release create`, reads their digests back from the
+draft, and publishes without waiting. Both artifacts are kept 1 day: when one has expired the publish
+fails and says so; re-run `build-dmg.yml` in developer-id mode for the same ref and version and send the new
+run id.
