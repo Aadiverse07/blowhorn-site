@@ -168,7 +168,7 @@ if (hero) {
           const part = new THREE.Group();
           part.position.z = pathIndex * 0.08;
           const geometries = [];
-          for (const shape of SVGLoader.createShapes(path)) {
+          for (const shape of path.toShapes()) {
             const geometry = new THREE.ExtrudeGeometry(shape, {
               depth: 4,
               bevelEnabled: true,
