@@ -1558,7 +1558,10 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .posture:has(.posture-preview) .posture-readout[data-stop="standard"] { --tone: var(--yellow); }
 .posture:has(.posture-preview) .posture-readout[data-stop="brisk"] { --tone: var(--coral); }
 @media (prefers-reduced-motion: no-preference) {
-  .posture:has(.posture-preview) .posture-readout { animation: posture-readout-in 240ms ease-out; }
-  .posture-preview-labels label { transition: box-shadow 200ms ease-out; }
+  /* Each readout is its own element toggled by display, so this animation
+     restarts on every stop change. Keep it long and deep enough to read as
+     a slide-and-fade rather than a flicker. */
+  .posture:has(.posture-preview) .posture-readout { animation: posture-readout-in 420ms ease-out; }
+  .posture-preview-labels label { transition: box-shadow 300ms ease-out; }
 }
-@keyframes posture-readout-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes posture-readout-in { from { opacity: 0; transform: translateY(12px); } }
