@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import { gsap } from "gsap";
 import Lenis from "lenis";
+import { createWave } from "./home-v2-wave.js";
 
 const hero = document.querySelector("[data-home-v2]");
 if (hero) {
@@ -124,6 +125,8 @@ if (hero) {
       const linePositions = waveGeometry.attributes.position;
       const waveSeed = performance.now();
       let mouthAnchor = new THREE.Vector3();
+      // Scroll wave-travel layer (home-v2-wave.js); null until the logo has loaded.
+      let wave = null;
 
       const logoColors = {
         "#EE5A44": colors.coral,
@@ -133,17 +136,28 @@ if (hero) {
         "#FFFFFF": colors.cream,
         "#1E2117": colors.nearBlack
       };
-      const resizeObserver = new ResizeObserver(() => resize());
+      // The one canvas becomes a fixed full-viewport layer once the scene
+      // goes live (see startMotion), so the renderer is sized to the
+      // viewport; the sound-wave arcs keep their hero-stage pixel size via
+      // waveWorldPerPixel, measured from the stage height.
+      let resizeTimer = 0;
       const resize = () => {
-        const bounds = stage.getBoundingClientRect();
-        const width = Math.max(1, bounds.width);
-        const height = Math.max(1, bounds.height);
+        const width = Math.max(1, window.innerWidth);
+        const height = Math.max(1, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, motionTokens.pixelRatio));
         renderer.setSize(width, height, false);
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
-        waveWorldPerPixel = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / height;
+        const stageHeight = stage.getBoundingClientRect().height || height;
+        waveWorldPerPixel = 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / stageHeight;
+        if (wave) wave.measure();
       };
+      const scheduleResize = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 120);
+      };
+      const resizeObserver = new ResizeObserver(scheduleResize);
+      window.addEventListener("resize", scheduleResize, { passive: true });
       resize();
       resizeObserver.observe(stage);
 
@@ -168,6 +182,7 @@ if (hero) {
           const part = new THREE.Group();
           part.position.z = pathIndex * 0.08;
           const geometries = [];
+          const materials = [];
           for (const shape of path.toShapes()) {
             const geometry = new THREE.ExtrudeGeometry(shape, {
               depth: 4,
@@ -180,6 +195,7 @@ if (hero) {
             geometry.computeVertexNormals();
             geometries.push(geometry);
             const material = new THREE.MeshStandardMaterial({ color: fill, roughness: 0.38, metalness: 0.08, side: THREE.DoubleSide });
+            materials.push(material);
             const mesh = new THREE.Mesh(geometry, material);
             part.add(mesh);
             if (performance.now() - chunkStart > 25) {
@@ -188,7 +204,7 @@ if (hero) {
             }
           }
           markGroup.add(part);
-          partsData.push({ geometries, fill, z: part.position.z });
+          partsData.push({ group: part, geometries, materials, fill, z: part.position.z });
         }
 
         if (!markGroup.children.length) return;
@@ -201,9 +217,29 @@ if (hero) {
         // The SVG mouth is its right-facing bell opening, centered near x=92, y=69.
         // Keep the anchor in source SVG coordinates; markGroup applies centering, scale and flip.
         mouthAnchor.set(92, 69, 7);
+        // Same pieces, same geometry, same scene: the wave layer owns the
+        // model transform from here on (position, pose, dust phase and
+        // opacity as pure functions of scroll progress). createWave is
+        // async (dust sampling is chunked with a 25 ms budget); until it
+        // resolves the ticker stays idle and the inlined SVG poster shows.
+        createWave({
+          stage,
+          canvas,
+          tiltGroup,
+          markGroup,
+          parts: partsData,
+          center: { x: center.x, y: center.y },
+          maxDim: Math.max(size.x, size.y),
+          modelSize: size,
+          reducedMotion
+        }).then((instance) => {
+          wave = instance;
+          if (wave) wave.measure();
+        }).catch(() => {
+          // The SVG poster remains the hero if dust sampling fails.
+        });
         const intro = playIntro();
         if (intro) {
-          intro.fromTo(tiltGroup.position, { y: -18 }, { y: 0, duration: 0.46, ease: "power3.out" }, 0.55);
           intro.fromTo(markGroup.scale, { x: scale * 0.94, y: -scale * 0.94, z: scale * 0.94 }, {
             x: scale, y: -scale, z: scale, duration: 0.62, ease: "power3.out"
           }, 0.55);
@@ -239,22 +275,26 @@ if (hero) {
 
       let target = { x: 0, y: 0 };
       let current = { x: 0, y: 0 };
-      let visible = true;
-      let pageVisible = true;
       let motionReduced = reducedMotion.matches;
       let pointerFine = false;
       let lenis;
       let onTick;
-      let observer;
-      let render;
+      let ticking = false;
       let onPointerMove;
       let onPointerLeave;
-      let onVisibilityChange;
-      let drawFrame;
       let onMotionChange;
 
 
       function startMotion() {
+        // Move the one hero canvas to a fixed full-viewport layer (still
+        // the same element, renderer and WebGL context) so the mark can
+        // travel the whole page. The inlined SVG poster stays in the
+        // stage as the first paint and as the reduced-motion fallback.
+        if (canvas.parentNode !== document.body) document.body.appendChild(canvas);
+        canvas.classList.remove("home-v2-canvas");
+        canvas.classList.add("home-v2-wave-canvas");
+        canvas.setAttribute("aria-hidden", "true");
+        resize();
         const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
         pointerFine = pointerQuery.matches;
         onPointerMove = (event) => {
@@ -268,73 +308,73 @@ if (hero) {
           stage.addEventListener("pointerleave", onPointerLeave, { passive: true });
         }
 
-        drawFrame = (time) => {
-          if (motionReduced || document.hidden || !pageVisible) return;
-          updateWaves(time);
-          const mouth = markGroup.localToWorld(mouthAnchor.clone());
-          const forward = markGroup.localToWorld(mouthAnchor.clone().add(new THREE.Vector3(10, 0, 0)));
-          const direction = forward.sub(mouth).normalize();
-          waveGroup.position.copy(mouth).addScaledVector(direction, 0.8);
-          waveGroup.quaternion.copy(tiltGroup.quaternion).multiply(markGroup.quaternion);
-          waveGroup.scale.setScalar(waveWorldPerPixel);
-          renderer.render(scene, camera);
-        };
-        render = (time) => {
-          if (motionReduced || document.hidden || !pageVisible) return;
+        // One loop for everything: Lenis, the wave update and the render
+        // all run from this GSAP ticker callback. The ticker pauses with
+        // the tab (rAF), and the hidden guard covers background tabs.
+        onTick = (time, deltaTime) => {
+          if (lenis) lenis.raf(time * 1000);
+          if (motionReduced || document.hidden || !wave) return;
           current.x += (target.x - current.x) * 0.075;
           current.y += (target.y - current.y) * 0.075;
-          tiltGroup.rotation.x = current.x + Math.sin(time * 0.00024) * 0.018;
-          tiltGroup.rotation.y = current.y;
-          markGroup.rotation.y = Math.sin(time * 0.0002) * 0.12;
-          markGroup.rotation.x = 0;
-          drawFrame(time);
+          const waveState = wave.update(deltaTime, time, {
+            x: current.x,
+            y: current.y,
+            m: Math.sin(time * 0.2) * 0.12
+          });
+          if (waveState.heroVisible) {
+            updateWaves(time * 1000);
+            const mouth = markGroup.localToWorld(mouthAnchor.clone());
+            const forward = markGroup.localToWorld(mouthAnchor.clone().add(new THREE.Vector3(10, 0, 0)));
+            const direction = forward.sub(mouth).normalize();
+            waveGroup.position.copy(mouth).addScaledVector(direction, 0.8);
+            waveGroup.quaternion.copy(tiltGroup.quaternion).multiply(markGroup.quaternion);
+            waveGroup.scale.setScalar(waveWorldPerPixel);
+            waveGroup.visible = true;
+          } else {
+            // Travelling: the horn arcs stay in the hero (and their per-frame
+            // update is skipped), so nothing trails the mark down the page.
+            waveGroup.visible = false;
+          }
+          renderer.render(scene, camera);
         };
         function syncMotion(shouldReduce = reducedMotion.matches) {
           motionReduced = shouldReduce;
           if (motionReduced) {
-            if (lenis) {
-              lenis.stop();
+            if (lenis) lenis.stop();
+            if (ticking) {
               gsap.ticker.remove(onTick);
+              ticking = false;
             }
-            renderer.setAnimationLoop(null);
+            canvas.classList.remove("is-live");
             stage.classList.remove("is-live");
+            if (wave) wave.resetDust();
             return;
           }
 
           stage.classList.add("is-live");
+          canvas.classList.add("is-live");
           if (!lenis) {
             lenis = new Lenis({ lerp: 0.085, smoothWheel: true, syncTouch: false });
-            onTick = (time) => lenis.raf(time * 1000);
-            gsap.ticker.add(onTick);
-            gsap.ticker.lagSmoothing(0);
           } else {
             lenis.start();
-            gsap.ticker.add(onTick);
           }
-          renderer.setAnimationLoop(!document.hidden && pageVisible && visible ? render : null);
+          if (!ticking) {
+            gsap.ticker.add(onTick);
+            ticking = true;
+          }
+          gsap.ticker.lagSmoothing(0);
         }
-
-        observer = new IntersectionObserver((entries) => {
-          visible = entries.some((entry) => entry.isIntersecting);
-          renderer.setAnimationLoop(!document.hidden && pageVisible && visible && !motionReduced ? render : null);
-        }, { threshold: 0.01 });
-        observer.observe(hero);
-        onVisibilityChange = () => {
-          pageVisible = !document.hidden;
-          renderer.setAnimationLoop(pageVisible && visible && !motionReduced ? render : null);
-        };
-        document.addEventListener("visibilitychange", onVisibilityChange);
         onMotionChange = (event) => syncMotion(event.matches);
         reducedMotion.addEventListener?.("change", onMotionChange);
         syncMotion();
         window.addEventListener("pagehide", () => {
-          renderer.setAnimationLoop(null);
           resizeObserver.disconnect();
-          observer.disconnect();
+          window.removeEventListener("resize", scheduleResize);
+          clearTimeout(resizeTimer);
           if (lenis) lenis.destroy();
-          if (onTick) gsap.ticker.remove(onTick);
+          if (ticking) gsap.ticker.remove(onTick);
+          if (wave) wave.dispose();
           reducedMotion.removeEventListener?.("change", onMotionChange);
-          document.removeEventListener("visibilitychange", onVisibilityChange);
           if (pointerFine) {
             stage.removeEventListener("pointermove", onPointerMove);
             stage.removeEventListener("pointerleave", onPointerLeave);
