@@ -34,6 +34,9 @@ jobs:
         id: lychee
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8
         with:
+          # Exclude the newsletter form's POST-only action (a GET 404s by
+          # design) and the canonical X profile (X returns 403 to the
+          # checker). Exact URLs only, so other 403/404s still surface.
           args: >-
             --no-progress
             --max-concurrency 16
@@ -43,6 +46,8 @@ jobs:
             --accept "100..=103,200..=299,302,429"
             --exclude "^mailto:"
             --exclude "^tel:"
+            --exclude "^https://api\.blowhorn\.ai/api/subscribe$"
+            --exclude "^https://x\.com/blowhorn_ai$"
             --exclude-all-private
             --files-from blowhorn-urls.txt
           fail: false
