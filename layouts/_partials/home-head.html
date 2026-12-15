@@ -18,3 +18,10 @@
         "downloadUrl": {{ printf "https://github.com/blowhorn-ai/blowhorn-site/releases/download/v%s/Blowhorn-%s-mac-universal.dmg" hugo.Data.download.version hugo.Data.download.version | jsonify | safeJS }}
       }
     </script>
+
+    {{- /* The army board CSS belongs to the Reveille home, which is not built. Load it only where that variant would render. */ -}}
+    {{- $theme := partial "theme.html" . }}
+    {{- if eq $theme.home "reveille" }}
+    {{- $army := resources.Get "css/army.css" | minify | fingerprint }}
+    <link rel="stylesheet" href="{{ $army.RelPermalink }}">
+    {{- end }}
