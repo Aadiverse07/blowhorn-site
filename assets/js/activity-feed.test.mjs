@@ -793,6 +793,166 @@ test("rotation pauses for reduced motion, a hidden document and hover, and clear
   assert.equal(scheduled.length, before);
 });
 
+function fakeTimers() {
+  const pending = new Map();
+  const scheduled = [];
+  let id = 0;
+  return {
+    pending,
+    scheduled,
+    setTimer(fn, ms) {
+      const handle = ++id;
+      pending.set(handle, { ms, fn });
+      scheduled.push(ms);
+      return handle;
+    },
+    clearTimer(handle) { pending.delete(handle); },
+  };
+}
+
+test("hover and focus hold autoplay on their own and it runs again only when both are clear", () => {
+  const timers = fakeTimers();
+  const rotation = createRotation({
+    count: 3,
+    intervalMs: INTERVAL_MS,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+  });
+  rotation.start();
+  assert.equal(rotation.armed, true);
+
+  // Case A: pointer in, focus in, pointer out. Focus still holds.
+  rotation.pause("hover");
+  rotation.pause("focus");
+  assert.equal(rotation.armed, false);
+  rotation.resume("hover");
+  assert.equal(rotation.armed, false);
+  assert.equal(timers.pending.size, 0);
+  rotation.resume("focus");
+  assert.equal(rotation.armed, true);
+  assert.equal(timers.pending.size, 1);
+
+  // Case B: pointer in, focus in, focus out. The pointer still holds.
+  rotation.pause("hover");
+  rotation.pause("focus");
+  rotation.resume("focus");
+  assert.equal(rotation.armed, false);
+  assert.equal(timers.pending.size, 0);
+  rotation.resume("hover");
+  assert.equal(rotation.armed, true);
+
+  // The source defaults to hover, and a second pause from one source is harmless.
+  rotation.pause();
+  rotation.pause("focus");
+  rotation.pause("focus");
+  rotation.resume();
+  assert.equal(rotation.armed, false);
+  rotation.resume("focus");
+  assert.equal(rotation.armed, true);
+  rotation.destroy();
+});
+
+test("a hold keeps the time left on the interval and the cue does not restart", () => {
+  const timers = fakeTimers();
+  let clock = 0;
+  const events = [];
+  const rotation = createRotation({
+    count: 3,
+    intervalMs: INTERVAL_MS,
+    now: () => clock,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onState: (armed) => events.push(["state", armed]),
+    onHold: (on, reset) => events.push(["hold", on, !!reset]),
+  });
+  rotation.start();
+  clock = 3000;
+  rotation.pause("hover");
+  clock = 9000;
+  rotation.resume("hover");
+  assert.equal(timers.scheduled[timers.scheduled.length - 1], 5000);
+  assert.deepEqual(events, [["state", true], ["hold", true, false], ["hold", false, false]]);
+  rotation.destroy();
+});
+
+test("a new card under a hold waits at zero and gets a full interval when the hold ends", () => {
+  const timers = fakeTimers();
+  let clock = 0;
+  const events = [];
+  const rotation = createRotation({
+    count: 3,
+    intervalMs: INTERVAL_MS,
+    now: () => clock,
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onState: (armed) => events.push(["state", armed]),
+    onHold: (on, reset) => events.push(["hold", on, !!reset]),
+  });
+  rotation.start();
+  clock = 3000;
+  rotation.pause("focus");
+  assert.equal(rotation.next(), 1);
+  assert.equal(rotation.armed, false);
+  rotation.resume("focus");
+  assert.equal(timers.scheduled[timers.scheduled.length - 1], INTERVAL_MS);
+  assert.deepEqual(events, [
+    ["state", true],
+    ["hold", true, false],
+    ["hold", true, true],
+    ["state", true],
+  ]);
+  rotation.destroy();
+});
+
+test("the card stays held while the pointer is over it or focus is inside it", async () => {
+  const view = card();
+  const timers = fakeTimers();
+  const mounted = mountActivityFeed(view.root, {
+    intervalMs: 5000,
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    source: createFeedSource({
+      transport: null,
+      fallback: payload([item(), item({ id: EID(2), line: "Example: an agency published a release note on X" })]),
+    }),
+  });
+  await mounted.ready;
+  const fire = (type, event = {}) => {
+    for (const entry of view.root.listeners.filter((listener) => listener.type === type)) entry.fn(event);
+  };
+  const autoplay = () => [...timers.pending.values()].filter((timer) => timer.ms > 4000 && timer.ms <= 5000).length;
+  const cls = (name) => view.root.classList.contains(name);
+  assert.equal(autoplay(), 1);
+  assert.equal(cls("is-playing"), true);
+
+  // Case A: click Next (it keeps focus), then move the pointer out.
+  fire("mouseenter");
+  fire("focusin");
+  view.next.listeners.find((entry) => entry.type === "click").fn();
+  assert.equal(autoplay(), 0);
+  fire("mouseleave");
+  assert.equal(autoplay(), 0);
+  assert.equal(cls("is-held"), true);
+  fire("focusout", { relatedTarget: view.prev });
+  assert.equal(autoplay(), 0);
+  fire("focusout", { relatedTarget: null });
+  assert.equal(autoplay(), 1);
+  assert.equal(cls("is-held"), false);
+  assert.equal(cls("is-playing"), true);
+
+  // Case B: hover the card, Tab into the buttons, then Tab out.
+  fire("mouseenter");
+  fire("focusin");
+  fire("focusout", { relatedTarget: null });
+  assert.equal(autoplay(), 0);
+  assert.equal(cls("is-held"), true);
+  fire("mouseleave");
+  assert.equal(autoplay(), 1);
+  assert.equal(cls("is-held"), false);
+  mounted.destroy();
+});
+
 test("mount cleans timers and listeners and does not write storage", async () => {
   const writes = [];
   const storage = new Proxy({}, {
