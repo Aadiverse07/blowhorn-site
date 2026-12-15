@@ -3636,6 +3636,9 @@ a.card.docs-card > * { margin-top: 0; }
   mask: conic-gradient(#000 var(--af-fill, 0deg), transparent 0);
   animation: af-fill var(--af-interval, 8000ms) linear forwards;
 }
+/* Held by the pointer or by focus: the ring stays where it is and carries on
+   from there, so it does not jump between full and empty. */
+.activity-feed.is-held .af-swatch.is-active::after { animation-play-state: paused; }
 @property --af-fill { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
 @keyframes af-fill { from { --af-fill: 0deg; } to { --af-fill: 360deg; } }
 
