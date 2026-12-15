@@ -384,8 +384,9 @@ export function createRotation(options = {}) {
   let timer = null;
   // Pointer and focus each hold autoplay on their own: it runs again only
   // when both are clear.
-  let hoverPaused = false;
-  let focusPaused = false;
+  // A rotation rebuilt under a held card starts with the holds that card has.
+  let hoverPaused = !!(options.held && options.held.hover);
+  let focusPaused = !!(options.held && options.held.focus);
   let hidePaused = false;
   let destroyed = false;
   let armedAt = 0;
@@ -447,7 +448,11 @@ export function createRotation(options = {}) {
   }
 
   return {
-    start: arm,
+    start() {
+      // A card held while its list is rebuilt keeps waiting, its cue at zero.
+      if (held() && count >= 2) onHold(true, true);
+      arm();
+    },
     // source is "hover" (pointer over the card) or "focus" (focus inside it).
     pause(source = "hover") {
       const wasHeld = held();
@@ -893,6 +898,9 @@ export function mountActivityFeed(root, options = {}) {
   let enterTimer = null;
   let swapGen = 0;
   let rotation = null;
+  // Where the pointer and focus are now, so a rebuilt rotation can keep the holds.
+  let pointerIn = false;
+  let focusIn = false;
   let swapTimer = null;
   let ttlTimer = null;
   let destroyed = false;
@@ -1003,6 +1011,7 @@ export function mountActivityFeed(root, options = {}) {
       onIndex: (index, meta) => show(index, !(meta && meta.manual)),
       onState: setPlaying,
       onHold: holdCue,
+      held: { hover: pointerIn, focus: focusIn },
     });
     rotation.start();
   }
@@ -1010,11 +1019,21 @@ export function mountActivityFeed(root, options = {}) {
   listen(listeners, doc, "visibilitychange", () => {
     if (rotation) rotation.onVisibility();
   });
-  listen(listeners, root, "mouseenter", () => rotation && rotation.pause("hover"));
-  listen(listeners, root, "mouseleave", () => rotation && rotation.resume("hover"));
-  listen(listeners, root, "focusin", () => rotation && rotation.pause("focus"));
+  listen(listeners, root, "mouseenter", () => {
+    pointerIn = true;
+    if (rotation) rotation.pause("hover");
+  });
+  listen(listeners, root, "mouseleave", () => {
+    pointerIn = false;
+    if (rotation) rotation.resume("hover");
+  });
+  listen(listeners, root, "focusin", () => {
+    focusIn = true;
+    if (rotation) rotation.pause("focus");
+  });
   listen(listeners, root, "focusout", (event) => {
     if (root.contains(event.relatedTarget)) return;
+    focusIn = false;
     if (rotation) rotation.resume("focus");
   });
   listen(listeners, slot(root, "[data-activity-prev]"), "click", () => {

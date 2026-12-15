@@ -953,6 +953,90 @@ test("the card stays held while the pointer is over it or focus is inside it", a
   mounted.destroy();
 });
 
+test("a rotation rebuilt under a hold starts held and waits at zero until both holds clear", () => {
+  const timers = fakeTimers();
+  const events = [];
+  const rotation = createRotation({
+    count: 3,
+    intervalMs: INTERVAL_MS,
+    held: { hover: true, focus: true },
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    onState: (armed) => events.push(["state", armed]),
+    onHold: (on, reset) => events.push(["hold", on, !!reset]),
+  });
+  rotation.start();
+  assert.equal(rotation.armed, false);
+  assert.equal(timers.pending.size, 0);
+  assert.deepEqual(events, [["hold", true, true]]);
+  rotation.resume("hover");
+  assert.equal(rotation.armed, false);
+  rotation.resume("focus");
+  assert.equal(rotation.armed, true);
+  assert.equal(timers.scheduled[timers.scheduled.length - 1], INTERVAL_MS);
+  rotation.destroy();
+
+  const free = createRotation({ count: 3, intervalMs: INTERVAL_MS, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+  free.start();
+  assert.equal(free.armed, true);
+  free.destroy();
+});
+
+test("a refresh that replaces the shown item keeps the pointer and focus holds", async () => {
+  const view = card();
+  const timers = fakeTimers();
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const rowsA = [
+    item({ id: EID(1), line: "Example: first row A" }),
+    item({ id: EID(2), line: "Example: second row A" }),
+  ];
+  const rowsB = [
+    item({ id: EID(3), line: "Example: first row B" }),
+    item({ id: EID(4), line: "Example: second row B" }),
+  ];
+  const listA = await createFeedSource({ transport: null, fallback: payload(rowsA) }).load();
+  const listB = await createFeedSource({ transport: null, fallback: payload(rowsB) }).load();
+  let loads = 0;
+  const mounted = mountActivityFeed(view.root, {
+    intervalMs: 5000,
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    setTimer: timers.setTimer,
+    clearTimer: timers.clearTimer,
+    source: { load: async () => { loads += 1; return { items: loads === 1 ? listA.items : listB.items, ttlMs: 30000 }; } },
+  });
+  await mounted.ready;
+  const fire = (type, event = {}) => {
+    for (const entry of view.root.listeners.filter((listener) => listener.type === type)) entry.fn(event);
+  };
+  const autoplay = () => [...timers.pending.values()].filter((timer) => timer.ms > 4000 && timer.ms <= 5000).length;
+  const cls = (name) => view.root.classList.contains(name);
+  assert.equal(view.line.textContent.includes("row A"), true);
+  assert.equal(autoplay(), 1);
+
+  // The pointer is over the card and focus is inside it when the refresh lands.
+  fire("mouseenter");
+  fire("focusin");
+  assert.equal(autoplay(), 0);
+  const refresh = [...timers.pending.values()].find((timer) => timer.ms === 30000);
+  assert.ok(refresh);
+  refresh.fn();
+  await flush();
+  await flush();
+  assert.equal(loads, 2);
+  assert.equal(view.line.textContent.includes("row B"), true);
+  assert.equal(autoplay(), 0);
+  assert.equal(cls("is-held"), true);
+
+  // Both holds still count: autoplay runs again only when both are clear.
+  fire("mouseleave");
+  assert.equal(autoplay(), 0);
+  fire("focusout", { relatedTarget: null });
+  assert.equal(autoplay(), 1);
+  assert.equal(cls("is-held"), false);
+  assert.equal(cls("is-playing"), true);
+  mounted.destroy();
+});
+
 test("mount cleans timers and listeners and does not write storage", async () => {
   const writes = [];
   const storage = new Proxy({}, {
