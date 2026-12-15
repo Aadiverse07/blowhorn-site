@@ -18,16 +18,27 @@
     <legend class="label">{{ $p.label }}</legend>
     <div class="posture-figures">
       {{- range $p.stops }}
-      <input class="posture-radio visually-hidden" type="radio" name="posture-stop" id="posture-{{ .id }}" value="{{ .id }}"{{ if .default }} checked{{ end }}>
+      <input class="posture-radio visually-hidden" type="radio" name="posture-stop" id="posture-{{ .id }}" value="{{ .id }}"{{ if eq (getenv "HUGO_PREVIEW") "true" }} data-posture-label="{{ .name }}"{{ end }}{{ if .default }} checked{{ end }}>
       <label class="posture-figure" for="posture-{{ .id }}" data-tone="{{ .tone }}">
         <img src="{{ .still | relURL }}" alt="" width="320" height="320" loading="lazy">
+        {{- if eq (getenv "HUGO_PREVIEW") "true" }}
         {{- with .loop }}
-        <video class="posture-loop" data-src="{{ . | relURL }}" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
+        <video class="posture-loop" data-src="{{ (strings.TrimPrefix "/" .) | relURL }}" muted loop playsinline preload="none" aria-hidden="true" hidden></video>
+        {{- end }}
         {{- end }}
         <span class="visually-hidden">{{ .name }}, {{ .subtitle }}</span>
       </label>
       {{- end }}
     </div>
+    {{- if eq (getenv "HUGO_PREVIEW") "true" }}
+    <div class="posture-preview" data-posture-preview hidden>
+      <label class="visually-hidden" for="posture-preview-range">Posture</label>
+      <input id="posture-preview-range" class="posture-preview-range" type="range" min="0" max="2" step="1" value="1">
+      <div class="posture-preview-labels" aria-hidden="true">
+        {{- range $p.stops }}<label for="posture-{{ .id }}">{{ .name }}</label>{{ end }}
+      </div>
+    </div>
+    {{- end }}
     <div class="posture-track" aria-hidden="true">
       {{- range $p.stops }}
       <label class="posture-dot" for="posture-{{ .id }}"></label>
