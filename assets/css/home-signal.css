@@ -1500,6 +1500,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .posture-preview[data-stop="1"] { --posture-tone: var(--yellow); }
 .posture-preview[data-stop="2"] { --posture-tone: var(--coral); }
 .posture-preview-range {
+  --posture-mark-size: 3.5rem;
   appearance: none;
   width: 100%;
   height: 2.75rem;
@@ -1515,25 +1516,26 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   cursor: pointer;
 }
 .posture-preview-range:focus-visible { outline: 2px solid var(--posture-tone, var(--yellow)); outline-offset: 3px; }
+/* A third-wide thumb centers the mark in the first, middle and last
+   bands while the native input still handles clicks, drag and keys. */
 .posture-preview-range::-webkit-slider-thumb {
   appearance: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
   border: 0;
-  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / contain no-repeat;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
 }
 .posture-preview-range::-moz-range-thumb {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
   border: 0;
-  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / contain no-repeat;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
   filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
 }
 .posture-preview-labels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-1);
   color: var(--cream);
   font-size: clamp(0.75rem, 2.2vw, 0.9rem);
   font-weight: 600;
