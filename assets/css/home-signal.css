@@ -1028,7 +1028,9 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   box-shadow: 0 0 0 var(--stroke-hairline) var(--line), var(--shadow-soft);
   background: var(--surface-raised);
 }
-.plat-clip { position: relative; }
+/* The stage holds only the clip, so the button centers on the video and not
+   on the whole figure, which also holds the per-platform strip. */
+.plat-clip-stage { position: relative; }
 .plat-clip-ctl {
   position: absolute;
   top: 50%;
@@ -1050,6 +1052,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   border: 1px solid rgba(255, 255, 255, 0.25);
   backdrop-filter: blur(6px);
 }
+.plat-clip-ctl .constellation-pause[hidden] { display: none; }
 /* The per-platform activity highlight (home/plat-highlight.html, #652):
    a colour-coded strip under the clip, one row per platform the film
    features, in film order. Each action chip is coloured by its action

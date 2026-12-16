@@ -26,14 +26,16 @@
 {{- end -}}
 <figure class="plat-clip" data-plat-clip data-plat-highlight="" aria-labelledby="plat-clip-title">
   <figcaption class="visually-hidden"><span id="plat-clip-title">{{ $clip.label }}</span>. {{ $clip.description }} Supported actions differ by platform, from {{ $min }} on {{ $minName }} to {{ $max }} on {{ $maxName }}.</figcaption>
-  {{- range $theme := slice "light" "dark" }}
-  {{- with index $clip $theme }}
-  <video class="plat-clip-video logo-on-{{ $theme }}" controls muted loop playsinline preload="metadata" width="{{ $clip.width }}" height="{{ $clip.height }}" poster="{{ .poster | relURL }}" aria-labelledby="plat-clip-title">
-    <source src="{{ .webm | relURL }}" type="video/webm">
-    <source src="{{ .mp4 | relURL }}" type="video/mp4">
-  </video>
-  {{- end }}
-  {{- end }}
+  <div class="plat-clip-stage">
+    {{- range $theme := slice "light" "dark" }}
+    {{- with index $clip $theme }}
+    <video class="plat-clip-video logo-on-{{ $theme }}" controls muted loop playsinline preload="metadata" width="{{ $clip.width }}" height="{{ $clip.height }}" poster="{{ .poster | relURL }}" aria-labelledby="plat-clip-title">
+      <source src="{{ .webm | relURL }}" type="video/webm">
+      <source src="{{ .mp4 | relURL }}" type="video/mp4">
+    </video>
+    {{- end }}
+    {{- end }}
+    <p class="plat-clip-ctl"><button type="button" class="constellation-pause" data-plat-clip-pause aria-pressed="false" aria-label="Pause motion" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></p>
+  </div>
   {{- partial "home/plat-highlight.html" (dict "platforms" $featured) }}
-  <p class="plat-clip-ctl"><button type="button" class="constellation-pause" data-plat-clip-pause aria-pressed="false" aria-label="Pause motion" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></p>
 </figure>
