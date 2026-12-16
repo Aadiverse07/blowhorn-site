@@ -72,7 +72,7 @@
     <script src="{{ $cycle.RelPermalink }}" defer></script>
     {{- $hero3d := eq .Params.hero3d true -}}
     {{- if $hero3d }}
-    {{- /* The 3D hero bundle (three, gsap, lenis) must never block or compete
+    {{- /* The 3D hero bundle (three, gsap) must never block or compete
       with first paint: this loader imports it only after load + idle, and
       not at all on small screens, low-power or save-data devices, or under
       reduced motion, where the static logo poster stays. The bundle is an

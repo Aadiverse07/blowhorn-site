@@ -511,10 +511,6 @@ test-image-lightbox:
 test-platforms-clip:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
 
-## Unit tests for the home-v2 wave travel and dust math (pure functions of scroll progress: crest positions, dust envelope, visibility and drift).
-test-home-v2-wave:
-	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/home-v2-wave-math.test.mjs
-
 ## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
 test-build-windows:
 	node --test .github/scripts/build-windows/package_part.test.mjs
@@ -540,7 +536,7 @@ test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
 ## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker, support, win11 packaging-split, resources and pagefind search tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-home-v2-wave test-support test-build-windows test-resources test-pagefind-search
+test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows.
@@ -824,7 +820,6 @@ clean:
 	test-activity-feed \
 	test-download \
 	test-image-lightbox \
-	test-home-v2-wave \
 	test-resources \
 	test-pagefind-search \
 	preview-internal \
