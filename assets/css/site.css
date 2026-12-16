@@ -2,6 +2,10 @@
    (version 1 of the brand kit). Light is the default theme; dark follows the OS. */
 
 /* ---------- Fonts (self-hosted, SIL OFL; see assets/brand/LICENSES.md) ---------- */
+/* Display and body faces are also <link rel=preload>'d in brand-css.html so
+   the browser fetches them before this sheet is parsed. Keep font-display:
+   swap (brand prefers the real face over a permanent fallback); the preload
+   is what keeps #platforms-title and other .display heads from shifting. */
 @font-face {
   font-family: "Bricolage Grotesque";
   src: url("../assets/brand/fonts/BricolageGrotesque-Variable.woff2") format("woff2");
