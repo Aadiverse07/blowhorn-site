@@ -4332,6 +4332,8 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
    from assets/js/image-lightbox.js, which attaches to every image on an
    internal page. */
 .md__image { cursor: pointer; }
+/* A lightbox image the script made keyboard-focusable (image-lightbox.js). */
+img[role="button"] { cursor: pointer; }
 .modal {
   display: none;
   position: fixed;
