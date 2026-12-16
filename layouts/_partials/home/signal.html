@@ -4,6 +4,15 @@
     {{- $rot := partial "hero-rotation.html" . -}}
     {{- $mrot := partial "machines-rotation.html" . -}}
     <main id="main" class="home-signal">
+      {{- /* Hero selection is the home page front-matter flag hero3d
+        (content/en/_index.md): true renders the home-v2 3D hero (headline,
+        tagline and CTAs from the shared hero data; the 3D logo loads after
+        first paint, see home.html's deferred loader); false restores the
+        former Signal copy-and-film hero below. One line reverts. */}}
+      {{- if eq .Params.hero3d true }}
+      {{- partial "home/home-v2.html" . }}
+      {{- partial "hero-demo.html" . }}
+      {{- else }}
       <section class="hero hero-signal" aria-labelledby="hero-title">
         {{- $film := in $rot.medias "video" }}
         <div class="wrap hero-grid{{ if $film }} has-film{{ end }}">
@@ -33,6 +42,7 @@
         </div>
         {{- partial "hero-demo.html" . }}
       </section>
+      {{- end }}
 
       {{- partial "social-proof.html" (dict "slot" "ticker") }}
 
