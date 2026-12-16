@@ -1,11 +1,16 @@
 {{- /* Home-v2 hero: the production hero of the Signal home page (rendered by
-  home/signal.html in place of the former copy-and-film hero). Copy and CTA
-  come from the shared hero data. The h1 keeps the site-contract id
-  hero-title and the stage wordmark carries hero-art-title, which the former
-  film figcaption carried. The fallback logo img is the first-paint paint;
-  the 3D canvas replaces it only after the deferred bundle loads. */ -}}
+  home/signal.html in place of the former copy-and-film hero). The headline
+  is intentionally fixed to the r2-ai-orders variant ("Let your AI give the
+  orders. Blowhorn follows them.") and does not follow the daily rotation;
+  the secondary CTA is taken from that same r2-ai-orders hero data so the
+  headline and button always match (currently the shared fallback in
+  hero-rotation.html, "See how it works"). The tagline comes from the shared
+  hero data. The h1 keeps the site-contract id hero-title and the stage
+  wordmark carries hero-art-title, which the former film figcaption carried.
+  The fallback logo img is the first-paint paint; the 3D canvas replaces it
+  only after the deferred bundle loads. */ -}}
 {{- $rotation := partial "hero-rotation.html" . -}}
-{{- $hero := index (where $rotation.heroes "id" $rotation.default) 0 -}}
+{{- $hero := index (where $rotation.heroes "id" "r2-ai-orders") 0 -}}
 {{- $logo := "assets/brand/logo/blowhorn-icon.svg" | relURL -}}
 <section class="home-v2-hero" aria-labelledby="hero-title" data-home-v2 data-logo-src="{{ $logo }}">
   <div class="wrap home-v2-grid">

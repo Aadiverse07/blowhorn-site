@@ -5,10 +5,12 @@
     {{- $mrot := partial "machines-rotation.html" . -}}
     <main id="main" class="home-signal">
       {{- /* Hero selection is the home page front-matter flag hero3d
-        (content/en/_index.md): true renders the home-v2 3D hero (headline,
-        tagline and CTAs from the shared hero data; the 3D logo loads after
-        first paint, see home.html's deferred loader); false restores the
-        former Signal copy-and-film hero below. One line reverts. */}}
+        (content/en/_index.md): true renders the home-v2 3D hero (headline
+        intentionally fixed to the r2-ai-orders variant, tagline from the
+        shared hero data, secondary CTA from that same r2-ai-orders variant;
+        the 3D logo loads after first paint, see home.html's deferred
+        loader); false restores the former Signal copy-and-film hero below.
+        One line reverts. */}}
       {{- if eq .Params.hero3d true }}
       {{- partial "home/home-v2.html" . }}
       {{- partial "hero-demo.html" . }}
