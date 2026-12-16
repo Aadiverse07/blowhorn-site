@@ -215,11 +215,14 @@ if (hero) {
       let visible = true;
       let pageVisible = true;
       let motionReduced = reducedMotion.matches;
+      let contextLost = false;
       let pointerFine = false;
       let onPointerMove;
       let onPointerLeave;
       let onVisibilityChange;
       let onMotionChange;
+      let onContextLost;
+      let onContextRestored;
 
       function startMotion() {
         const pointerQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -258,7 +261,20 @@ if (hero) {
           });
           drawFrame();
         };
-        const updateLoop = () => renderer.setAnimationLoop(!motionReduced && pageVisible && visible ? render : null);
+        const updateLoop = () => renderer.setAnimationLoop(!contextLost && !motionReduced && pageVisible && visible ? render : null);
+        onContextLost = (event) => {
+          event.preventDefault();
+          contextLost = true;
+          renderer.setAnimationLoop(null);
+          stage.classList.remove("is-live");
+        };
+        onContextRestored = () => {
+          contextLost = false;
+          if (!motionReduced) stage.classList.add("is-live");
+          updateLoop();
+        };
+        canvas.addEventListener("webglcontextlost", onContextLost);
+        canvas.addEventListener("webglcontextrestored", onContextRestored);
         function syncMotion(shouldReduce = reducedMotion.matches) {
           motionReduced = shouldReduce;
           if (motionReduced) {
@@ -270,7 +286,7 @@ if (hero) {
             return;
           }
 
-          stage.classList.add("is-live");
+          if (!contextLost) stage.classList.add("is-live");
           updateLoop();
         }
 
@@ -301,6 +317,8 @@ if (hero) {
           window.removeEventListener("resize", scheduleResize);
           clearTimeout(resizeTimer);
           observer.disconnect();
+          canvas.removeEventListener("webglcontextlost", onContextLost);
+          canvas.removeEventListener("webglcontextrestored", onContextRestored);
           reducedMotion.removeEventListener?.("change", onMotionChange);
           document.removeEventListener("visibilitychange", onVisibilityChange);
           if (pointerFine) {
