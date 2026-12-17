@@ -28,7 +28,7 @@
     },
     {
       "t": "Listening",
-      "b": "blowhorn find searches posts with filters for author, mentions, language and dates, so Grok can bring you the conversations worth joining."
+      "b": "blowhorn content list --pending shows what is waiting to go out, so Grok can surface the rows that need your eye."
     },
     {
       "t": "In your voice",

@@ -27,7 +27,7 @@
     },
     {
       "t": "Pause control",
-      "b": "schedule pause --all stops every computer; --row N parks one job everywhere; resume picks up where you left off."
+      "b": "schedule pause --all stops every computer; --activity N parks one job everywhere; resume picks up where you left off."
     }
   ],
   "faq": [
