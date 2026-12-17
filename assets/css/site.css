@@ -1366,13 +1366,6 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
   min-width: 0;
 }
 .download-step[data-os-switch] { display: block; }
-.download-step-icon {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(30, 33, 23, 0.2));
-}
 .download-step-copy { display: grid; gap: var(--space-2); min-width: 0; }
 .download-step-copy > * { margin: 0; }
 .download-step-copy .actions { margin-top: var(--space-2); }
@@ -1460,12 +1453,43 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
 .download-card .term { margin: 0; }
 .download-card :not(pre) > code { white-space: nowrap; }
 .download-card .download-video { border-radius: var(--radius-md); overflow: hidden; }
-.download-icon {
+/* Keep the original 56px slot. The small mark overlaps the lower-right
+   corner without moving the title or modifying the original SVG. */
+.download-card-icon {
+  position: relative;
+  display: block;
   flex: none;
   width: 56px;
   height: 56px;
-  object-fit: contain;
-  filter: drop-shadow(0 8px 14px rgba(30, 33, 23, 0.2));
+}
+.download-card-icon-primary {
+  display: block;
+  width: 48px;
+  height: 48px;
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-md);
+}
+.download-card-icon-badge {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  border: var(--stroke-hairline) solid var(--line);
+  background: var(--white);
+}
+.download-card-icon-badge img { display: block; width: 14px; height: 14px; object-fit: contain; }
+/* Apple's original nav SVG has a 44px transparent canvas. Clip the canvas,
+   not the mark, so the unmodified glyph stays the same size as the others. */
+.download-card-icon-badge-apple { overflow: hidden; }
+.download-card-icon-badge-apple img {
+  position: absolute;
+  inset-block-start: 50%;
+  height: 44px;
+  transform: translateY(-50%);
 }
 
 /* A file row: the requirement and the file's facts on the left, its Download
@@ -1554,12 +1578,10 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
    Windows is not out yet: a muted card with no link, a notify-me button and
    form, and a red sign hung from a nail on the card's top edge. The sign sits
    beside the icon, clear of the title, and swings once on load (never under
-   reduced motion). The logo sits in the title's line (img is display: block
-   by default). */
+   reduced motion). */
 .download-card-soon { position: relative; cursor: default; }
 .download-card-soon .download-card-head { flex-direction: column; align-items: flex-start; }
 .download-card-soon .download-icon { filter: grayscale(1) drop-shadow(0 8px 14px rgba(30, 33, 23, 0.16)); opacity: 0.5; }
-.windows-logo { display: inline-block; width: 20px; height: 20px; vertical-align: -3px; margin-inline-end: var(--space-1); }
 .download-card-soon .h3,
 .download-card-soon p { color: var(--ink-muted); }
 /* Windows notify: the toggle is hidden until download.js reveals it, so

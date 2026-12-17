@@ -62,8 +62,6 @@
     {{- $dmg := printf "%s/releases/download/v%s/%s" $repo $version $dmgName }}
     {{- $sums := printf "%s/releases/download/v%s/SHA256SUMS.txt" $repo $version }}
     {{- $release := printf "%s/releases/tag/v%s" $repo $version }}
-    {{- $appIcon := "assets/brand/logo/blowhorn-app-icon.svg" | relURL }}
-    {{- $windowsLogo := "assets/platforms/windows.svg" | relURL }}
     {{- $windowsGuide := "docs/how-to/set-up/install-on-windows-preview/" | relURL }}
     {{- $windowsMinimum := "64-bit Windows 10 or 11" }}
     {{- $softwareOS := slice "macOS 13 or newer" }}
@@ -89,7 +87,7 @@
           <ol class="download-steps">
             <li class="download-step" data-os-switch>
               <div class="download-step-os" data-os="mac">
-                <img class="download-step-icon" src="{{ $appIcon }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-step-icon" "badge" "assets/platforms/apple.svg") }}
                 <div class="download-step-copy">
                   <p class="label">Step 1</p>
                   <h3 class="h3">Blowhorn for Mac</h3>
@@ -102,7 +100,7 @@
               {{- $exeName := printf "Blowhorn-%s-x64-setup.exe" $version }}
               {{- $exe := printf "%s/releases/download/v%s/%s" $repo $version $exeName }}
               <div class="download-step-os" data-os="windows" hidden>
-                <img class="download-step-icon" src="{{ $appIcon }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-step-icon" "badge" "assets/platforms/windows.svg") }}
                 <div class="download-step-copy">
                   <p class="label">Step 1</p>
                   <h3 class="h3">Blowhorn for Windows <span class="download-badge">Preview</span></h3>
@@ -115,7 +113,7 @@
               {{- end }}
             </li>
             <li class="download-step">
-              <img class="download-step-icon" src="{{ "assets/platforms/google-chrome-logo.svg" | relURL }}" alt="Google Chrome logo" width="56" height="56">
+              {{ partial "download-card-icon.html" (dict "class" "download-step-icon" "badge" "assets/platforms/google-chrome-logo.svg") }}
               <div class="download-step-copy">
                 <p class="label">Step 2</p>
                 <h3 class="h3">The Blowhorn browser extension</h3>
@@ -144,7 +142,7 @@
           <div class="download-grid section-body">
             <article id="download-status" class="card {{ partial "card-variant.html" (dict "i" 0 "cols" (slice 1 2) "n" 2 "deal" (slice "card-paper" "card-stamp")) }} download-card download-card-mac" data-repo="blowhorn-ai/blowhorn-site" data-asset="Blowhorn-mac.dmg" data-version="{{ $version }}" aria-labelledby="mac-title">
               <div class="download-card-head">
-                <img class="download-icon" src="{{ $appIcon }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/platforms/apple.svg") }}
                 <div>
                   <h3 id="mac-title" class="h3">Blowhorn for Mac</h3>
                   <ul class="download-facts caption"><li>Version {{ $version }}</li><li data-release="mac-date" hidden></li></ul>
@@ -168,7 +166,7 @@
             {{- $exe := printf "%s/releases/download/v%s/%s" $repo $version $exeName }}
             <article id="windows" class="card {{ partial "card-variant.html" (dict "i" 1 "cols" (slice 1 2) "n" 2 "deal" (slice "card-paper" "card-stamp")) }} download-card download-card-windows" aria-labelledby="windows-title">
               <div class="download-card-head">
-                <img class="download-icon" src="{{ $appIcon }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/platforms/windows.svg") }}
                 <div>
                   <h3 id="windows-title" class="h3">Blowhorn for Windows <span class="download-badge">Preview</span></h3>
                   <ul class="download-facts caption">
@@ -206,9 +204,9 @@
                 <circle class="soon-sign-glint" cx="98" cy="7" r="2" />
               </svg>
               <div class="download-card-head">
-                <img class="download-icon" src="{{ $appIcon }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/platforms/windows.svg") }}
                 <div>
-                  <h3 id="windows-title" class="h3"><img class="windows-logo" src="{{ $windowsLogo }}" alt="" width="20" height="20"> Blowhorn for Windows<span class="visually-hidden">, coming soon</span></h3>
+                  <h3 id="windows-title" class="h3">Blowhorn for Windows<span class="visually-hidden">, coming soon</span></h3>
                 </div>
               </div>
               <p>We're working on it. <a href="{{ $windowsGuide }}">Really</a>.</p>
@@ -232,7 +230,7 @@
           <div class="download-tools section-body">
             <article class="card {{ partial "card-variant.html" (merge $tools (dict "i" 0)) }} download-card download-card-cli" aria-labelledby="cli-title">
               <div class="download-card-head">
-                <img class="download-icon" src="{{ "assets/icons/blowhorn-terminal.svg" | relURL }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/icons/blowhorn-terminal.svg") }}
                 <div>
                   <p class="label">For your terminal</p>
                   <h3 id="cli-title" class="h3">The Blowhorn CLI</h3>
@@ -251,7 +249,7 @@
             </article>
             <article class="card {{ partial "card-variant.html" (merge $tools (dict "i" 1)) }} download-card download-card-axi" aria-labelledby="axi-title">
               <div class="download-card-head">
-                <img class="download-icon" src="{{ "assets/icons/blowhorn-axi.svg" | relURL }}" alt="" width="56" height="56">
+                {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/icons/blowhorn-axi.svg") }}
                 <div>
                   <p class="label">For AI agents</p>
                   <h3 id="axi-title" class="h3">blowhorn-axi</h3>
@@ -272,7 +270,7 @@
             <article class="card {{ partial "card-variant.html" (merge $tools (dict "i" 2)) }} download-card download-card-wide download-card-bookmarklet" aria-labelledby="bookmarklet-title">
               <div class="download-card-body">
                 <div class="download-card-head">
-                  <img class="download-icon" src="{{ "assets/icons/blowhorn-bookmark.svg" | relURL }}" alt="" width="56" height="56">
+                  {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/icons/blowhorn-bookmark.svg") }}
                   <div>
                     <p class="label">For your browser</p>
                     <h3 id="bookmarklet-title" class="h3">The Blowhorn bookmarklet</h3>
@@ -306,10 +304,10 @@
             <article class="card {{ partial "card-variant.html" (merge $tools (dict "i" 3)) }} download-card download-card-wide download-card-pointers" aria-labelledby="pointers-title">
               <div class="download-card-body">
                 <div class="download-card-head">
-                  <img class="download-icon" src="{{ "assets/icons/blowhorn-pointer.svg" | relURL }}" alt="" width="56" height="56">
+                  {{ partial "download-card-icon.html" (dict "class" "download-icon" "badge" "assets/icons/blowhorn-pointer.svg") }}
                   <div>
                     <p class="label">For Windows</p>
-                    <h3 id="pointers-title" class="h3"><img class="windows-logo" src="{{ $windowsLogo }}" alt="" width="20" height="20"> Blowhorn pointers for Windows</h3>
+                    <h3 id="pointers-title" class="h3">Blowhorn pointers for Windows</h3>
                   </div>
                 </div>
                 <p>Mouse pointers in Blowhorn colors. Extract the ZIP, right-click install.inf, choose Install, then pick Blowhorn in your pointer settings.</p>
