@@ -401,6 +401,13 @@ body.docs { --measure: var(--measure-docs); }
   color: var(--ink);
 }
 .button-secondary:hover { background: var(--surface-raised); }
+/* Tertiary (Figma Button / Ghost): a full button target with no fill or outline at rest. */
+.button-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--link);
+}
+.button-ghost:is(:hover, :focus-visible) { color: var(--link-hover); background: var(--surface-tint); }
 .button svg { width: 18px; height: 18px; flex: none; }
 .brand-page .button svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
