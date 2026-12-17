@@ -14,7 +14,7 @@
   "extra_lang": "",
   "extra_code": "",
   "prompts": [],
-  "commands": "blowhorn post --check-queue\nblowhorn post --profile all --dry-run\nblowhorn schedule list --due-only --profile all\nblowhorn schedule trigger-now 7\nblowhorn schedule pause --row 7\nblowhorn analytics --platform x --profile all\nblowhorn report --dry-run",
+  "commands": "blowhorn post --check-queue\nblowhorn post --profile all --dry-run\nblowhorn schedule list --due-only --profile all\nblowhorn schedule trigger-now 7\nblowhorn schedule pause --activity 7\nblowhorn analytics --platform x --profile all\nblowhorn report --dry-run",
   "commands_lang": "bash",
   "uses": [
     {

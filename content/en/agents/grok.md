@@ -19,7 +19,7 @@
     "Find the latest posts mentioning our project since Monday and list the ones worth a reply.",
     "Write tomorrow's X row in my voice from this changelog and leave it unapproved."
   ],
-  "commands": "blowhorn post --platform x --profile all --amplify \"https://x.com/<handle>/status/<id>\" --dry-run\nblowhorn find --platform x --query \"blowhorn\" --since 2026-10-12 --limit 25\nblowhorn content list --pending --json",
+  "commands": "blowhorn post --platform x --profile all --amplify \"https://x.com/<handle>/status/<id>\" --dry-run\nblowhorn content list --pending --json",
   "commands_lang": "bash",
   "uses": [
     {
