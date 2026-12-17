@@ -70,7 +70,7 @@
       {
         "label": "Read the setup guide",
         "href": "/docs/how-to/set-up/connect-mcp-client/#grok-bot",
-        "kind": "secondary"
+        "kind": "ghost"
       }
     ]
   }
