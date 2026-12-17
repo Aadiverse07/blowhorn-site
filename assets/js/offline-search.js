@@ -22,6 +22,19 @@
     //
 
     let searchTimer = null;
+    let latestSearch = null;
+
+    const dismiss = () => {
+      clearTimeout(searchTimer);
+      latestSearch = null;
+      $('.td-offline-search-results').remove();
+    };
+
+    const showStatus = ($input, message) => {
+      $('.td-offline-search-results').remove();
+      $input.after($('<div>').addClass('td-offline-search-results').text(message));
+    };
+
     $searchInput.on('input', (event) => {
       clearTimeout(searchTimer);
       const $target = $(event.target);
@@ -38,9 +51,7 @@
     // Dismiss results on Escape or click outside, and focus on '/'.
     $(document).on('keydown', (event) => {
       if (event.key === 'Escape' && ($('.td-offline-search-results').length || latestSearch)) {
-        clearTimeout(searchTimer);
-        latestSearch = null;
-        $('.td-offline-search-results').remove();
+        dismiss();
         $searchInput.blur();
         return;
       }
@@ -63,9 +74,7 @@
         ($('.td-offline-search-results').length || latestSearch) &&
         !$(event.target).closest('.td-offline-search-results, .td-search').length
       ) {
-        clearTimeout(searchTimer);
-        latestSearch = null;
-        $('.td-offline-search-results').remove();
+        dismiss();
       }
     });
 
@@ -82,7 +91,6 @@
     const resultDetails = new Map(); // Will hold the data for the search results (titles and summaries)
 
     let indexRequest = null;
-    let latestSearch = null;
 
     const ensureIndex = () => {
       if (indexRequest) return;
@@ -112,8 +120,12 @@
           });
           if (latestSearch) render(latestSearch);
         })
-        .catch(() => {
+        .catch((error) => {
           indexRequest = null;
+          console.error('Offline search failed:', error);
+          if (latestSearch) {
+            showStatus(latestSearch, "Search couldn't load. Type again to retry.");
+          }
         });
     };
 
@@ -132,6 +144,7 @@
       latestSearch = searchQuery ? $targetSearchInput : null;
       if (!searchQuery) return;
       if (idx === null) {
+        showStatus($targetSearchInput, 'Loading search...');
         ensureIndex();
         return;
       }
@@ -187,7 +200,7 @@
               .text('\u00d7')
               .on('click', () => {
                 $targetSearchInput.val('');
-                $box.remove();
+                dismiss();
               })
           )
       );
