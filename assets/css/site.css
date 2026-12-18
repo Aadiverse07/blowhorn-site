@@ -4784,7 +4784,7 @@ img[role="button"] { cursor: pointer; }
 
 /* Native arrows hug the border on some platforms. Draw a padded chevron. */
 .support-select { display: block; position: relative; }
-.support-select select { appearance: none; padding-right: var(--space-10); }
+.support-select select { appearance: none; padding-right: var(--space-8); }
 .support-select::after {
   content: "";
   position: absolute;
