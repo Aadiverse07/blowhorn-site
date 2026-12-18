@@ -428,6 +428,10 @@ make docs-sync REF=master   # or a tag, branch or SHA
 make check                  # what the sync pull request runs
 ```
 
+The public home page uses a smaller brand stylesheet without the action-matrix
+and resources layouts. Keep those styles in the full bundle for other pages;
+if the home page starts using either layout, include its styles there too.
+
 Before a visual change ships, build for production and serve `public/`, then
 take screenshots at 390, 820 and 1440 px wide in both colour schemes and
 confirm there is no horizontal scroll from 320 to 1440 px. With
