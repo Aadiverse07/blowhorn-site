@@ -4961,7 +4961,21 @@ img[role="button"] { cursor: pointer; }
 .docs-copy-md[data-state="copied"] .docs-copy-md-icon--check {
   display: inline-block;
 }
+/* Clipboard failure messages need readable red text in both color schemes. */
+:root {
+  --copy-failure-text: color-mix(in srgb, var(--coral-shade) 90%, var(--ink));
+}
+@media (prefers-color-scheme: dark) {
+  :root { --copy-failure-text: color-mix(in srgb, var(--coral) 72%, var(--white)); }
+}
+.copy.is-copy-failed,
+.term-copy.is-copy-failed,
+.code-copy-inline.is-copy-failed,
+.code-copy-feedback,
 .docs-copy-md[data-state="error"] {
-  border-color: var(--coral);
-  color: var(--coral);
+  color: var(--copy-failure-text);
+}
+.copy.is-copy-failed,
+.docs-copy-md[data-state="error"] {
+  border-color: var(--copy-failure-text);
 }
