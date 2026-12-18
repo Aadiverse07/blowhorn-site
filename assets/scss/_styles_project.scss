@@ -99,11 +99,8 @@
   line-height: 20px;
 }
 
-// The address is the link text, in mono so it reads as an address. Like
-// every link on the site it carries no underline (site.css); Dispatch sets
-// --link and --link-hover for its own subtree (cards.css).
+// Dispatch sets --link and --link-hover for its own subtree (cards.css).
 .docs-support-card-link a {
-  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--link);
