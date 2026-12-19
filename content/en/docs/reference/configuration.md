@@ -230,6 +230,23 @@ A new profile or a new Mac runs cautious for scheduled jobs until it has history
 
 A run you start yourself is not held by the warmup, only warned about, and it follows the chosen preset's caps, quiet hours and outreach. A profile idle longer than the 15-day ledger window warms up again.
 
+### The run history every limit counts
+
+Caps, spacing, warmup, the pause after a challenge and each platform's published limit count past runs. They count your account's run history, which holds the runs of every computer, together with this computer's own run record (the folder `blowhorn schedule status --json` gives as `runs_dir`). A run both hold counts once.
+
+The history is not trusted when:
+
+- it could not be read;
+- it lacks a run from the last 72 hours that your account accepted from this computer, or a run of any computer from that time is filed under another organization;
+- it is too long to read back 72 hours;
+- this computer's own run record could not be opened, or holds a damaged line from that time.
+
+Then no limit can be checked, so a scheduled pass runs nothing and a run you start yourself is held with the reason. `--ignore-risk` runs it once anyway, but never past a limit the platform publishes, counted from the runs that could be read. `schedule why` and `schedule list` name the hold.
+
+This computer's record names the organization each run was made in, so profiles of the same name in two organizations never share a count. A line written by an earlier version names none; it counts toward the limits of whichever organization is selected, and never ends a warmup.
+
+A new computer or a new account has no run record and an empty history, and runs as usual, cautious through the warmup. A computer with no run record of its own cannot tell an empty history from a lost one: it has nothing to compare. The same is true of a run made on another computer, or with another `--log-dir`.
+
 ### Concurrency
 
 How much may run at once, in two parts. Runs sharing a platform: cautious and standard `platform` (one profile at a time on a platform), brisk `profile` (different profiles may share a platform; one profile is still held to one run on it). Runs at once overall: cautious at most 1, standard and brisk no limit. Both parts are enforced at the run gates, with the layering environment, explicit file value, preset, built-in, per key; a refusal under a preset cap names the preset. The session lock and the scheduler pass slot follow the same values, so `risk show` and observed enforcement agree with no explicit concurrency value set.
@@ -351,17 +368,26 @@ The key is the action in your words; it bounds the action Blowhorn counts:
 | `amplify_per_day`, `react_per_day` | reactions |
 | `accept_per_day` | accepts, on the platforms that have them |
 
+On GitHub, `post` adds reactions to an issue or pull request rather than
+publishing, so it counts as a reaction there: bound it with
+`github.amplify_per_day` or `github.react_per_day`, which `star` shares.
+A queue row counts as one for each issue or pull request it amplified; a
+run with `--amplify` counts each reaction it added.
+
 The gate's own names (`outreach_per_day`, `share_per_day`,
 `reaction_per_day`) work too. A platform with no such action refuses the
 key by name, as do a zero, a negative or a fractional count.
 
 A user cap can only lower: a value above the built-in ceiling is accepted
 and simply never binds, and a preset's share or a warmup can still take
-the effective cap lower. The count is the run ledger in your account,
+the effective cap lower. The count is the run history in your account and
+[this computer's own run record](#the-run-history-every-limit-counts),
 over the trailing 24 hours, so the cap holds on every computer sharing
-the account; a row it holds stays queued, reads `held` with the reason
+the account. A send whose control was clicked with no confirmation read
+back (`clicked, outcome not read`) counts toward the caps as a sent one
+does, since it may have gone out; a row it holds stays queued, reads `held` with the reason
 `daily cap (N <action> a day, your cap)`, and runs when the oldest counted
-action ages past a day. A post or comment run checks the caps again before each row, a connect run before each person, an accept run before each invitation and a follow run before each account, counting what the run has already sent, so one run never sends more than the caps leave; what is left stays queued, on the roster or pending, and the run says it was held for a later run. Caps are per day only; the built-in hourly
+action ages past a day. A post or comment run checks the caps again before each row, a connect run before each person, an accept run before each invitation, a follow run before each account, an invite run before each person it selects, and a star run before each repository, counting what the run has already sent, so one run never sends more than the caps leave; what is left stays queued, on the roster, pending or not yet invited or starred, and the run says it was held for a later run. A post run's summary names the cap that held each row, such as `2 held (hourly cap)` or `1 held (daily cap)`. Caps are per day only; the built-in hourly
 ceilings are unchanged.
 
 Set one with `blowhorn config set defaults.caps.x.post_per_day 3` (an

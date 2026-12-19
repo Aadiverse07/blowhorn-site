@@ -57,10 +57,11 @@ Each desktop release updates the cask, so `brew update` then
 
 The Chrome extension connects through a small launcher. Homebrew keeps each
 version in its own folder and removes the old one on upgrade, so `blowhorn
-setup` writes the launcher with the version left open: it starts whichever
-version is installed. A launcher written by an earlier release still names one
-version. Run `blowhorn setup` once after upgrading from such a release, and the
-launcher is rewritten. If the extension still does not connect, see
+setup` writes the launcher with the version left open: it starts the newest
+installed version, and only one, even while Homebrew still holds the old
+version's folder during an upgrade. A launcher written by an earlier release
+still names one version. Run `blowhorn setup` once after upgrading from such a
+release, and the launcher is rewritten. If the extension still does not connect, see
 [Fix the Chrome extension connection](/docs/how-to/troubleshoot/extension-connection/).
 
 ## Uninstall

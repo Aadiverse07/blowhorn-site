@@ -61,3 +61,4 @@ Every failure Blowhorn handles carries a stable error code. Each code below link
 | [blowhorn-engine-1029](/docs/reference/error-codes/blowhorn-engine-1029/) | ErrPlanRequired | error | Your organization's plan doesn't include this. |
 | [blowhorn-engine-1030](/docs/reference/error-codes/blowhorn-engine-1030/) | ErrForbidden | error | Your account doesn't have permission for this in the selected organization. |
 | [blowhorn-engine-1031](/docs/reference/error-codes/blowhorn-engine-1031/) | ErrStoreRateLimited | error | Your Blowhorn account is being rate limited. |
+| [blowhorn-engine-1032](/docs/reference/error-codes/blowhorn-engine-1032/) | ErrRunHistoryUntrusted | warning | The run history cannot be relied on, so no limit can be checked. |

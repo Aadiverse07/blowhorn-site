@@ -97,6 +97,19 @@ organization's list, then edit the list from there; seeding never overwrites
 a list you have already made your own. With pages configured and every one
 disabled, a collection says so in one line and collects nothing.
 
+To collect from only some of the enabled pages for one run, name them with
+`--page`, separated by commas. Each is a page name (any case), its numeric id
+or its LinkedIn URL:
+
+```bash
+blowhorn analytics --platform linkedin --profile personal --page Layer5,Kanvas
+```
+
+A name that is not one of your organization's pages is refused before Chrome
+opens, and the refusal lists the pages you do have. Without `--page`, every
+enabled page is collected. The app's New order does not offer this choice yet:
+a saved routine has nowhere to keep it.
+
 ## Read the history
 
 ```bash

@@ -337,13 +337,25 @@ back on. `blowhorn service uninstall` removes the task altogether.
 
 Blowhorn checks for a newer Windows release when it starts and every few
 hours. When one exists, the Settings badge, a prompt at launch and **File,
-Check for Updates** name the version, and **Update** opens its release page.
-The app does not download or install it for you yet. A copy installed from the
-Microsoft Store is updated by the Store and offers nothing itself.
+Check for Updates** name the version, and **Update now** installs it in
+place. A copy installed from the Microsoft Store is updated by the Store and
+offers nothing itself.
 
-To update, quit Blowhorn from its tray icon, download the newer installer
-from the [download page](https://blowhorn.ai/download/) and run it over the
-old one; your data stays in your Blowhorn account. If Blowhorn is still open,
+**Update now** downloads the installer and refuses it unless it is the file
+the release published: its sha256 must equal the one GitHub states for it, its
+signature must be intact and be the signature of the Blowhorn you are running,
+and its version must be the one offered and newer than yours. It also fetches
+the installer of the version you run, so there is a way back. It then asks
+whether to quit (as any quit does), stops the background service at a safe
+point, quits, runs the installer silently and reopens Blowhorn. If the new
+version does not report that it started within 90 seconds, or the installer
+fails, the previous version's installer runs and reopens that version. Either
+way a failure is shown in the update window when Blowhorn opens, saying whether
+your previous version was restored. Your data stays in your Blowhorn account.
+
+If you prefer to update by hand, quit Blowhorn from its tray icon, download the
+newer installer from the [download page](https://blowhorn.ai/download/) and run
+it over the old one. If Blowhorn is still open,
 the installer asks "Blowhorn is running. Click OK to close it. If it doesn't
 close, try closing it manually." in a small dialog in front of its progress
 window. Choose **OK** and the install carries on, or **Cancel** to keep the

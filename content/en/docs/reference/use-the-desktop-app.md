@@ -33,6 +33,11 @@ console's main areas.
 - **9. The notice line.** Appears under the toolbar only when something needs
   you, such as an outage.
 
+Hover or focus a control, a rail item or a `?`, and a tip says what it is. A
+tip always sits on its own color, never the color of what it describes: a
+cream panel in the Light and Day themes, a darker warm grey in Dark and a
+slate in Night.
+
 ## The menu bar and the popover
 
 The icon itself has its own page for each system:
@@ -53,7 +58,7 @@ From top to bottom, the popover shows:
   and when it finished.
 - **Three stats:** items that need you, runs in the last seven days, and the
   success share for that week. A dash means no runs or no reading.
-- **New order**, or **New activity** when Major Blowhorn is off in Settings.
+- **New order**, or **New activity** when the Voice in Settings, Language and voice, is Plain. The + button, File > New, the form title and the setup steps all use the same word.
 - **NEXT UP:** the next three due items. **open ›** opens one in Activity, and
   **N more ›** opens the rest in Activity.
 - **RECENTLY DONE:** the three newest posts from the last seven days. **↗**
@@ -118,6 +123,9 @@ places:
 - **Performance**
 - **Posture**
 
+Hover a place to see what it holds. In a narrow window the rail shows only
+icons, and hovering one names the place as well.
+
 Each screen reads live state when it opens. Until you are signed in and the
 extension is ready, every place but Home is locked. See
 [Set up Blowhorn at first muster](/docs/how-to/set-up/first-muster-setup/).
@@ -137,6 +145,10 @@ keys to pick and press Return to run it.
 - **Go anywhere.** Every place on the rail, This computer, Setup and Settings,
   plus New activity (`⌘N`, or `Ctrl+N` on Windows).
 
+On Windows the console's menu bar (File, Edit, View, Window, Help) stays hidden
+until you tap Alt, and tap Alt again to hide it. Settings is in **File**,
+and `Ctrl+,` opens it from anywhere in the console.
+
 Lists that update on their own, such as History, have no Refresh button.
 Activity reads again when you come back to the window.
 
@@ -152,6 +164,35 @@ scheduled goes out until the service runs again. Click the line to open
 [This computer](#this-computer), which says why and offers the fix; keyboard
 focus moves to the heading of the card that names the problem. To take
 every computer off duty, see [Pause and resume posting](/docs/how-to/schedule/pause/).
+
+When a press does not go through, the answer shows on the control you pressed.
+If Blowhorn refuses to change the duty, one red line appears directly under the
+switch, in plain words, with the technical text behind its help button. With
+dry fire on, a gray line there says nothing changed. The line stays until you
+press the switch again. The same holds for the Fleet card's **Take leave** and
+**Reenlist**, the popover's duty switches, **Respond**, **Amplify** and **Undo**
+in the popover's engage sheet, the popover's **Update**, Home's **Check again**,
+and **Sign out**, whose line appears under the account button.
+
+The same holds on the Activity screens. A routine's duty switch shows **Working**
+while it writes and its own red or gray line under it, in the Jobs list, the
+calendar and the routine's details. In the details, the state pill, **Resume**,
+**Delete**, the next-run chip and **Do it now** each answer under themselves.
+In New order, **Hold in reserve** says the drafts are held in a gray line under
+it, and a refusal shows in red there; an unconnected platform's tile, the
+extension buttons and **Deploy** do the same. **Add** in the sample chooser,
+Findings' **Mark**, Approvals' decisions, the Content buttons and the setup
+wizard's buttons answer under themselves too. A change that saves by itself and
+is refused says **Not saved** under the field you changed. A toast remains only
+when the button you pressed goes away, such as deleting or approving a post.
+
+Settings and the tools work the same way. If Blowhorn cannot save a setting, a
+red line says "Not saved" directly under the option you changed, and the page
+header stays quiet. **Connect**, **Disconnect**, **Install Chrome extension**,
+**Recheck**, **Set up Blowhorn's desktop**, **Uninstall**, **Collect now**,
+**Discover** and **Create profile** answer under their own button, and a
+switch that cannot be saved says so under itself. "Changes saved" still appears
+as a short message when an edit goes through.
 
 ### The account button
 
@@ -266,8 +307,11 @@ Activity holds every post, routine and past run in one place.
 - If Activity cannot load, a **Can't load your activity** panel says why, with
   **Try again** or **Sign in**. Items read earlier stay in view under it. With
   none read yet, the panel shows alone.
-- **Filters** narrows by time (Past, Upcoming), recurrence (Once, Recurring),
-  status and date range.
+- **Filters** narrows by time (the **Past** and **Upcoming** checkboxes; with both off
+  nothing matches), recurrence (Any, Once, Recurring), status and date. Status
+  and Date are lists where one choice is picked at a time: pressing **Done**
+  while **Failed** is picked changes it to **Done**. Press **Any** to clear a
+  group, or **Reset** in the drawer's header to clear them all.
 - In a narrow window, each status keeps to one line, and a long one is cut
   short. Click or tap the **?** beside a status to see all of it: who a post
   is waiting for, or a note that it needs the Blowhorn extension in Google
@@ -292,7 +336,15 @@ Activity holds every post, routine and past run in one place.
 Click any item to open its details. Edits save as you make them.
 
 - **A post** shows its message, where and when it goes out, and its result
-  once sent. **Approve** or **Hold back** sits in the footer.
+  once sent. **Approve** or **Hold back** sits in the footer. A post waiting
+  for approval reads in saffron beside **Approve**. An image in the message
+  shows as a small thumbnail that opens full size when pressed; a video shows
+  as a still with a play badge and its length. A reply shows the post it
+  answers in a card on top. When other posts repost or reply to the same
+  link, a **Same post · 2 of 4** card says who goes before and after, and
+  **Show in agenda** (Calendar view) lights that set: its rows get a rail and
+  their place, the others fade, and the chip above the agenda clears it. The
+  **Where** row carries the platform's logo.
 - **A routine** shows **What**, **When**, **Rules** and **Log** rows. Use
   **Do it now** to run it, the state pill to put it **On hold**, or its duty
   switch to hold just that routine. **Log** shows the last run's log when that
@@ -416,7 +468,7 @@ service's log. See
 
 <figure class="docs-figure">
   <a href="/assets/docs/desktop-app/console-posture.webp"><img src="/assets/docs/desktop-app/console-posture.webp" alt="The Posture screen on its Rules tab: a slider with Major Blowhorn at three positions set to Weapons tight, and below it a grid of profiles and platforms showing each one's preset, such as Safety on, Weapons tight, Weapons free or Warming." width="1400" height="1141" loading="lazy" decoding="async"></a>
-  <figcaption>Posture on its <strong>Rules</strong> tab. Shown with demo data.</figcaption>
+  <figcaption>Posture on its <strong>Rules</strong> tab with <strong>Show all controls</strong> on. Shown with demo data.</figcaption>
 </figure>
 
 Posture holds every rule and limit Blowhorn keeps. **Take leave for the
@@ -425,14 +477,34 @@ fleet** and **Stop everything** sit beside its tabs.
 - **Rules:** a slider sets how carefully Blowhorn works for everyone:
   **Safety on** (slow), **Weapons tight** (normal) or **Weapons free** (fast).
   A grid below sets a different choice for one platform, one profile, or one
-  profile on one platform. A filled chip is a choice; a dashed chip is inherited.
+  profile on one platform. Each cell is a bullhorn mark (outline, filled, or filled with arcs for the three levels, in teal, yellow and coral): a tinted disc is a choice, a dashed ring is inherited, and a flame badge means the spot is warming up. A legend above the grid explains each mark.
   See the precedence rules below.
 - **Limits:** pace, daily caps, quiet hours, dry fire, typing and pointer
   timing. Each saves as you change it. **Require approval before publishing**
   is a Team plan feature: it shows off and cannot be turned on until your plan
   includes it. Hover or focus it for a link to the plans.
 - **Protection:** what happens when a platform pushes back, what the last check
-  held back, where your sign-ins live, and what Blowhorn will never do.
+  held back (a row that shows only when the last check held something), and
+  **How Blowhorn keeps your accounts safe**, one read-only section with two
+  headed parts: **Where your sign-ins live** (where your sign-ins and passwords
+  are kept) and **Blowhorn will never** (what Blowhorn will never do). The
+  first two rows open a dialog whose title has an info button beside it; hover
+  the title to see it, with what the section covers and a link to its docs page.
+
+**Simple and Advanced.** Posture opens in Simple: the Everyone slider, the
+number of exceptions, a warm-up line while a profile warms up, and a link to the
+trust section. **Show all controls** switches to Advanced, which has the grid
+and every limit, for this visit only. Choose which view Posture opens in at
+**Settings > General > Rules of engagement > Open Rules of engagement in**.
+Stop everything is in both views; Take leave for the fleet shows in Advanced
+(and in Simple while a leave stands).
+
+When a change on Posture does not go through, the answer shows on the control
+you used: a red line under the slider, the chip, **Take leave for the fleet**,
+**Reenlist** or **Stop everything**, or under the limit you changed in a Limits
+window. With dry fire on, a gray line there says nothing changed. A choice kept
+on this computer only says so in a gray line under the grid. The line stays
+until you use that control again.
 
 See [Choose your rules of engagement](/docs/how-to/settings/choose-your-rules-of-engagement/)
 and [Which choice wins](/docs/reference/configuration/#which-choice-wins).

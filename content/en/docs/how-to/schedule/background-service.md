@@ -57,6 +57,13 @@ signal (logging out, for example) has nobody to answer the prompt, so with the
 setting off and a pass in flight it takes **finish, then stop**. With the
 setting on, no quit of any kind touches the service.
 
+On Windows the same setting covers the sign-in task the app set up. With it
+off, quitting stops the service (as `blowhorn service stop` does, waiting a
+short time at most) and asks the same question when a pass is in flight. The
+next time you open Blowhorn it starts the service again, but only if quitting
+the app stopped it: a service you stopped yourself with `blowhorn service stop`
+stays stopped until you run `blowhorn service start`.
+
 ## When the service keeps exiting
 
 If This computer says the background service keeps exiting, the service starts,

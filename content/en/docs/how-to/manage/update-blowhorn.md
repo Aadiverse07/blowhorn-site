@@ -120,6 +120,13 @@ its usual time, Blowhorn says so and offers two buttons (in the console,
   is put back. Nothing is downloaded again.
 - **release page** opens the release on GitHub so you can update by hand.
 
+On Windows nothing is installed until Blowhorn closes for the Windows
+installer, so retry starts the update again up to that point. Once Blowhorn
+is stopping its background service to close, retry cannot stop the update:
+the installer runs and Blowhorn reopens on the new version, or on your
+current version if the install fails
+([Install the Windows preview](/docs/how-to/set-up/install-on-windows-preview/)).
+
 The info button after the two buttons says how long nothing has moved.
 
 ## If an update fails

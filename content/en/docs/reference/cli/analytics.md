@@ -32,6 +32,7 @@ blowhorn analytics [OPTIONS]
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--lookback` | integer |  | Days to look back for export |
+| `--page` | string |  | LinkedIn pages to collect, comma separated: each a page name, a numeric page id or a LinkedIn page URL, from the pages `blowhorn analytics pages` lists. Without it every enabled page is collected. A name that matches none of them is refused before a browser opens. A repeated `--page` keeps the last one. Applies to the LinkedIn part of the run only |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
 | `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Pace of the random delays between `blowhorn analytics` actions (page loads, typing, clicks, API calls): a preset name (fast/normal/slow) or a numeric multiplier (e.g. 0.5, 2.0). Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
@@ -44,6 +45,7 @@ Examples:
 ```bash
 blowhorn analytics --profile personal --dry-run -v
 blowhorn analytics --profile personal --lookback 365
+blowhorn analytics --platform linkedin --profile personal --page Layer5,Kanvas
 blowhorn analytics --platform x --profile personal,acme
 blowhorn analytics --platform x --profile all --exclude ""
 blowhorn analytics --platform youtube --profile personal

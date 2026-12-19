@@ -19,7 +19,10 @@ Under `post`, GitHub
 amplifies only: it adds all five uplifting reactions (+1, laugh,
 hooray, heart, rocket) to the issue or pull request the `--amplify`
 flag or the activity's "Amplify" column names, from every selected profile
-under its own token. Re-running adds none of them twice.
+under its own token. Re-running adds none of them twice. Your Risk
+Profile counts each amplified issue or pull request as one reaction, so a
+`post` run, scheduled or by hand, shares GitHub's reaction caps with
+`star`.
 
 One command group works differently: `blowhorn github` runs through
 GitHub's GraphQL API instead of the REST API, with no CLI to install

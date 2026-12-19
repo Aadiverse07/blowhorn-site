@@ -43,7 +43,9 @@ The environment file also lists each Google Chrome profile directory (`Default`,
 whether the Blowhorn extension is installed and enabled there and at what version, read from that
 profile's installed-extension preferences. It reads profile directory names and those extension
 entries only: never display names, account emails, cookies, history, bookmarks, saved logins or
-extension storage. A profile whose extension entry is missing carries a reason.
+extension storage. A profile whose extension entry is missing carries a reason. If a recognized
+profile directory has no Preferences file for the extension reader, its extension status is listed
+as unknown rather than leaving the profile out.
 
 When the Chrome extension has run, the package also holds `activity.json`, an optional sixth file
 under the same `blowhorn.support-bundle/v1` schema. The extension keeps a content-free activity log
