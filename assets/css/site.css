@@ -74,8 +74,8 @@
   --line-strong: #7A878C;
   --on-teal: #1E2117;
   --on-yellow: #1E2117;
-  /* The "Coming soon" sign on /download/ (Lee's reference art). Sign art only,
-     like coral for the rooster: never a UI state, button or text colour. */
+  /* The "Coming soon" sign on /download/ (Lee's reference art). Sign art only:
+     never a UI state, button or text colour (the not good / danger color is coral). */
   --sign-red: #D32A00;
   --sign-red-shade: #B32700;
 
