@@ -121,8 +121,49 @@
    script in layouts/_partials/machines-rotation-head.html picks one and
    the [data-machines-only] CSS there shows only it. Panels are black like
    the cast scenes, so the art blends in. See docs/machines-variants.md. */
-html[data-machines="battalion-map"] #how .section-head { margin-inline: auto; text-align: center; }
-html[data-machines="battalion-map"] #how .section-head .body-lg { margin-inline: auto; }
+/* Battalion Map head: the heading is centered, and the "How it works" label
+   sits above it so that its last letter ends exactly where the heading's
+   text starts (issue #1224). The head is a three-column grid: the middle
+   column is exactly as wide as the heading (max-content, never wider than
+   the head), the two outer columns share the rest, so the heading stays
+   centered. The label lives in the left outer column, right-aligned, so its
+   right edge is the heading's left edge. Outer tracks are minmax(0, 1fr), so
+   the label never changes the track sizes; it overflows leftward into the
+   free space instead. The negative margin cancels the trailing letter-spacing
+   so the visible "S" (not its spacing) meets the heading edge. */
+html[data-machines="battalion-map"] #how .section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
+  max-width: none;
+  margin-inline: auto;
+  text-align: center;
+}
+html[data-machines="battalion-map"] #how .section-head > .label {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: end;
+  margin-right: -0.14em;
+  white-space: nowrap;
+  text-align: right;
+}
+html[data-machines="battalion-map"] #how .section-head > h2 { grid-column: 2; grid-row: 2; }
+html[data-machines="battalion-map"] #how .section-head > .body-lg {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: center;
+  margin-inline: auto;
+}
+/* On phones the heading is nearly as wide as the screen, so there is no room
+   to its left for the label (it would run off the screen). Below this width
+   the label sits directly above the first letter of the heading instead. */
+@media (max-width: 34rem) {
+  html[data-machines="battalion-map"] #how .section-head > .label {
+    grid-column: 2;
+    justify-self: start;
+    margin-right: 0;
+    text-align: left;
+  }
+}
 .machines-card {
   border-radius: 14px;
   padding: var(--card-pad);
