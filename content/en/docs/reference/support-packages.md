@@ -22,7 +22,7 @@ person's account directory. The output directory must not exist.
 `machine/` folder beside `accounts/`, and the error log, the day's stdout and stderr copies and the
 spooled failure reports in the account's folder (or `machine/` when nobody is signed in) that the log
 layout resolves for it. A path already inside a scoped folder is that folder. Naming an account's folder
-therefore still finds the service's state, which only the machine folder holds. Every `.json` file in
+therefore still finds the service's state, which only the `machine/` folder holds. Every `.json` file in
 the failure folder is listed under its own name (`2026-12-18__unknown__3.0.28.json`); a file there
 that is not a readable report is counted in the manifest as `failures: some-reports-unreadable`.
 
