@@ -134,7 +134,6 @@
 html[data-machines="battalion-map"] #how .section-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
-  max-width: none;
   margin-inline: auto;
   text-align: center;
 }
@@ -154,9 +153,10 @@ html[data-machines="battalion-map"] #how .section-head > .body-lg {
   margin-inline: auto;
 }
 /* On phones the heading is nearly as wide as the screen, so there is no room
-   to its left for the label (it would run off the screen). Below this width
-   the label sits directly above the first letter of the heading instead. */
-@media (max-width: 34rem) {
+   to its left for the label (it would run off the screen). At 36rem and below
+   the label sits directly above the first letter of the heading instead; above
+   it, the label stays inside the page gutter (16px at 576px, wider after). */
+@media (max-width: 36rem) {
   html[data-machines="battalion-map"] #how .section-head > .label {
     grid-column: 2;
     justify-self: start;
