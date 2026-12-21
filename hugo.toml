@@ -12,7 +12,7 @@
 
 baseURL = "https://blowhorn.ai/"
 title = "Blowhorn"
-languageCode = "en"
+locale = "en"
 relativeURLs = false
 canonifyURLs = false
 
@@ -75,6 +75,11 @@ renderSegments = ["public"]
 
 [markup]
   [markup.goldmark]
+    [markup.goldmark.extensions]
+      # Nothing on the site uses strikethrough. Bare ~/ paths in the generated CLI
+      # reference pair as ~~ and turn into <del> (issue #1146);
+      # check-docs-strikethrough fails the build if docs output contains <del>.
+      strikethrough = false
     # Straight quotes and three dots, as the hand-written pages always had.
     [markup.goldmark.extensions.typographer]
       disable = true
@@ -116,6 +121,14 @@ renderSegments = ["public"]
 # tree under /resources/videos/), not a term list.
 [taxonomies]
   tag = "tags"
+
+# /.well-known/security.txt (RFC 9116): rendered by layouts/security.securitytxt.txt
+# from content/en/security-txt.md, so its Expires date moves with every deploy.
+[outputFormats.securitytxt]
+  baseName = "security"
+  mediaType = "text/plain"
+  isPlainText = true
+  notAlternative = true
 
 [outputFormats.md]
   baseName = "index"
@@ -203,13 +216,13 @@ renderSegments = ["public"]
   # The redirect and onboarding pages at the site root stay out of llms.txt,
   # as they stay out of sitemap.xml. /preview/ holds unreleased platform pages
   # (docs/platform-pages.md): noindex, out of the sitemap, search and llms.txt.
-  exclude = ["/download/thanks/", "/home-reveille/", "/install/", "/signup/", "/login/", "/welcome/", "/early-access/", "/preview/**"]
+  exclude = ["/.well-known/security.txt", "/download/thanks/", "/home-reveille/", "/install/", "/signup/", "/login/", "/welcome/", "/early-access/", "/preview/**"]
 
 # Hugo module configuration, as layer5io/docs.
 [module]
   [module.hugoVersion]
     extended = true
-    min = "0.147.2"
+    min = "0.158.0"
   [[module.imports]]
     path = "github.com/google/docsy"
     disable = false

@@ -78,6 +78,11 @@ renderSegments = ["internal"]
     [[module.imports.mounts]]
       source = "marketing/strategy/finance/build"
       target = "assets/internal/finance/build"
+    # The routes registry: the feature index reads its features section and
+    # joins its platforms column through each route's feature id.
+    [[module.imports.mounts]]
+      source = "schemas/data/platform-capabilities.json"
+      target = "assets/internal/platform-capabilities.json"
     # Data for /internal/strategy/compare/ (CSV: Hugo's data/ does not take
     # CSV, so it mounts into assets and the shortcode unmarshals it).
     [[module.imports.mounts]]
@@ -131,15 +136,12 @@ renderSegments = ["internal"]
       target = "static/internal/marketing-assets/extension"
       files = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.svg",
                "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.svg"]
-    # Feature index page and its data for /internal/features/ (same pattern
-    # as the persona matrix above: the YAML mounts into assets and the
-    # internal-features shortcode unmarshals it).
+    # Feature index page for /internal/features/ (the internal-features
+    # shortcode reads the catalog from the features section of
+    # platform-capabilities.json, mounted above).
     [[module.imports.mounts]]
       source = "internal/features/hugo/features"
       target = "content/internal/features"
-    [[module.imports.mounts]]
-      source = "internal/features/features.yaml"
-      target = "assets/internal/features.yaml"
     # Core messaging page and its source file for /internal/messaging/ (the
     # internal-markdown shortcode renders the file, so it is never copied).
     [[module.imports.mounts]]
@@ -152,11 +154,24 @@ renderSegments = ["internal"]
     [[module.imports.mounts]]
       source = "internal/engineering/hugo/engineering"
       target = "content/internal/engineering"
-    # The generated Browser quality page (blowhorn tests/live/browser_results.py),
-    # beside the generated Quality dashboard under build-release/.
+    # The Browser quality page, beside the generated Quality dashboard under
+    # build-release/.
     [[module.imports.mounts]]
       source = "internal/quality/hugo/browser-quality"
       target = "content/internal/engineering/build-release/browser-quality"
+    # Its data: one JSON file per live browser run,
+    # browser-results/<blowhorn version>/<instant>-<hash>.json, written by
+    # blowhorn tests/live/browser_results.py. The internal-browser-quality
+    # shortcode reads every file. Only .json files mount, never a .jsonl
+    # history file. The per-version files need only **/*.json, which does
+    # not match a file at the mount's own root; *.json mounts a record left
+    # there too, so the page shows it instead of dropping it. One file per
+    # run, never one shared file, so two pull requests that each record a
+    # run never touch the same file.
+    [[module.imports.mounts]]
+      source = "internal/quality/browser-results"
+      target = "assets/internal/browser-results"
+      files = ["*.json", "**/*.json"]
     # The repository's own design documents, mounted as they are: each
     # area's hugo/ folder carries only the section scaffold (_index.md),
     # and the area folder itself mounts beside it with the scaffold's
@@ -164,31 +179,40 @@ renderSegments = ["internal"]
     # excluded. The documents do not move and are not copied; the build
     # renders the files in internal/design, internal/specs,
     # internal/plans and internal/research directly.
+    # HTML files stay out as well: the ones there are standalone
+    # prototypes, templates and test pages kept beside a document, not
+    # documents themselves. Hugo does not render HTML content by default
+    # (security.allowContent), and as a page each would carry a whole
+    # HTML document inside the site's layout; major-motion/index.html
+    # would also claim the URL of major-motion.md. The ! patterns are
+    # Hugo's `files` glob slice, which replaced excludeFiles (removed
+    # after Hugo 0.153); `**.html` matches at any depth, the mount's own
+    # root included.
     [[module.imports.mounts]]
       source = "internal/design/hugo/design"
       target = "content/internal/design"
     [[module.imports.mounts]]
       source = "internal/design"
       target = "content/internal/design"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/specs/hugo/specs"
       target = "content/internal/specs"
     [[module.imports.mounts]]
       source = "internal/specs"
       target = "content/internal/specs"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/plans/hugo/plans"
       target = "content/internal/plans"
     [[module.imports.mounts]]
       source = "internal/plans"
       target = "content/internal/plans"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]
     [[module.imports.mounts]]
       source = "internal/research/hugo/research"
       target = "content/internal/research"
     [[module.imports.mounts]]
       source = "internal/research"
       target = "content/internal/research"
-      excludeFiles = ["hugo/**", "README.md"]
+      files = ["! hugo/**", "! README.md", "! **.html"]

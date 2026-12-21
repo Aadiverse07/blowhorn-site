@@ -17,10 +17,34 @@ wording, then `error: store unavailable`, and exits 3. There is no
 traceback. Check the connection and run again; nothing was published
 and nothing was marked done.
 
+`Not signed in to Blowhorn. Sign in to continue.` (or `Blowhorn refused the
+sign-in. Sign in again to continue.` when a sign-in expired or was revoked)
+means this computer has no usable sign-in. The run adds
+``Run `blowhorn auth login` to sign in.``, ends with `error: not signed in
+(blowhorn-engine-1015)`, and exits 3. Run `blowhorn auth login`, or sign in
+from the app, and run again. With `--json` the answer is `{"ok": false,
+"error": ..., "code": "blowhorn-engine-1015"}`.
+
+## This computer is not registered
+
+`error: this computer is not registered` (exit 3) means the scheduler has work
+due but this computer has no registration with your Blowhorn account in the
+selected organization, so it cannot claim anything. The scheduler registers the
+computer by itself before each pass; this appears only when that registration
+did not go through. Sign out and back in in the Blowhorn app, or run
+`blowhorn auth login`, then the next pass claims work. Nothing was started.
+
 Any other store error prints its own sentence and exits 1. A ledger
 write your account refuses names the person and stops the run before its
 next platform action, so the run halts rather than acting without
 recording.
+
+A value your account would not take, such as a title, message or note
+over its length limit or a link without `http://` or `https://`, is
+refused before anything is sent. The sentence names the value and its
+limit (`Comment on must be a link that starts with http:// or https://
+and has no spaces. Nothing was sent.`) and the command exits 1. Change
+the value and run again.
 
 ## Eligibility and plans
 
@@ -47,12 +71,28 @@ short; prefer the extension default.
 `extension_outdated` with two versions: the installed extension is older
 than the run needs. Reload or update the extension and run again.
 
-`error: chrome unavailable (blowhorn-engine-NNNN)`: Chrome was not
-running, Blowhorn opened it for the run, and the start did not get as far
-as the extension. The sentence above the summary says what happened and
-what to do, and the code names the case; the codes are listed under
+`error: chrome unavailable`, with `(blowhorn-engine-NNNN)` after it when
+the case has a code: the run could not get a tab in Chrome at all, so
+nothing was read, clicked or sent. Most often Chrome was not running,
+Blowhorn opened it for the run, and the start did not get as far as the
+extension; the same line ends a run when the extension does not answer.
+The sentence above the summary says what happened and what to do, and the
+code names the case; the codes are listed under
 [Opening Chrome when it is closed](/docs/reference/chrome/#opening-chrome-when-it-is-closed).
-Exit 1.
+Exit 1, and the run's record keeps the sentence as its error.
+
+`error: chrome profile refused`: the same ending for one profile's own
+cause: its Chrome profile mapping does not hold, or another Blowhorn run
+is using that profile on the same site. The sentence above the summary
+says which. Exit 1 for a run that named the profile; a run over every
+profile skips it and goes on.
+
+`analytics` and `profile auth` put a few words on the row instead. An X
+`analytics` row's status reads `error: session did not open`, or
+`error: session busy` when another Blowhorn run is using that profile on
+X, and the run still completes. A `profile auth` row reads
+`failed (chrome unavailable)` or `failed (chrome profile refused)` with
+the sentence as its detail.
 
 `Chrome didn't respond. Make sure Chrome is open with the Blowhorn extension, then try again.`:
 a scheduled run's Chrome extension did not answer in time. Last Error shows
@@ -97,15 +137,21 @@ retrying, and never retry to beat the limiter.
 [Job options and schedules](/docs/reference/jobs/).
 
 `Could not download the media: ...`: the activity's `Image URL`, `GDrive
-Link`, or `Video URL` could not be fetched, and the sentence says why - the
-host could not be reached after its retries, accepted the connection and sent
-nothing for 30 seconds, took longer than 10 minutes to send the file, broke
-off mid-transfer, answered with an HTTP error, sent a file over Blowhorn's cap
-(25 MiB for an image, 1024 MiB for a video), or sent something that is not a
-PNG, JPEG, GIF, WebP, HEIC, MP4, MOV, or WebM file (often a sign-in page: make
-the link public or download it yourself). The activity fails and stays
-pending; nothing was published, and the run goes on to the next activity. The
-caps are Blowhorn's own, not a platform's limit.
+Link`, or `Video URL` could not be fetched, and the sentence says why. The
+host:
+
+- could not be reached after its retries;
+- accepted the connection and sent nothing for 30 seconds;
+- took longer than 10 minutes to send the file;
+- broke off mid-transfer;
+- answered with an HTTP error;
+- sent a file over Blowhorn's cap (25 MiB for an image, 1024 MiB for a video);
+- or sent something that is not a PNG, JPEG, GIF, WebP, HEIC, MP4, MOV, or
+  WebM file (often a sign-in page: make the link public or download it
+  yourself).
+
+The activity fails and stays pending; nothing was published, and the run goes
+on to the next activity. The caps are Blowhorn's own, not a platform's limit.
 
 An activity `clicked, outcome not read` is not an error: the sending control
 was clicked and no confirmation was read back. Check the platform,

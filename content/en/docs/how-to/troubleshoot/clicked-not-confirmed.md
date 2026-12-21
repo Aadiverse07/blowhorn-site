@@ -14,17 +14,18 @@ not a result: only you settle it, by looking at the platform yourself.
 
 When no confirmation follows the click, `Date Promoted` carries `clicked,
 outcome not read` with the time, no promotion link is written, and the activity is
-not counted as posted. No later run posts it again. In the desktop app, the
+not counted as posted. No later run posts it again. The click still counts
+toward the profile's daily and hourly caps, since it may have gone out. In the desktop app, the
 activity's result reads `clicked, outcome not read` with `clicked` and the time
 of the click, never `sent`.
 
 1. Open the profile on the platform and check whether the post is there.
 2. If it is there, record it on the activity so it stays done.
 3. If it is not there, and you want a run to try the activity again, clear `Date
-   Promoted` with `blowhorn content upsert`:
+   Promoted` with `blowhorn content save`:
 
 ```bash
-blowhorn content upsert --activity 12 --payload '{"Date Promoted": ""}'
+blowhorn content save --activity 12 --payload '{"Date Promoted": ""}'
 ```
 
 Never clear the date on a guess. Clearing it re-queues the activity, and if the

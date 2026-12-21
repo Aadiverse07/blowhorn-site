@@ -59,4 +59,4 @@
   {{- $k = add $k 1 -}}
   {{- if eq $k (index $runs $run) }}{{ $k = 0 }}{{ $run = add $run 1 }}{{ end -}}
 {{- end -}}
-{{- $out | safeHTML -}}
+{{- partial "code-short.html" $out -}}

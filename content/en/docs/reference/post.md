@@ -18,21 +18,28 @@ An activity is pending when "Approved?" says `yes` or `true`, "Date Promoted"
 is empty, "Promote On" is due or blank, and the profile and platform
 resolve. `--check-queue` lists the pending activities without publishing
 anything, opening no browser and hitting no API. `--dry-run` walks the
-whole run, printing what would go out, and marks nothing done.
+whole run, printing what would go out, and marks nothing done. Its summary
+is a simulation, not a publishing result: simulated rows are counted under
+`Simulated`, never `Succeeded`, the status reads `simulation completed -
+publishing not validated`, and the stages under the summary say which were
+validated (queue validation, and authentication where a sign-in or
+credential check ran) and which were skipped (compose editor interaction,
+text input and post submission; the editor stages are not applicable on an
+API platform). A dry run that simulates cleanly therefore does not prove
+the editor or typing would work on the real run. A dry run whose profile the account check refuses (signed in as another account, or no account confirmed) ends with exit 1 and says the reason whole above the summary table, so a script can tell it from a passing rehearsal. A live run the account check stops exits 1 too, under `--profile all` as well: nothing is sent for the refused profile or activity, and with `-v` the summary reads `failed: the account check refused the post`. The `comment` queue does the same, reading `failed: the account check refused the comment`. Neither exits 1 for this when the same run sent or clicked something your account could not record, so that a retried job does not send it twice.
 
 `--dry-run --payload-stdin` is a dry fire of one post that is not saved:
-the post's values (the fields `content upsert` takes, naming one Profile and
+the post's values (the fields `content save` takes, naming one Profile and
 one Platform) arrive as JSON on stdin and take the same dry run, printing
 each stage as it is reached (`Dry fire · signin · signed in to LinkedIn`).
 It writes nothing to your Blowhorn account - no post, routine, ledger entry
 or run record - and `--json` ends with the result. Hacker News is refused,
 because its dry run signs in. The app's New order uses it for **Dry fire**.
-A YouTube upload from a profile without a Data API consent is walked
-through Studio's upload dialog as far as the Visibility page and stops
-before the final button, so nothing is published. Studio saves the upload
-as private as soon as the video is attached, so the dry fire's last line
-says so; delete that private upload in YouTube Studio. With a consent, the
-upload goes through the Data API and the dry fire only prints the plan.
+
+A YouTube order is refused, with or without a Data API consent, and exits
+1: `post cannot run this: a dry fire on a platform whose walk is not
+modelled (YouTube's upload dialog)`. Save it and preview it with a
+plan-only `--dry-run` instead.
 
 ```bash
 echo '{"Platform": "LinkedIn", "Profile": "company", "Message Text": "Release day."}' \
@@ -40,18 +47,33 @@ echo '{"Platform": "LinkedIn", "Profile": "company", "Message Text": "Release da
 ```
 
 Posting is one click per run. A clicked control with no confirmation
-read back is recorded as clicked, outcome not read, counted for
-nothing, and never retried by the run. See
+read back is recorded as clicked, outcome not read, counted as neither
+posted nor failed, and never retried by the run. It still counts toward
+the Risk Profile's caps, since it may have gone out. See
 [How Blowhorn avoids repeat posts](/docs/explanation/never-twice/).
+
+A run checks your Risk Profile's caps again before each activity after
+the first. An activity past a cap is not sent and stays pending, and the
+summary's status names the cap that held it: `2 held (hourly cap)`,
+`1 held (daily cap)`, or both. A reply waiting for its parent's post reads
+`held (waiting for its parent)`. A YouTube activity can also be held for a
+reason that is not a cap, such as a Data API rate limit or a scheduled run
+that leaves an engagement for a run you start; the status names that reason
+too. See
+[Held activities in the run summary](/docs/reference/platforms/youtube/#held-activities-in-the-run-summary).
 
 ## Platform behavior
 
-LinkedIn, X, Reddit, Hacker News, and YouTube drive your Google Chrome
-through the extension. Slack, Bluesky, and GitHub post through their APIs.
-A plan-only YouTube `--dry-run` opens no browser: it only plans each
-upload, comment, reply, like and Posts tab post, so it needs no Chrome
-profile, extension or window. A dry fire (`--payload-stdin`) still walks
-Studio's dialog in Chrome. Reddit
+LinkedIn, X, Reddit and Hacker News drive your Google Chrome through the
+extension. Slack, Bluesky, GitHub and YouTube post through their APIs, and
+YouTube only with the profile's own Data API consent. A YouTube run opens
+no browser: a plan-only `--dry-run` checks each upload, comment, reply,
+like and Posts-tab post and says which ones a real run refuses, and a
+real run sends uploads, comments, replies
+and likes through the Data API. A real run refuses, before anything is
+sent, an upload, comment, reply or like from a profile without the
+consent, and every Posts-tab post
+([YouTube](/docs/reference/platforms/youtube/#what-a-real-run-refuses)). Reddit
 activities need their subreddit as `r/<name>` in "Destination" or "Amplify";
 without one the activity is skipped. A "Comment on" activity addressed to a
 LinkedIn or Reddit location becomes a comment under `post` as well as
@@ -60,6 +82,13 @@ under `comment`; X has no comment flow.
 GitHub is amplify-only under `post`: `--platform github` needs an
 `--amplify` issue or pull-request URL, or a GitHub activity's "Amplify"
 column, and refuses without one.
+
+### Long posts become threads
+
+On X and Bluesky, a message too long for one post goes out as a thread
+instead of being cut: past 274 characters on X, and past 300 on Bluesky.
+On X each cut falls at the best break it finds: a paragraph, a line, the end
+of a sentence, then a word. A thread is never split inside a tag.
 
 ### Tags
 

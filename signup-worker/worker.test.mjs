@@ -22,6 +22,7 @@ import worker, {
   safeHtml,
   pageResponse,
   MAX_BODY_BYTES,
+  UNSUBSCRIBED_RETENTION_MS,
   CLOUD_EMAIL_CONTRACT,
   confirmationTemplate,
   parseRetryAfter,
@@ -62,6 +63,14 @@ function fakeDb() {
         const win = Number(parts[1]);
         if (win < cutoff) {
           hits.delete(k);
+        }
+      }
+    },
+    async pruneUnsubscribedSignups(cutoffIso) {
+      for (const [k, row] of rows) {
+        if (row.unsubscribed_at && row.unsubscribed_at <= cutoffIso) {
+          rows.delete(k);
+          byToken.delete(row.token);
         }
       }
     },
@@ -490,14 +499,14 @@ test('scheduled cleanup falls back to clock when event scheduledTime is missing 
 });
 
 test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS_DB', async () => {
-  let prunedCutoff = null;
+  const prunedCutoffs = [];
   const mockD1 = {
     prepare(sql) {
       return {
         bind(cutoff) {
           return {
             async run() {
-              prunedCutoff = cutoff;
+              prunedCutoffs.push(cutoff);
               return { success: true };
             },
           };
@@ -510,7 +519,10 @@ test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS
   const scheduledTime = 180000000; // window 3000
   await worker.scheduled({ scheduledTime }, env);
 
-  assert.equal(prunedCutoff, 3000);
+  assert.deepEqual(prunedCutoffs, [
+    3000,
+    new Date(scheduledTime - UNSUBSCRIBED_RETENTION_MS).toISOString(),
+  ]);
 });
 
 test('scheduled cleanup failure does not compromise normal request handling', async () => {
@@ -532,6 +544,92 @@ test('scheduled cleanup failure does not compromise normal request handling', as
   const res = await handle(post('/api/subscribe', { email: 'user@example.com' }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
+});
+
+test('scheduled cleanup deletes signups unsubscribed 90 days ago or more, keeps the rest', async () => {
+  const db = fakeDb();
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const seed = async (email, unsubscribedAt) => {
+    await db.insertSignup({
+      email, kind: 'newsletter', topic: null, remark: null,
+      token: `tok-${email}`, created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+    });
+    const row = await db.getSignup(email, 'newsletter', null);
+    row.unsubscribed_at = unsubscribedAt;
+  };
+  await seed('long-gone@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS - 86400000).toISOString());
+  await seed('exactly-90@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS).toISOString());
+  await seed('recent@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS + 86400000).toISOString());
+  await seed('active@example.com', null);
+
+  await createScheduledHandler(db, () => now)({ scheduledTime: now });
+
+  assert.equal(await db.getSignup('long-gone@example.com', 'newsletter', null), null);
+  assert.equal(await db.getSignup('exactly-90@example.com', 'newsletter', null), null);
+  assert.ok(await db.getSignup('recent@example.com', 'newsletter', null));
+  assert.ok(await db.getSignup('active@example.com', 'newsletter', null));
+  assert.equal(await db.getByToken('tok-long-gone@example.com'), null);
+});
+
+test('each scheduled prune runs even when the other fails', async () => {
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const old = new Date(now - UNSUBSCRIBED_RETENTION_MS - 1000).toISOString();
+
+  const rateFails = fakeDb();
+  await rateFails.insertSignup({
+    email: 'gone@example.com', kind: 'newsletter', topic: null, remark: null,
+    token: 'tok-gone', created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+  });
+  (await rateFails.getSignup('gone@example.com', 'newsletter', null)).unsubscribed_at = old;
+  rateFails.pruneRateLimits = async () => { throw new Error('rate prune down'); };
+  await assert.rejects(
+    createScheduledHandler(rateFails, () => now)({ scheduledTime: now }),
+    /rate prune down/,
+  );
+  assert.equal(await rateFails.getSignup('gone@example.com', 'newsletter', null), null,
+    'the unsubscribed prune still ran');
+
+  const signupFails = fakeDb();
+  signupFails.hits.set('192.0.2.3|1', 3);
+  signupFails.pruneUnsubscribedSignups = async () => { throw new Error('signup prune down'); };
+  await assert.rejects(
+    createScheduledHandler(signupFails, () => now)({ scheduledTime: now }),
+    /signup prune down/,
+  );
+  assert.equal(signupFails.hits.has('192.0.2.3|1'), false, 'the rate-limit prune still ran');
+});
+
+test('real SQLite: d1Db pruneUnsubscribedSignups deletes only rows past the cutoff', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const here = dirname(fileURLToPath(import.meta.url));
+  sqlite.exec(readFileSync(join(here, 'migrations', '0001_init.sql'), 'utf8'));
+  const d1Shim = {
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      return {
+        bind(...params) {
+          return {
+            first() { return stmt.get(...params) || null; },
+            run() { stmt.run(...params); return { success: true }; },
+            all() { return { results: stmt.all(...params) }; },
+          };
+        },
+      };
+    },
+  };
+  const db = d1Db(d1Shim);
+  const insert = sqlite.prepare(
+    'INSERT INTO signups (email, kind, topic, remark, token, created_at, source_page, unsubscribed_at) VALUES (?, ?, NULL, \'\', ?, ?, \'\', ?)',
+  );
+  insert.run('old@example.com', 'newsletter', 'tok-old', '2026-01-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z');
+  insert.run('edge@example.com', 'newsletter', 'tok-edge', '2026-01-01T00:00:00.000Z', '2026-09-10T00:00:00.000Z');
+  insert.run('fresh@example.com', 'newsletter', 'tok-fresh', '2026-01-01T00:00:00.000Z', '2026-09-11T00:00:00.000Z');
+  insert.run('active@example.com', 'newsletter', 'tok-active', '2026-01-01T00:00:00.000Z', null);
+
+  await db.pruneUnsubscribedSignups('2026-09-10T00:00:00.000Z');
+
+  const remaining = sqlite.prepare('SELECT email FROM signups ORDER BY email').all().map((r) => r.email);
+  assert.deepEqual(remaining, ['active@example.com', 'fresh@example.com']);
 });
 
 test('real SQLite schema: migrations apply, window index is used, and d1Db pruning preserves active bucket', async () => {
@@ -1165,7 +1263,8 @@ test('the deployed entry point forwards a support message with the runtime fetch
 // every migration applied.
 
 const ALL_MIGRATIONS = ['0001_init.sql', '0002_rate_limits_window_idx.sql', '0003_support_messages.sql',
-  '0004_support_preferences.sql', '0005_support_case_proof.sql', '0006_support_forward_retry.sql'];
+  '0004_support_preferences.sql', '0005_support_case_proof.sql', '0006_support_forward_retry.sql',
+  '0007_signups_email_kind_idx.sql', '0008_signups_unsubscribed_idx.sql', '0009_support_submission_id.sql'];
 
 function sqliteD1() {
   const sqlite = new DatabaseSync(':memory:');
@@ -1214,6 +1313,141 @@ function recordingForward(statusFor = () => 201) {
 }
 
 const NOW = Date.parse('2026-11-25T03:00:00.000Z');
+
+test('the submission ID migration preserves historical support records', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const migration of ALL_MIGRATIONS.slice(0, -1)) {
+      sqlite.exec(readFileSync(join(here, 'migrations', migration), 'utf8'));
+    }
+    const id = insertRow(sqlite, { forwarded_at: '2026-11-24T01:00:00.000Z' });
+    const previous = getRow(sqlite, id);
+    sqlite.exec(readFileSync(join(here, 'migrations', '0009_support_submission_id.sql'), 'utf8'));
+    assert.deepEqual(getRow(sqlite, id), { ...previous, submission_id: null });
+    insertRow(sqlite);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages WHERE submission_id IS NULL').get().count, 2);
+  } finally { sqlite.close(); }
+});
+
+test('retrying a keyed support request returns the existing case and only forwards once', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    const first = await handle(post('/api/support', body));
+    const original = await first.json();
+    const replay = await handle(post('/api/support', body));
+    assert.equal(first.status, 200);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), original);
+    assert.equal(original.caseId, forward.calls[0].body.caseId);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('concurrent browser form retries reserve one row before any Cloud response', async () => {
+  const { sqlite, db } = sqliteD1();
+  const body = supportBody({ submission_id: crypto.randomUUID() });
+  let release;
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  const held = new Promise((resolve) => { release = resolve; });
+  let sends = 0;
+  const forward = { url: 'https://cloud.example.test/api/support/cases', clientKey: 'website-key',
+    fetchImpl: async () => { sends += 1; notifyStarted(); await held; return { status: 201 }; } };
+  const handle = createHandler(db, { forward });
+  const first = handle(formPost('/api/support', body));
+  try {
+    await started;
+    const replay = await handle(formPost('/api/support', body));
+    assert.equal(replay.status, 303);
+    assert.equal(replay.headers.get('location'), 'https://blowhorn.ai/support/thanks/');
+    assert.equal(sends, 1);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+  } finally {
+    release();
+    const response = await first;
+    sqlite.close();
+    assert.equal(response.status, 303);
+  }
+});
+
+test('reusing a submission ID with changed content is rejected; a new ID permits a new case', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    assert.equal((await handle(post('/api/support', body))).status, 200);
+    const conflict = await handle(post('/api/support', { ...body, message: 'A different message' }));
+    assert.equal(conflict.status, 409);
+    assert.equal(sqlite.prepare('SELECT message FROM support_messages').get().message, body.message);
+    assert.equal(forward.calls.length, 1);
+    assert.equal((await handle(post('/api/support', { ...body, submission_id: crypto.randomUUID() }))).status, 200);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 2);
+    assert.equal(new Set(forward.calls.map((call) => call.body.caseId)).size, 2);
+  } finally { sqlite.close(); }
+});
+
+test('a lost response after Cloud accepts a keyed submission is retried with the same case and proof', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward((_, attempt) => attempt === 1 ? new Error('lost response') : 200);
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    const first = await (await handle(post('/api/support', body))).json();
+    const stored = sqlite.prepare('SELECT * FROM support_messages').get();
+    assert.equal(stored.forwarded_at, null);
+    const replay = await (await handle(post('/api/support', body))).json();
+    assert.deepEqual(replay, first);
+    assert.equal(forward.calls.length, 1);
+    const retry = await retryUnforwardedSupport(db, forward, Date.parse(stored.next_forward_at) + 1);
+    assert.deepEqual(retry, { selected: 1, forwarded: 1, failed: 0 });
+    assert.equal(forward.calls[1].rawBody, forward.calls[0].rawBody);
+    assert.equal(forward.calls[1].headers['x-support-creation-proof'], forward.calls[0].headers['x-support-creation-proof']);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.ok(sqlite.prepare('SELECT forwarded_at FROM support_messages').get().forwarded_at);
+  } finally { sqlite.close(); }
+});
+
+test('submission IDs are validated across JSON and form requests, while legacy submissions still work', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const handle = createHandler(db);
+    for (const testId of ['not-a-uuid', 'x'.repeat(200), ['invalid']]) {
+      assert.equal((await handle(post('/api/support', supportBody({ submission_id: testId })))).status, 400);
+    }
+    assert.equal((await handle(formPost('/api/support', supportBody({ submission_id: 'invalid' })))).status, 400);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 0);
+    const form = new FormData();
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    for (const [key, value] of Object.entries(body)) form.append(key, String(value));
+    assert.equal((await handle(new Request('https://api.blowhorn.ai/api/support', { method: 'POST', body: form }))).status, 303);
+    assert.equal((await handle(formPost('/api/support', body))).status, 303);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.equal((await handle(formPost('/api/support', supportBody({ submission_id: '' })))).status, 303);
+    assert.equal((await handle(post('/api/support', supportBody()))).status, 200);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages WHERE submission_id IS NULL').get().count, 2);
+  } finally { sqlite.close(); }
+});
+
+test('a submission ID does not consume the previous support message byte budget', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const handle = createHandler(db);
+    const body = { reason: 'issue', contact_preference: 'anonymous', message: 'x'.repeat(5000), details: 'y'.repeat(5000) };
+    const size = new URLSearchParams(body).toString().length;
+    assert.ok(size <= MAX_BODY_BYTES);
+    body.source_page = 's'.repeat(MAX_BODY_BYTES - size - '&source_page='.length);
+    assert.equal(new URLSearchParams(body).toString().length, MAX_BODY_BYTES);
+    assert.equal((await handle(formPost('/api/support', { ...body, submission_id: crypto.randomUUID() }))).status, 303);
+    const oversized = await handle(post('/api/support', { message: 'x'.repeat(MAX_BODY_BYTES + 257) }));
+    assert.equal(oversized.status, 413);
+  } finally { sqlite.close(); }
+});
 
 test('a failed request-path forward is replayed by the cron with the identical case, proof and payload', async () => {
   const { sqlite, binding } = sqliteD1();

@@ -56,15 +56,19 @@ profile it belongs to. A run refused by that rule is told which profile
 is holding the platform, and anything it was carrying for that platform
 stays queued for a later run; its other platforms are not affected. The
 rule covers the API platforms (Slack, Bluesky, GitHub) as well as the
-browser ones. A queued Slack post whose session has expired is refreshed
-before the run takes the platform's lock, so the refresh -- which opens
-that same session -- is never refused by the run's own lock. If you would rather let different profiles act on the same
-platform at once, set the option to `profile` in Posture or in
-`.blowhorn.yaml`, and the one-profile-one-platform rule above still holds
-either way. This behaviour lives in your rules of engagement (see "Your
-rules of engagement" below): Safety on and Weapons tight keep `platform`,
-Weapons free sets `profile`, and an explicit option you set yourself still beats the
-preset for that dial.
+browser ones.
+
+A queued Slack post you run yourself whose session has expired is captured
+again, once, in the profile's own Chrome before the run takes the platform's
+lock, so the capture -- which opens that same session -- is never refused by
+the run's own lock. A scheduled run never opens a browser for it: the post
+fails and names `blowhorn profile auth --platform slack`. If you would rather let different
+profiles act on the same platform at once, set the option to `profile` in
+Posture or in `.blowhorn.yaml`, and the one-profile-one-platform rule above
+still holds either way. This behaviour lives in your rules of engagement
+(see "Your rules of engagement" below): Safety on and Weapons tight keep
+`platform`, Weapons free sets `profile`, and an explicit option you set
+yourself still beats the preset for that dial.
 
 <!-- Video placeholder: "Blowhorn limits itself to what a human could do". Two runs for the same profile and platform; the second waits. -->
 
@@ -149,53 +153,63 @@ the run. The rate caps, the one-at-a-time lock, the single send click
 and the refusal to solve a CAPTCHA are built in, not flags an agent can
 drop.
 
-Approval mode is the control built for this case, and it is a Team plan
-feature: it holds only while your organization's plan includes approval
-before publishing. No plan includes it yet, so for now the mode stays
-`off` whatever you set, and the app shows **Require approval before
+What an agent may publish is decided by the account it uses, not by
+Blowhorn guessing that it is an agent. Approval before publishing is the
+control for this, and it is a Team plan feature. No plan includes it yet,
+so for now nothing is held, and the app shows **Require approval before
 publishing** switched off and unavailable. Until then, keep an agent on
-dry run and on jobs that work the queue, and use pause. On a plan that
-includes it, set
-`defaults.approval.mode` to `agent` and an agent can draft and queue all
-day, but it cannot make anything publish on its own: activities it
-writes are stored unapproved whatever it asked for, and actions that
-publish without an activity - a one-off `follow`, an invitation, a
-connection request, an acceptance, a `post --message`, a confirmed
-Slack send - are refused with a sentence pointing at the queue. You approve from the
-queue with `blowhorn content approve <activity>`, or with the approve
-control beside a waiting activity in the app, which runs the same verb;
-either way it records your name and the time in the activity's
-`Approved by` column. An agent cannot approve its own work: `content approve` refuses an agent caller
-outright, in every mode. Set the mode to `all` and the same holding
-applies to every writer, you included; leave it `off` and the queue
-works the way it always has, with `Approved?` as the writer's own word.
-Blowhorn counts a caller as an agent when it is marked
-`BLOWHORN_ACTOR=agent`, when the run is the scheduler's, or when no
-terminal is attached; you at a terminal, or in the app, count as a
-person. Jobs you schedule are your standing instructions and run as you
-set them up - which is why creating one is held to the same rule: a job
-that publishes on its own (a follow, an invitation, a connection
-request, an acceptance, a comment carrying its target and message, a
-post set to amplify) cannot be created by an agent under `agent`, or by
-anyone under `all`, and neither can a change to such a job's profile,
-platform or timing. Give
-the agent a job that works the queue instead; its activities still
-wait for your approval. Give the agent dry run first,
-and pause any scope the moment something looks off. Lifting a pause
-takes `blowhorn schedule resume`, or an explicit `--ignore-pause` on a
-single run.
+dry run and on jobs that work the queue, and use pause.
+
+On a plan that includes it, an account that does not hold the Decide
+Content Item Approvals permission can draft and queue all day, but it
+cannot make anything publish on its own. Activities it writes are stored
+unapproved whatever it asked for, and actions that publish without an
+activity - a one-off `follow`, an invitation, a connection request, an
+acceptance, a `post --message`, a confirmed Slack send - are refused with
+a sentence pointing at the queue. The same holds for a person, a script
+or an agent using that account. An account that holds the permission is
+not held, so give an agent an account without it.
+
+Someone who holds the permission approves from the queue with
+`blowhorn content approve <activity>`, or with the approve control beside
+a waiting activity in the app, which runs the same verb. Either way it
+records their name and the time in the activity's `Approved by` column.
+
+Jobs you schedule are your standing instructions and run as you set them
+up - which is why creating one is held to the same rule. An account
+without the permission cannot create a job that publishes on its own (a
+follow, an invitation, a connection request, an acceptance, a comment
+carrying its target and message, a post set to amplify), or change such a
+job's profile, platform or timing.
 
 An agent that connects over MCP gets the same dry-run-first rule from
 the server itself: the [MCP server](/docs/reference/mcp-server/) runs
-every changing tool with `--dry-run` unless the call confirms it, and
-it marks every call as an agent call, whatever its own environment
-says, so the approval mode above applies to them on a plan that includes it. A confirmed MCP call is still an agent call, not a person's
-approval in the app: it cannot approve its own queued work. The
-hosted server at `https://mcp.blowhorn.ai` is different: its two
-content writes have no dry run, and until your plan includes approval
-before publishing, what they write lands approved and goes out on your
-own schedule. Its limits are the `content:write` scope and a daily cap
-per organization ([How the MCP server keeps you in
+every changing tool with `--dry-run` unless the call confirms it. Each
+call acts with the account signed in on the computer, so the rule above
+applies to it like any other command. A confirmed call can do whatever
+that account can, approving a draft included, so confirm only what you
+have read.
+
+The hosted server at `https://mcp.blowhorn.ai` is different. It serves 37
+tools at Cloud 1.0.416 and later, 27 reads and ten writes. Its writes
+(four save, change or retract content, two upload media, and four
+create or change schedules or pause or stop an organization's scheduled
+work) have no dry run. Each tool needs its own scope, which you grant
+when the assistant signs in, so a connection granted only read scopes
+cannot write. No hosted tool approves, publishes or reads a secret.
+
+Until your plan includes approval before publishing, what an AI app
+writes is not held for approval: what it marks ready goes out on your
+own schedule, and what it leaves unmarked waits as a draft. Once your
+plan includes it, what anyone without the **Decide Content Item
+Approvals** permission writes waits in the desktop app's **Held for
+approval** list until someone who has it approves it. That test is the
+permission alone, not whether a person or an AI app wrote it, and an AI
+app's connection never carries the permission
+([Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)).
+Your plan also sets how many items your organization may create each
+day, counting everyone's, AI apps' included
+([How the MCP server keeps you in
 control](/docs/explanation/mcp-and-safety/#the-hosted-server)).
 
 <!-- Video placeholder: "Handing approval to an AI agent". An agent queues activities, dry-runs them, and a pause stops the next claim. -->
@@ -207,7 +221,8 @@ control](/docs/explanation/mcp-and-safety/#the-hosted-server)).
 | Dry run | Walks a run without publishing, following or writing | `--dry-run` on every action command; `defaults.dry_run`; dry fire in the app, its default in Posture | [Configuration](/docs/reference/configuration/), [`blowhorn post`](/docs/reference/post/) |
 | Check the queue | Lists what a run would do, opening nothing | `blowhorn post --check-queue` | [`blowhorn post`](/docs/reference/post/) |
 | Approval gate | Only approved activities are published | The `Approved?` column of each content activity | [Content queue](/docs/reference/content-queue/) |
-| Approval mode | On the Team plan: an agent's activities and ad-hoc actions - or everyone's, under `all` - wait for a person's approval; the approval records who and when. Off until your plan includes it | `defaults.approval.mode` (`off`, `agent`, `all`); **Require approval before publishing** in Posture; `blowhorn content approve`; `BLOWHORN_ACTOR` marks an agent caller | [Configuration](/docs/reference/configuration/#approval-mode) |
+| Approval before publishing | On the Team plan: what an account writes, and its ad-hoc actions, wait for approval unless the account holds the Decide Content Item Approvals permission; the approval records who and when. Off until your plan includes it | Your account's permissions; **Require approval before publishing** in Posture; `blowhorn content approve` | [Configuration](/docs/reference/configuration/#approval-before-publishing) |
+| Held for approval | On a plan that includes approval before publishing: what anyone without the Decide Content Item Approvals permission writes, an AI app included, waits until someone who has it approves or denies it. Approving lifts the hold only; a draft stays a draft. AI apps can't decide | Home's **Needs you**, **Review N held posts**; `blowhorn approvals list`, `approve` and `deny` | [Approve held posts](/docs/how-to/publish/approve-ai-app-posts/) |
 | Pause (Off duty in the app) | Stops new claims on this computer, the whole fleet, or one scheduled order | `blowhorn schedule pause`, with `--all` or `--activity`; the rail's duty toggle, Home's Fleet card, an order's duty switch on its row, and the popover | [Pause and resume posting](/docs/how-to/schedule/pause/) |
 | Stop everything | Raises the all-computers pause and ends runs already in progress at their next safe point, on every computer; without `--all` it stops this computer only | `blowhorn stop --all`; `blowhorn stop --resume` lifts it | [Pause and resume posting](/docs/how-to/schedule/pause/) |
 | Quiet hours | The automatic pause: holds due scheduled activities inside a named window, in your time zone or a profile's own; they run when the window ends | `defaults.quiet_hours` and `defaults.quiet_hours_tz`; Posture in the app; a profile's Quiet Hours setting for its own activities | [Pause and resume posting](/docs/how-to/schedule/pause/), [Configuration](/docs/reference/configuration/) |
@@ -217,7 +232,7 @@ control](/docs/explanation/mcp-and-safety/#the-hosted-server)).
 | Rules of engagement (stored as the Risk Profile) | Pace, pointer movement, caps, spacing, quiet hours, outreach and how much runs at once, in one choice: Safety on, Weapons tight or Weapons free | Posture in the app, for everyone, each platform, each profile or one profile on one platform; `blowhorn risk set`; `defaults.risk_profile` | [Configuration](/docs/reference/configuration/#risk-profile-presets) |
 | Run size | Caps how many people a follow or accept run takes on, and how many jobs a pass runs | `--limit` on `follow`, `accept` and `schedule tick` | [CLI reference](/docs/reference/cli/) |
 | Excluded profiles | Leaves profiles out of `--profile all` | `--exclude`; `defaults.exclude`; Settings in the app | [Change your defaults](/docs/how-to/settings/defaults/) |
-| Rate caps | Built-in daily caps per action on every platform (2 Hacker News link submissions, 50 X posts, 400 X follows per profile a day), counted from your account's run ledger so they hold across computers; you can set lower caps of your own per platform and action, and for one profile only. X follows also pause at 15 in 15 minutes on the computer that runs them | Built in; your own in `defaults.caps` and a profile's `Daily Caps` attribute | [Platforms](/docs/reference/platforms/), [Configuration](/docs/reference/configuration/#daily-caps) |
+| Rate caps | Built-in daily caps per action on every platform (2 Hacker News link submissions, 50 X posts, 400 X follows per profile a day), counted from your account's run history together with this computer's own run record, so they hold across computers; when the history cannot be trusted, scheduled work waits and a run by hand is held; you can set lower caps of your own per platform and action, and for one profile only. X follows also pause at 15 in 15 minutes on the computer that runs them | Built in; your own in `defaults.caps` and a profile's `Daily Caps` attribute | [Platforms](/docs/reference/platforms/), [Configuration](/docs/reference/configuration/#daily-caps) |
 | No blind retries | Within a run, Blowhorn doesn't retry a failed post; it moves on to the next item. If a post goes out but Blowhorn can't record it, it stops that profile's queue rather than risk posting twice. Scheduled jobs only re-run a failure if you turn on retries, and they're off by default. | Built in; scheduled-job retries are opt-in | [How Blowhorn paces itself](/docs/explanation/reliability-and-anti-bot-design/) |
 | One automation per platform per profile | A second run for the same profile and platform on this computer is refused | Built in | [Chrome reference](/docs/reference/chrome/) |
 | One automation per platform across profiles | Only one run at a time uses a platform on this computer, whichever profile it is for | Built in (the default; your rules of engagement keep it under Safety on and Weapons tight, Weapons free loosens it, and `defaults.concurrency.per_platform` set to `profile` loosens it whatever the preset); Posture in the app | [Configuration](/docs/reference/configuration/) |
@@ -234,16 +249,19 @@ together: **Safety on** (slow and careful; stored as `cautious`),
 **Weapons tight** (the default, normal pace; `standard`) or **Weapons
 free** (fast, and more noticeable; `brisk`). The CLI, the config file and
 the reference keep the stored values and call the setting the Risk
-Profile. It covers the pace, pointer movement, caps, spacing between
+Profile.
+
+It covers the pace, pointer movement, caps, spacing between
 actions, quiet hours, outreach, the pause after a sign-in challenge, and
-how much runs at once: Safety on is meant to run one thing at a time,
+how much runs at once. Safety on is meant to run one thing at a time,
 Weapons tight to keep one profile per platform at a time, and Weapons
 free to let different profiles share a platform (`blowhorn risk show`
 reports these values, and the run gates enforce them when no explicit
-concurrency value sets them). Pick
-Safety on for a new account or an unattended run, and Weapons free for
-an established one you are watching. A new profile or a new computer
-runs under Safety on until it has some history, whatever you chose.
+concurrency value sets them).
+
+Pick Safety on for a new account or an unattended run, and Weapons free for
+an established one you are watching. A new profile or a new computer runs
+under Safety on until it has some history, whatever you chose.
 
 Any single dial you set yourself wins over the preset for that dial,
 and the rest of the preset still applies around it. A profile with a

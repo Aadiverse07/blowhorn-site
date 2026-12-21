@@ -911,8 +911,9 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
 .plat-action {
   display: inline-flex;
   align-items: center;
-  height: 38px;
-  padding: 0 16px;
+  min-height: 38px;
+  padding: 4px 16px;
+  line-height: 1.3;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line-strong);
   background: transparent;
@@ -950,7 +951,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
   margin-top: var(--space-4);
 }
 @media (min-width: 640px) { .plat-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.plat-catalog { text-align: center; margin-top: var(--space-8); }
+.plat-catalog { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); text-align: center; margin-top: var(--space-8); }
 
 /* Signal restores the brand's white tiles. Reveille's #platforms rules frost
    the tile and invert X/GitHub in OS dark; do not change those. */
@@ -1017,49 +1018,118 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .constellation-label { display: block; font: 500 14px var(--font-sans); color: var(--ink-muted); margin: var(--space-2) 0; }
 .constellation-ctl { z-index: 1; margin-top: var(--space-4); }
-/* The platforms clip (platforms-clip.html): one framed loop under the section
-   head; its Pause motion reuses the constellation button. */
-.plat-clip { max-width: 960px; margin: var(--space-8) auto var(--space-4); text-align: center; }
-.plat-clip-video {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
+/* The platforms stage (platforms-stage.html): one framed panel under the
+   section head. A card for the platform on show sits over a soft teal glow,
+   with the row of platform logos that picks it below. Every fact on it comes
+   from the registry; its Pause motion reuses the constellation button. */
+.plat-stage-fig { max-width: 960px; margin: var(--space-8) auto var(--space-4); text-align: center; }
+.plat-stage {
+  position: relative;
+  display: grid;
+  gap: var(--space-6);
+  justify-items: center;
+  padding: var(--space-12) var(--space-4) var(--space-8);
   border-radius: var(--radius-lg);
   box-shadow: 0 0 0 var(--stroke-hairline) var(--line), var(--shadow-soft);
-  background: var(--surface-raised);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 55%, var(--surface-tint), transparent 70%),
+    var(--surface-raised);
 }
-.plat-clip { position: relative; }
-.plat-clip-ctl {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  margin: 0;
+.plat-stage-cards { display: grid; width: 100%; max-width: 600px; }
+.plat-stage-card {
+  grid-area: 1 / 1;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 var(--stroke-hairline) var(--line), var(--shadow-soft);
+  text-align: left;
+  transition: opacity 240ms ease-out, visibility 240ms;
 }
-.plat-clip-ctl .constellation-pause {
+/* Every card keeps its grid cell, so the stage is as tall as the tallest
+   card and nothing under it moves when the card changes. Hidden cards stay
+   out of the accessibility tree (visibility: hidden). */
+.plat-stage-card[hidden] { display: block; visibility: hidden; opacity: 0; }
+.plat-stage-head { display: flex; align-items: center; gap: var(--space-4); }
+html[data-theme="signal"] #platforms .plat-stage-logo { width: 64px; height: 64px; }
+html[data-theme="signal"] #platforms .plat-stage-logo img { width: 36px; height: 36px; transform: none; }
+.plat-stage-name { margin: 0; font: 700 28px/1.15 var(--font-sans); letter-spacing: -0.02em; color: var(--ink); }
+.plat-stage-via { margin: var(--space-1) 0 0; font: 500 15px/1.4 var(--font-sans); color: var(--ink-muted); }
+.plat-stage-label {
+  margin: var(--space-6) 0 var(--space-2);
+  font: 600 11px/1.4 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.plat-stage-actions { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.plat-stage-action {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+  color: var(--link);
+  font: 600 14px/1.4 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.plat-stage-rail { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3); }
+.plat-stage-rail[hidden] { display: none; }
+.plat-stage-tab {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+.plat-stage-tab:hover { opacity: 1; }
+.plat-stage-tab[aria-selected="true"] { opacity: 1; transform: scale(1.1); }
+html[data-theme="signal"] #platforms .plat-stage-tab[aria-selected="true"] .logo-tile {
+  box-shadow: 0 0 0 2px var(--teal), var(--shadow-soft);
+}
+.plat-stage-tab:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+.plat-stage-ctl { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; margin: 0; }
+.plat-stage-ctl .constellation-pause {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.72);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(6px);
+}
+.plat-stage-ctl .constellation-pause[hidden] { display: none; }
+@media (max-width: 640px) {
+  .plat-stage { padding: var(--space-12) var(--space-3) var(--space-6); gap: var(--space-4); }
+  .plat-stage-card { padding: var(--space-4); }
+  .plat-stage-name { font-size: 22px; }
+  html[data-theme="signal"] #platforms .plat-stage-logo { width: 48px; height: 48px; }
+  html[data-theme="signal"] #platforms .plat-stage-logo img { width: 28px; height: 28px; }
+  /* Every logo stays on one row down to 320px: no scaling, smaller tiles. */
+  .plat-stage-rail { gap: var(--space-2); }
+  .plat-stage-tab[aria-selected="true"] { transform: none; }
+  html[data-theme="signal"] #platforms .plat-stage-tab .logo-tile { width: 32px; height: 32px; border-radius: var(--radius-sm); }
+  html[data-theme="signal"] #platforms .plat-stage-tab .logo-tile img { width: 18px; height: 18px; transform: none; }
+}
+@media (max-width: 360px) {
+  .plat-stage-rail { gap: var(--space-1); }
+  html[data-theme="signal"] #platforms .plat-stage-tab .logo-tile { width: 28px; height: 28px; }
+  html[data-theme="signal"] #platforms .plat-stage-tab .logo-tile img { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plat-stage-card { transition: none; }
+  .plat-stage-tab { transition: none; }
 }
 /* The per-platform activity highlight (home/plat-highlight.html, #652):
-   a colour-coded strip under the clip, one row per platform the film
-   features, in film order. Each action chip is coloured by its action
-   group from data/actions.json, so the mix of colours on a row shows at a
+   a color-coded strip under the stage, one row per supported platform, in
+   the stage's order. Each action chip is coloured by its action
+   group from the registry, so the mix of colours on a row shows at a
    glance what that platform supports. Colours are brand tokens only:
    broadcast is teal, rally is yellow, ranks is charcoal, recon is the
    teal tint; the legend names the four groups. With motion,
-   platforms-clip.js marks the row the film is on (aria-current) with a
-   tint wash; without JavaScript, or under prefers-reduced-motion, every
-   row reads alike. */
+   platforms-stage.js marks the row of the card on show (aria-current)
+   with a tint wash; without JavaScript every row reads alike. */
 .plat-highlight { margin-top: var(--space-4); text-align: left; }
 .plat-highlight-legend { margin: 0 0 var(--space-2); font: 500 13px/1.4 var(--font-sans); color: var(--ink-muted); }
 .plat-highlight-legend-label { margin-right: var(--space-2); }
@@ -1069,8 +1139,8 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .plat-highlight-name { font: 600 14px/1.4 var(--font-sans); color: var(--ink); white-space: nowrap; }
 .plat-highlight-name a { color: inherit; text-decoration: none; }
 .plat-highlight-name a:hover { color: var(--link); }
-.plat-highlight-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.plat-chip { display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-pill); font: 500 12px/1.6 var(--font-sans); white-space: nowrap; }
+.plat-highlight-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; }
+.plat-chip { display: inline-block; padding: 2px var(--space-2); border-radius: var(--radius-pill); font: 500 12px/1.6 var(--font-sans); }
 .plat-chip-broadcast { background: var(--teal); color: var(--on-teal); }
 .plat-chip-rally { background: var(--yellow); color: var(--on-yellow); }
 .plat-chip-ranks { background: var(--charcoal); color: var(--white); }
@@ -1234,8 +1304,10 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .integration-actions a {
   display: inline-flex;
   align-items: center;
-  height: 28px;
-  padding: 0 10px;
+  /* An action's name is a phrase: a long one wraps and the pill grows with it. */
+  min-height: 28px;
+  padding: 3px 10px;
+  line-height: 1.3;
   border-radius: var(--radius-pill);
   border: 1px solid var(--line);
   color: var(--ink);
@@ -1484,4 +1556,147 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   color: var(--teal-bright);
+}
+
+.posture-preview:not([hidden]) {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 40rem;
+  margin: var(--space-3) auto var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--near-black);
+  color: var(--cream);
+}
+.posture-preview[data-stop="0"] { --posture-tone: var(--teal-bright); }
+.posture-preview[data-stop="1"] { --posture-tone: var(--yellow); }
+.posture-preview[data-stop="2"] { --posture-tone: var(--coral); }
+.posture-preview-range {
+  --posture-mark-size: 3.5rem;
+  appearance: none;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 2rem;
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--cream) 22%, transparent), transparent 52%),
+    linear-gradient(to right,
+      var(--teal-deep) 0 calc(100% / 3),
+      var(--yellow) calc(100% / 3) calc(100% / 3 * 2),
+      var(--coral) calc(100% / 3 * 2) 100%);
+  cursor: pointer;
+}
+.posture-preview-range:focus-visible { outline: 2px solid var(--posture-tone, var(--yellow)); outline-offset: 3px; }
+/* A third-wide thumb centers the mark in the first, middle and last
+   bands while the native input still handles clicks, drag and keys. */
+.posture-preview-range::-webkit-slider-thumb {
+  appearance: none;
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+}
+.posture-preview-range::-moz-range-thumb {
+  width: calc(100% / 3);
+  height: var(--posture-mark-size);
+  border: 0;
+  background: transparent url("../assets/brand/logo/blowhorn-icon-on-dark.svg") center / var(--posture-mark-size) no-repeat;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.55));
+}
+.posture-preview-labels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  color: var(--cream);
+  font-size: clamp(0.75rem, 2.2vw, 0.9rem);
+  font-weight: 600;
+  text-align: center;
+}
+.posture-preview-labels label {
+  padding: var(--space-2) var(--space-1);
+  cursor: pointer;
+}
+.posture-preview-labels label:nth-child(1) { color: var(--teal-bright); }
+.posture-preview-labels label:nth-child(2) { color: var(--yellow); }
+.posture-preview-labels label:nth-child(3) { color: var(--coral); }
+.posture-preview[data-stop="0"] .posture-preview-labels label:nth-child(1),
+.posture-preview[data-stop="1"] .posture-preview-labels label:nth-child(2),
+.posture-preview[data-stop="2"] .posture-preview-labels label:nth-child(3) { box-shadow: inset 0 -3px 0 currentColor; }
+.posture[data-posture-preview-ready] .posture-track { display: none; }
+/* Preview only: the readout name underline (.posture-name strong, toned by
+   --tone) follows the slider thirds, so Weapons tight carries the yellow
+   line its label does instead of the production teal. The preview element
+   exists only in HUGO_PREVIEW builds, so production tones are unchanged. */
+.posture:has(.posture-preview) .posture-readout[data-stop="cautious"] { --tone: var(--teal-bright); }
+.posture:has(.posture-preview) .posture-readout[data-stop="standard"] { --tone: var(--yellow); }
+.posture:has(.posture-preview) .posture-readout[data-stop="brisk"] { --tone: var(--coral); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Each readout is its own element toggled by display, so this animation
+     restarts on every stop change. Keep it long and deep enough to read as
+     a slide-and-fade rather than a flicker. */
+  .posture:has(.posture-preview) .posture-readout { animation: posture-readout-in 420ms ease-out; }
+  .posture-preview-labels label { transition: box-shadow 300ms ease-out; }
+}
+@keyframes posture-readout-in { from { opacity: 0; transform: translateY(12px); } }
+
+/* Issue #1249: Max Potential First Input Delay. The longest main-thread task
+   on the home page is a Layout and Style pass with no script in it, because
+   every section is laid out on first paint. Sections from the proof
+   interlude down start below the first screen, so the browser skips their
+   rendering until they near the viewport (content-visibility: auto). The
+   hero and #platforms stay out: they are on screen at load. The
+   contain-intrinsic-block-size values reserve each section's measured
+   content height ("auto" remembers the real height once it has rendered),
+   so the scrollbar and the #how, #trust and #download hash jumps do not
+   move. Browsers without content-visibility ignore both declarations. */
+.home-signal > .section:not(#platforms) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto var(--cv-h, 800px);
+}
+.home-signal > .proof-interlude { --cv-h: 272px; }
+.home-signal > #how { --cv-h: 800px; }
+.home-signal > #teams { --cv-h: 657px; }
+.home-signal > #ways-in { --cv-h: 982px; }
+.home-signal > #agents { --cv-h: 1466px; }
+.home-signal > #sound-wave { --cv-h: 384px; }
+.home-signal > #roles { --cv-h: 1564px; }
+.home-signal > [aria-label="Major Blowhorn"] { --cv-h: 366px; }
+.home-signal > #users { --cv-h: 1668px; }
+.home-signal > #trust { --cv-h: 1673px; }
+.home-signal > #tells { --cv-h: 478px; }
+.home-signal > #ai-content { --cv-h: 604px; }
+.home-signal > #pricing { --cv-h: 506px; }
+.home-signal > #download { --cv-h: 734px; }
+@media (max-width: 1023px) {
+  .home-signal > .proof-interlude { --cv-h: 203px; }
+  .home-signal > #how { --cv-h: 1272px; }
+  .home-signal > #teams { --cv-h: 873px; }
+  .home-signal > #ways-in { --cv-h: 1294px; }
+  .home-signal > #agents { --cv-h: 1719px; }
+  .home-signal > #sound-wave { --cv-h: 654px; }
+  .home-signal > #roles { --cv-h: 1924px; }
+  .home-signal > [aria-label="Major Blowhorn"] { --cv-h: 329px; }
+  .home-signal > #users { --cv-h: 2144px; }
+  .home-signal > #trust { --cv-h: 1897px; }
+  .home-signal > #tells { --cv-h: 802px; }
+  .home-signal > #ai-content { --cv-h: 551px; }
+  .home-signal > #pricing { --cv-h: 688px; }
+  .home-signal > #download { --cv-h: 777px; }
+}
+@media (max-width: 767px) {
+  .home-signal > .proof-interlude { --cv-h: 373px; }
+  .home-signal > #how { --cv-h: 1302px; }
+  .home-signal > #teams { --cv-h: 871px; }
+  .home-signal > #ways-in { --cv-h: 2394px; }
+  .home-signal > #agents { --cv-h: 2974px; }
+  .home-signal > #sound-wave { --cv-h: 784px; }
+  .home-signal > #roles { --cv-h: 3261px; }
+  .home-signal > [aria-label="Major Blowhorn"] { --cv-h: 616px; }
+  .home-signal > #users { --cv-h: 3574px; }
+  .home-signal > #trust { --cv-h: 2621px; }
+  .home-signal > #tells { --cv-h: 727px; }
+  .home-signal > #ai-content { --cv-h: 860px; }
+  .home-signal > #pricing { --cv-h: 962px; }
+  .home-signal > #download { --cv-h: 1088px; }
 }

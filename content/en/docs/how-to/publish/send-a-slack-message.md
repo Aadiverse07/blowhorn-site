@@ -68,7 +68,25 @@ blowhorn slack react --profile work --target "https://acme.slack.com/archives/C0
 
 Edit and delete work only on a message that profile sent through
 `blowhorn slack send`; anything else is refused as `not_sent_by_profile`,
-even when your session could delete it in Slack.
+even when your session could delete it in Slack. A successful delete marks
+the send ledger entry deleted: deleting again answers locally as already
+deleted, and editing a deleted message is refused as `already_deleted`,
+both without calling Slack.
+
+Before a confirmed send, edit, delete or reaction, Blowhorn asks Slack who
+your credential signs in as. If that is not the Slack member your profile's
+account records, it stops with `wrong_account` and sends nothing. That
+happens when the session you captured belongs to someone else, for example
+after you signed in to Slack as another person in the Chrome profile you
+captured it from. Capture the right session again with
+`blowhorn profile auth --platform slack`, then run the command again.
+
+It also checks that the credential signs in to the workspace your profile's
+account is in. If it signs in to another workspace, it stops with
+`wrong_workspace` and sends nothing: Blowhorn writes only to the workspace
+the account records. If that workspace is the one you meant, capture its
+session again with `blowhorn profile auth --platform slack --workspace
+<workspace>`.
 
 ## Send the queued activities
 

@@ -66,8 +66,16 @@
         openPlayer(btn);
       });
     });
-    dialog.querySelector("[data-dialog-close]").addEventListener("click", function () {
-      dialog.close();
+    var closeBtn = dialog.querySelector("[data-dialog-close]");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        dialog.close();
+      });
+    }
+    dialog.addEventListener("click", function (e) {
+      if (e.target === dialog) {
+        dialog.close();
+      }
     });
     dialog.addEventListener("close", function () {
       dlgVideo.pause();
@@ -90,6 +98,12 @@
   var activeTags = {};
   var query = "";
 
+  // Normalize query and indexed text so space-separated labels ("Desktop app")
+  // match hyphenated tag slugs ("desktop-app") and vice versa.
+  var normalizeSearch = function (text) {
+    return (text || "").toLowerCase().replace(/[-\s]+/g, " ").trim();
+  };
+
   var apply = function () {
     var shown = 0;
     cards.forEach(function (card) {
@@ -98,7 +112,7 @@
       var inTags = Object.keys(activeTags).every(function (t) {
         return cardTags.indexOf(t) !== -1;
       });
-      var inQuery = !query || (card.getAttribute("data-search") || "").indexOf(query) !== -1;
+      var inQuery = !query || normalizeSearch(card.getAttribute("data-search")).indexOf(query) !== -1;
       var visible = inCategory && inTags && inQuery;
       card.hidden = !visible;
       if (visible) shown += 1;
@@ -139,7 +153,7 @@
 
   if (search) {
     search.addEventListener("input", function () {
-      query = search.value.trim().toLowerCase();
+      query = normalizeSearch(search.value);
       apply();
     });
   }

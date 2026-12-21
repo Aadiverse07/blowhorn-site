@@ -32,9 +32,9 @@ Exit codes:
 | [`blowhorn-axi profile switch`](#blowhorn-axi-profile-switch) | Set a profile as the default profile in global config. |
 | [`blowhorn-axi profile update`](#blowhorn-axi-profile-update) | Replace the description and who a profile represents. |
 | [`blowhorn-axi profile verify`](#blowhorn-axi-profile-verify) | Check a Bluesky app password or a GitHub token without storing it. |
-| [`blowhorn-axi auth sign-up`](#blowhorn-axi-auth-sign-up) | Start a Blowhorn account sign-up; the password is read from stdin |
-| [`blowhorn-axi auth verify`](#blowhorn-axi-auth-verify) | Verify a sign-up with the emailed code, on the same machine |
-| [`blowhorn-axi auth resend`](#blowhorn-axi-auth-resend) | Email a new verification code for a sign-up started on this computer |
+| [`blowhorn-axi auth signup`](#blowhorn-axi-auth-signup) | Start a Blowhorn account signup; the password is read from stdin |
+| [`blowhorn-axi auth verify`](#blowhorn-axi-auth-verify) | Verify a signup with the emailed code, on the same machine |
+| [`blowhorn-axi auth resend`](#blowhorn-axi-auth-resend) | Email a new verification code for a signup started on this computer |
 | [`blowhorn-axi auth anonymous-usage-stats`](#blowhorn-axi-auth-anonymous-usage-stats) | Show whether your Blowhorn account shares anonymous usage data for product improvement, or turn it on (`--on`) or off (`--off`). |
 | [`blowhorn-axi auth login`](#blowhorn-axi-auth-login) | Start a Blowhorn sign-in. |
 | [`blowhorn-axi auth logout`](#blowhorn-axi-auth-logout) | Sign out of Blowhorn and clear the local entitlement attestation cache. |
@@ -64,10 +64,10 @@ Exit codes:
 | [`blowhorn-axi analytics pages`](#blowhorn-axi-analytics-pages) | List, add, remove or seed the LinkedIn pages analytics collects from for the signed-in organization. |
 | [`blowhorn-axi content approve`](#blowhorn-axi-content-approve) | Approve one activity by number, so a post run may publish it, and record who approved it and when. |
 | [`blowhorn-axi content delete`](#blowhorn-axi-content-delete) | Delete one activity by number. |
-| [`blowhorn-axi content get`](#blowhorn-axi-content-get) | Print one post by number: every column, its state, its validation problems, and the fingerprint that content upsert and content delete take as `--expected-fingerprint`. |
+| [`blowhorn-axi content get`](#blowhorn-axi-content-get) | Print one post by number: every column, its state, its validation problems, and the fingerprint that content save and content delete take as `--expected-fingerprint`. |
 | [`blowhorn-axi content list`](#blowhorn-axi-content-list) | List the content queue's activities with their state and, for each, the profiles a post run would select it for right now. |
 | [`blowhorn-axi content posts`](#blowhorn-axi-content-posts) | List the posts as one list: every post in the content queue with its own schedule inline, then the schedule's jobs as rows of their own, labelled by their command. |
-| [`blowhorn-axi content upsert`](#blowhorn-axi-content-upsert) | Create a post, or update one in place, from a JSON object of column: value pairs in the queue's own column names. |
+| [`blowhorn-axi content save`](#blowhorn-axi-content-save) | Create a post, or update one in place, from a JSON object of column: value pairs in the queue's own column names. |
 | [`blowhorn-axi schedule bootstrap`](#blowhorn-axi-schedule-bootstrap) | Preview or write a validated schedule starter set. |
 | [`blowhorn-axi schedule delete`](#blowhorn-axi-schedule-delete) | Delete a scheduled action by number. |
 | [`blowhorn-axi schedule destinations`](#blowhorn-axi-schedule-destinations) | List the post destinations that belong to an organization rather than to a person and whether this organization has each one. |
@@ -79,13 +79,13 @@ Exit codes:
 | [`blowhorn-axi schedule status`](#blowhorn-axi-schedule-status) | Show whether processing is paused, the last pass's heartbeat, whether passes are still running, today's run counts from the run ledger, and the background service's state. |
 | [`blowhorn-axi schedule tick`](#blowhorn-axi-schedule-tick) | Run one scheduler polling pass against due scheduled actions, executing each through the same command routing the CLI uses. |
 | [`blowhorn-axi schedule trigger-now`](#blowhorn-axi-schedule-trigger-now) | Force a specific scheduled action to run immediately. |
-| [`blowhorn-axi schedule upsert`](#blowhorn-axi-schedule-upsert) | Create or update a scheduled action from a JSON payload. |
+| [`blowhorn-axi schedule save`](#blowhorn-axi-schedule-save) | Create or update a scheduled action from a JSON payload. |
 | [`blowhorn-axi schedule validate`](#blowhorn-axi-schedule-validate) | Validate the schedule's actions against the supported schema. |
 | [`blowhorn-axi schedule why`](#blowhorn-axi-schedule-why) | Explain why a scheduled activity has or has not run on this machine, in the order the scheduler decides it. |
 | [`blowhorn-axi diagnostics bundle`](#blowhorn-axi-diagnostics-bundle) | Collect a private, redacted support package locally. |
 | [`blowhorn-axi diagnostics bundle-preview`](#blowhorn-axi-diagnostics-bundle-preview) | Show every JSON file in a local support archive and its approval checksum. |
-| [`blowhorn-axi diagnostics case-prepare`](#blowhorn-axi-diagnostics-case-prepare) | Prepare one feedback point and bind it to the exact reviewed package checksum. |
-| [`blowhorn-axi diagnostics case-send`](#blowhorn-axi-diagnostics-case-send) | Upload the approved support package and feedback to Cloud. |
+| [`blowhorn-axi diagnostics case-prepare`](#blowhorn-axi-diagnostics-case-prepare) | Prepare one feedback point as a support case, with a reviewed package (`--file` and `--approve-sha256`) or without one. |
+| [`blowhorn-axi diagnostics case-send`](#blowhorn-axi-diagnostics-case-send) | Create the prepared support case in Cloud and upload its package, if it has one. |
 | [`blowhorn-axi platforms capabilities`](#blowhorn-axi-platforms-capabilities) | Show what each platform allows: text limits and counting, media, tagging, actions and published rates, with the provenance of every fact and the tier overrides a profile's account unlocks. |
 | [`blowhorn-axi slack profiles`](#blowhorn-axi-slack-profiles) | List every profile's captured Slack workspaces (or only the `--profile` names given), the credentials each holds (session, user-token, bot-token) and which one `--slack-auth` would use. |
 | [`blowhorn-axi slack whoami`](#blowhorn-axi-slack-whoami) | Ask Slack (auth.test) who a profile's Slack credential is in one workspace: user, user id and team, with the credential `--slack-auth` allowed and whether that was a fallback. |
@@ -524,12 +524,12 @@ Output: text.
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 | `3` | The shared store could not be reached |
 
-## blowhorn-axi auth sign-up
+## blowhorn-axi auth signup
 
-Start a Blowhorn account sign-up; the password is read from stdin
+Start a Blowhorn account signup; the password is read from stdin
 
 ```text
-blowhorn-axi auth sign-up [-h] [--email EMAIL] [--first-name FIRST_NAME] [--last-name LAST_NAME]
+blowhorn-axi auth signup [-h] [--email EMAIL] [--first-name FIRST_NAME] [--last-name LAST_NAME]
 ```
 
 | Flag | Type | Default | Description |
@@ -541,7 +541,7 @@ blowhorn-axi auth sign-up [-h] [--email EMAIL] [--first-name FIRST_NAME] [--last
 Examples:
 
 ```bash
-blowhorn-axi auth sign-up --email you@example.com --first-name You --last-name Example
+blowhorn-axi auth signup --email you@example.com --first-name You --last-name Example
 ```
 
 Output: text.
@@ -549,12 +549,12 @@ Output: text.
 | Exit code | Meaning |
 | --- | --- |
 | `0` | The step succeeded |
-| `1` | blowhorn auth sign-up refused or failed the step, or its outcome is unknown after a timeout |
+| `1` | blowhorn auth signup refused or failed the step, or its outcome is unknown after a timeout |
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 
 ## blowhorn-axi auth verify
 
-Verify a sign-up with the emailed code, on the same machine
+Verify a signup with the emailed code, on the same machine
 
 ```text
 blowhorn-axi auth verify [-h] [--signup-id SIGNUP_ID] [--code CODE]
@@ -562,7 +562,7 @@ blowhorn-axi auth verify [-h] [--signup-id SIGNUP_ID] [--code CODE]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--signup-id` | string |  | Id of a sign-up started on this computer. |
+| `--signup-id` | string |  | Id of a signup started on this computer. |
 | `--code` | string |  | The six-digit verification code from the email. |
 
 Examples:
@@ -576,12 +576,12 @@ Output: text.
 | Exit code | Meaning |
 | --- | --- |
 | `0` | The step succeeded |
-| `1` | blowhorn auth sign-up refused or failed the step, or its outcome is unknown after a timeout |
+| `1` | blowhorn auth signup refused or failed the step, or its outcome is unknown after a timeout |
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 
 ## blowhorn-axi auth resend
 
-Email a new verification code for a sign-up started on this computer
+Email a new verification code for a signup started on this computer
 
 ```text
 blowhorn-axi auth resend [-h] [--signup-id SIGNUP_ID]
@@ -589,7 +589,7 @@ blowhorn-axi auth resend [-h] [--signup-id SIGNUP_ID]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--signup-id` | string |  | Id of a sign-up started on this computer. |
+| `--signup-id` | string |  | Id of a signup started on this computer. |
 
 Examples:
 
@@ -602,7 +602,7 @@ Output: text.
 | Exit code | Meaning |
 | --- | --- |
 | `0` | The step succeeded |
-| `1` | blowhorn auth sign-up refused or failed the step, or its outcome is unknown after a timeout |
+| `1` | blowhorn auth signup refused or failed the step, or its outcome is unknown after a timeout |
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 
 ## blowhorn-axi auth anonymous-usage-stats
@@ -642,12 +642,12 @@ Output: text.
 Start a Blowhorn sign-in. Without `--confirm` it prints the sign-in address and opens no browser, waits for nothing and saves nothing (a dry run). With `--confirm` the browser opens, and the token is kept on this computer once you allow the app; add `--no-browser` to `--confirm` to open nothing and finish the sign-in at the printed address. The token is never printed.
 
 ```text
-blowhorn-axi auth login [-h] [--sign-up] [--no-browser] [--profile PROFILE] [--confirm] [--dry-run]
+blowhorn-axi auth login [-h] [--signup] [--no-browser] [--profile PROFILE] [--confirm] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--sign-up` | boolean | `false` | Open https://cloud.blowhorn.ai to create a new account instead of signing in; it comes back the same way. |
+| `--signup` | boolean | `false` | Open https://cloud.blowhorn.ai to create a new account instead of signing in; it comes back the same way. |
 | `--no-browser` | boolean | `false` | Print the sign-in address and wait for the answer on 127.0.0.1 without opening a browser (`--json` implies it). |
 | `--profile` | string |  | Profile context (name, comma-delimited names, or `all` alias for all profiles) |
 | `--confirm` | boolean | `false` | Open the browser and finish the sign-in; without it only the address is printed |
@@ -741,7 +741,7 @@ blowhorn-axi auth status [-h] [--offline] [--profile PROFILE] [--dry-run]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--offline` | boolean | `false` | Check only whether a token and a saved plan are present; read no secret and make no request. |
+| `--offline` | boolean | `false` | Check only whether a token this program can read and a saved plan are kept; make no request. |
 | `--profile` | string |  | Profile context (name, comma-delimited names, or `all` alias for all profiles) |
 | `--dry-run` | boolean | `false` | Simulate execution without making changes |
 
@@ -1197,7 +1197,7 @@ Output: text.
 
 ## blowhorn-axi analytics
 
-Export analytics data for the selected profile into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). LinkedIn exports honor `--lookback`; X and Bluesky append a follower/following trend row to the profile's CSV history.
+Export analytics data for the selected profile into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). LinkedIn exports honor `--lookback`; X appends a follower/following trend row to the profile's CSV history; Bluesky reads follower and following counts through its API with the profile's app password and records them in your Blowhorn account.
 
 ```text
 blowhorn-axi analytics [-h] [--lookback LOOKBACK] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run] {activities,activity,history,import-exports,operations,pages} ...
@@ -1425,7 +1425,7 @@ Output: text.
 
 ## blowhorn-axi content approve
 
-Approve one activity by number, so a post run may publish it, and record who approved it and when. Approving is a person's act, so a caller marked as an agent or without a terminal is refused in every mode. Needs `--confirm`; without it nothing is approved.
+Approve one activity by number, so a post run may publish it, and record who approved it and when. Where the organization approves posts before they publish, an account without the Decide Content Item Approvals permission is refused. Needs `--confirm`; without it nothing is approved.
 
 ```text
 blowhorn-axi content approve [-h] [--activity ACTIVITY] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--confirm] [--dry-run]
@@ -1492,7 +1492,7 @@ Output: text.
 
 ## blowhorn-axi content get
 
-Print one post by number: every column, its state, its validation problems, and the fingerprint that content upsert and content delete take as `--expected-fingerprint`.
+Print one post by number: every column, its state, its validation problems, and the fingerprint that content save and content delete take as `--expected-fingerprint`.
 
 ```text
 blowhorn-axi content get [-h] [--activity ACTIVITY] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
@@ -1526,12 +1526,14 @@ Output: text.
 List the content queue's activities with their state and, for each, the profiles a post run would select it for right now. One read of the store; nothing is written and no browser opens.
 
 ```text
-blowhorn-axi content list [-h] [--pending] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
+blowhorn-axi content list [-h] [--pending] [--limit LIMIT] [--offset OFFSET] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--pending` | boolean | `false` | Only activities still pending |
+| `--limit` | string |  | Read at most this many activities from where `--offset` starts, instead of the whole queue. At most 500; a larger number is read as 500. A filter still applies after that window, so the list can be shorter while more remain. With `--json` the answer carries window.nextOffset. |
+| `--offset` | string |  | Where a `--limit` window starts, in activities. Defaults to 0. Requires `--limit`. |
 | `--profile` | string |  | Profile context |
 | `--platform` | string |  | Platform scope |
 | `--exclude` | string |  | Profiles to exclude when using `--profile` all |
@@ -1557,12 +1559,14 @@ Output: text.
 List the posts as one list: every post in the content queue with its own schedule inline, then the schedule's jobs as rows of their own, labelled by their command.
 
 ```text
-blowhorn-axi content posts [-h] [--pending] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
+blowhorn-axi content posts [-h] [--pending] [--limit LIMIT] [--offset OFFSET] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--pending` | boolean | `false` | Only activities still pending |
+| `--limit` | string |  | Read at most this many activities from where `--offset` starts, instead of the whole queue. At most 500; a larger number is read as 500. A filter still applies after that window, so the list can be shorter while more remain. With `--json` the answer carries window.nextOffset. |
+| `--offset` | string |  | Where a `--limit` window starts, in activities. Defaults to 0. Requires `--limit`. |
 | `--profile` | string |  | Profile context |
 | `--platform` | string |  | Platform scope |
 | `--exclude` | string |  | Profiles to exclude when using `--profile` all |
@@ -1583,12 +1587,12 @@ Output: text.
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 | `3` | The shared store could not be reached |
 
-## blowhorn-axi content upsert
+## blowhorn-axi content save
 
 Create a post, or update one in place, from a JSON object of column: value pairs in the queue's own column names. Without `--activity` a new activity is created; with `--activity` the payload is merged over that activity. Needs `--confirm`; without it nothing is written. `--expected-fingerprint` refuses the write if the activity changed since it was read.
 
 ```text
-blowhorn-axi content upsert [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--expected-fingerprint EXPECTED_FINGERPRINT] [--thread-id THREAD_ID] [--reply-to-id REPLY_TO_ID] [--thread-index THREAD_INDEX] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--confirm] [--dry-run]
+blowhorn-axi content save [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--expected-fingerprint EXPECTED_FINGERPRINT] [--thread-id THREAD_ID] [--reply-to-id REPLY_TO_ID] [--thread-index THREAD_INDEX] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--confirm] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
@@ -1608,8 +1612,8 @@ blowhorn-axi content upsert [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--ex
 Examples:
 
 ```bash
-blowhorn-axi content upsert --payload '{"Platform":"x","Profile":"work","Message Text":"hello"}'
-blowhorn-axi content upsert --payload '{"Platform":"x","Profile":"work","Message Text":"hello"}' --confirm
+blowhorn-axi content save --payload '{"Platform":"x","Profile":"work","Message Text":"hello"}'
+blowhorn-axi content save --payload '{"Platform":"x","Profile":"work","Message Text":"hello"}' --confirm
 ```
 
 Output: text.
@@ -1784,12 +1788,14 @@ Output: text.
 List scheduled actions and whether they are currently due. With several machines sharing the store the Locked By column names the holder.
 
 ```text
-blowhorn-axi schedule list [-h] [--due-only] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
+blowhorn-axi schedule list [-h] [--due-only] [--limit LIMIT] [--offset OFFSET] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--due-only` | boolean | `false` | Only actions that are currently due |
+| `--limit` | string |  | Read at most this many activities from where `--offset` starts, instead of the whole queue. At most 500; a larger number is read as 500. A filter still applies after that window, so the list can be shorter while more remain. With `--json` the answer carries window.nextOffset. |
+| `--offset` | string |  | Where a `--limit` window starts, in activities. Defaults to 0. Requires `--limit`. |
 | `--profile` | string |  | Profile context |
 | `--platform` | string |  | Platform scope |
 | `--exclude` | string |  | Profiles to exclude when using `--profile` all |
@@ -1981,12 +1987,12 @@ Output: text.
 | `2` | A usage error: an unknown flag, command or missing value, caught before blowhorn runs |
 | `3` | The shared store could not be reached |
 
-## blowhorn-axi schedule upsert
+## blowhorn-axi schedule save
 
 Create or update a scheduled action from a JSON payload. Needs `--confirm`; without it nothing is written. `--expected-fingerprint` refuses the write if the activity changed since it was read.
 
 ```text
-blowhorn-axi schedule upsert [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--expected-fingerprint EXPECTED_FINGERPRINT] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--confirm] [--dry-run]
+blowhorn-axi schedule save [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--expected-fingerprint EXPECTED_FINGERPRINT] [--profile PROFILE] [--platform PLATFORM] [--exclude EXCLUDE] [--confirm] [--dry-run]
 ```
 
 | Flag | Type | Default | Description |
@@ -2003,8 +2009,8 @@ blowhorn-axi schedule upsert [-h] [--payload PAYLOAD] [--activity ACTIVITY] [--e
 Examples:
 
 ```bash
-blowhorn-axi schedule upsert --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}'
-blowhorn-axi schedule upsert --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}' --confirm
+blowhorn-axi schedule save --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}'
+blowhorn-axi schedule save --payload '{"Command":"report","Profile":"all","Run At":"2026-03-12 08:00:00"}' --confirm
 ```
 
 Output: text.
@@ -2079,7 +2085,7 @@ Output: text.
 
 ## blowhorn-axi diagnostics bundle
 
-Collect a private, redacted support package locally. Nothing is uploaded. Read only the selected scoped log directory, never other accounts or browser profiles. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
+Collect a private, redacted support package locally. Nothing is uploaded. Read only the log root you name (or one scoped folder in it), never other accounts or browser profiles. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
 
 ```text
 blowhorn-axi diagnostics bundle [-h] [--output OUTPUT] [--log-dir LOG_DIR] [--confirm] [--dry-run]
@@ -2088,7 +2094,7 @@ blowhorn-axi diagnostics bundle [-h] [--output OUTPUT] [--log-dir LOG_DIR] [--co
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--output` | string |  | New private directory to create; it must not already exist |
-| `--log-dir` | string |  | Scoped log directory to read; no other accounts or browser profiles are read |
+| `--log-dir` | string |  | Log root to read (or one scoped folder in it); no other accounts or browser profiles are read |
 | `--confirm` | boolean | `false` | Write the private support package; without it nothing is written |
 | `--dry-run` | boolean | `false` | Nothing is written and blowhorn is not called |
 
@@ -2137,7 +2143,7 @@ Output: text.
 
 ## blowhorn-axi diagnostics case-prepare
 
-Prepare one feedback point and bind it to the exact reviewed package checksum. Writes private retry state; sends nothing. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
+Prepare one feedback point as a support case, with a reviewed package (`--file` and `--approve-sha256`) or without one. Writes private retry state; sends nothing. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
 
 ```text
 blowhorn-axi diagnostics case-prepare [-h] [--file FILE] [--feedback-file FEEDBACK_FILE] [--state-file STATE_FILE] [--approve-sha256 APPROVE_SHA256] [--api-base API_BASE] [--confirm] [--dry-run]
@@ -2145,10 +2151,10 @@ blowhorn-axi diagnostics case-prepare [-h] [--file FILE] [--feedback-file FEEDBA
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--file` | string |  | Reviewed local support archive |
+| `--file` | string |  | Reviewed local support archive to attach; leave it out to send a case with no package |
 | `--feedback-file` | string |  | Reviewed JSON with one feedback point and reply preference |
 | `--state-file` | string |  | New private retry state file; never share it |
-| `--approve-sha256` | string |  | Exact SHA256 shown by bundle-preview |
+| `--approve-sha256` | string |  | Exact SHA256 shown by bundle-preview; required with `--file`, refused without it |
 | `--api-base` | string |  | Approved HTTPS Cloud origin, without a path |
 | `--confirm` | boolean | `false` | Write the private retry state; without it nothing is written |
 | `--dry-run` | boolean | `false` | Nothing is written and blowhorn is not called |
@@ -2171,7 +2177,7 @@ Output: text.
 
 ## blowhorn-axi diagnostics case-send
 
-Upload the approved support package and feedback to Cloud. Requires both preview checksums; preserves private state for safe retry. Needs `--confirm`; without it nothing is uploaded and blowhorn is not called, because the child has no `--dry-run`.
+Create the prepared support case in Cloud and upload its package, if it has one. Requires the request checksum, and the package checksum when there is a package; preserves private state for safe retry. Needs `--confirm`; without it nothing is uploaded and blowhorn is not called, because the child has no `--dry-run`.
 
 ```text
 blowhorn-axi diagnostics case-send [-h] [--state-file STATE_FILE] [--approve-sha256 APPROVE_SHA256] [--approve-feedback-sha256 APPROVE_FEEDBACK_SHA256] [--confirm] [--dry-run]
@@ -2180,7 +2186,7 @@ blowhorn-axi diagnostics case-send [-h] [--state-file STATE_FILE] [--approve-sha
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--state-file` | string |  | Private case retry state file |
-| `--approve-sha256` | string |  | Approved archive digest |
+| `--approve-sha256` | string |  | Approved archive digest; required when the case has a package, refused when it has none |
 | `--approve-feedback-sha256` | string |  | Exact request digest from case-prepare |
 | `--confirm` | boolean | `false` | Upload the approved package; without it nothing is sent |
 | `--dry-run` | boolean | `false` | Nothing is sent and blowhorn is not called |
@@ -3962,7 +3968,7 @@ blowhorn-axi uninstall [-h] [--purge] [--from-trash] [--discard-unsynced-runs] [
 | `--from-trash` | boolean | `false` | The run the app makes on itself after you drag Blowhorn.app to the Trash: purge scope is forced |
 | `--discard-unsynced-runs` | boolean | `false` | Give up the run records waiting in a write-back spool this run removes, instead of refusing |
 | `--bin-dir` | string |  | Where tools/install.sh wrote the launchers (its `--bin-dir`; default ~/.local/bin) |
-| `--venv-dir` | string |  | The virtualenv tools/install.sh created (its `--venv-dir`). Removed only when it holds pyvenv.cfg |
+| `--venv-dir` | string |  | A virtualenv left by an older Python-era install; tools/install.sh no longer creates one. Removed only when it holds pyvenv.cfg |
 | `--profile` | string |  | Profile context (name, comma-delimited names, or `all` alias for all profiles) |
 | `--exclude` | string |  | Profiles to exclude when using `--profile` all |
 | `--confirm` | boolean | `false` | Remove Blowhorn from this machine; without it the run is only previewed and nothing is removed. With `--purge`, `--from-trash` or `--discard-unsynced-runs` this also passes `--yes`, because blowhorn refuses those flags without a prompt or `--yes` |

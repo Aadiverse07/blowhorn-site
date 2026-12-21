@@ -20,8 +20,8 @@ blowhorn auth login
 ```
 
 The command opens [Blowhorn](https://cloud.blowhorn.ai) in your browser. Sign in there, or create an
-account with the page's Sign up link (`blowhorn auth login --sign-up` opens
-the sign-up page directly). There is no page asking you to allow the app:
+account with the page's Sign up link (`blowhorn auth login --signup` opens
+the signup page directly). There is no page asking you to allow the app:
 once you sign in, or confirm your email after signing up, the browser comes
 back to Blowhorn and the command:
 
@@ -38,9 +38,13 @@ back to Blowhorn and the command:
    opens [Blowhorn](https://cloud.blowhorn.ai) in your browser to start
    using the Blowhorn beta. There is no form to fill in.
 
-If no answer comes back within five minutes, the command stops; run it
-again. A sign-up waits ten minutes instead, because email verification
-comes first: if that wait runs out, verify your email, then sign in with
+If the page shows an error instead, such as a notice to update Blowhorn, follow it
+and run `blowhorn auth login` again. The command stops waiting after ten minutes
+and says so.
+
+If the wait runs out, the command stops; run it again. The wait is ten
+minutes because a new account verifies its email first: if it runs out,
+verify your email, then sign in with
 `blowhorn auth login`. Your account is kept, so do not create it again.
 If your browser shows an update page, update Blowhorn. If it shows
 a Blowhorn error page instead of coming back, Blowhorn refused the
@@ -81,7 +85,7 @@ If the sign-in ran in Google Chrome with the Blowhorn extension installed, the t
 closes itself a moment later. Anywhere else, including a first sign-in before you
 have installed the extension, it stays open: close it, or choose **Return to Blowhorn**
 to bring the app forward. The token is kept by Blowhorn's command line, never by
-the app. If the browser stays on an update page, update Blowhorn. If it stays on a Blowhorn error page instead, the sign-in was refused: no answer comes back. If Blowhorn cannot be reached at all, the app says it could not reach cloud.blowhorn.ai: check your connection, then try again. In guided setup, **Cancel** on the
+the app. If the browser stays on an update page, update Blowhorn. If it stays on a Blowhorn error page instead, the sign-in was refused: no answer comes back. If Blowhorn cannot be reached at all, the app says it could not reach cloud.blowhorn.ai: check your connection, then try again. If you signed in but macOS would not let Blowhorn save the sign-in in your Keychain, guided setup says **Sign-in didn't finish**: quit Blowhorn, open it again, then sign in. In guided setup, **Cancel** on the
 waiting screen stops the wait at once; left alone, the app tells you
 you're not signed in once the wait runs out. Try again, and if that page
 comes back, send us its message.

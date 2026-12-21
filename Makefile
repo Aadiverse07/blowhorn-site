@@ -17,7 +17,8 @@ include .github/build/Makefile.show-help.mk
 #-----------------------------------------------------------------------------
 # blowhorn.ai is a Hugo site with Docsy as a Hugo module, built like
 # layer5io/docs. You need Go (Hugo modules), Node.js and npm (the pinned
-# hugo-extended and postcss come from package.json), Python 3 (checks) and make.
+# hugo-extended, postcss and Dart Sass come from package.json), Python 3 (checks)
+# and make.
 #
 # MAIN TARGETS (the website targets of the blowhorn repository, mirrored so the
 # two repositories share one vocabulary; the layer5io/docs names
@@ -39,9 +40,10 @@ include .github/build/Makefile.show-help.mk
 #   setup-ci           Install the exact locked dependencies (npm ci), as CI does.
 #   validate-html      Production build, then html-validate on every page.
 #   check-third-party  Production build, then fail on any request to another host.
+#   check-security-headers  Production build, then fail on a missing CSP, integrity hash or security.txt.
 #   check-urls         Production build, then fail on a lost public URL or anchor.
 #   site-check         Production build once, then validate-html, check-links,
-#                      check-third-party, check-urls, check-no-internal,
+#                      check-third-party, check-security-headers, check-urls, check-no-internal,
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
@@ -57,7 +59,6 @@ include .github/build/Makefile.show-help.mk
 #                      table, or a docs page carries a hand-written action list.
 #   check-action-matrix Production build, then fail if the site action matrix
 #                      (/integrations/actions/) or the docs all-actions table
-#                      drifts from data/actions.json plus data/platforms/, or
 #                      links to a dead page or anchor.
 #   check-platform-pages Production build, then fail if a platform page drifts
 #                      from data/platform_pages.json, leaks into the sitemap,
@@ -79,6 +80,12 @@ include .github/build/Makefile.show-help.mk
 #                      BLOWHORN_DIR, default ../blowhorn) into public-internal/.
 #                      BASE_URL=... sets the base URL (the deploy passes
 #                      https://internal.blowhorn.ai/).
+#   site-internal-search-check
+#                      Verify the internal build includes Pagefind's UI and
+#                      generated search index.
+#   check-internal-tables
+#                      Open every internal page that holds a table in headless
+#                      Chrome and fail if one lacks a working Maximize button.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -99,18 +106,23 @@ include .github/build/Makefile.show-help.mk
 #                      (pr-guards.yml).
 #   pr-docs-sync       Fail if content/en/docs/ changed without a matching
 #                      blowhorn PR link or the site-only label.
-#   pr-emdash          Fail if the pull request title or body contains an
-#                      em dash.
+#   pr-emdash          Fail if committed content added by the pull request
+#                      contains an em dash.
 #   copilot-pr-handle  Mark a Copilot draft PR ready and approve pending runs
 #                      for its current head.
 #   check              site-check, test-scripts and workflow-check.
 #   ci                 setup-ci, then every check site.yml and workflow-checks.yml run.
 #   dmg-check          Sanity-check a disk image: make dmg-check DMG=path/to/file.dmg
-#   dmg-resolve, dmg-windows, dmg-download, dmg-package, dmg-release,
+#   dmg-resolve, dmg-windows, dmg-download, dmg-cli, dmg-package, dmg-release,
 #   dmg-pin-download, dmg-sync-docs
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
 #                      signature and staple; not part of publish-dmg.yml.
+#   win11-runner-setup Install the pinned actions runner on the self-hosted
+#                      win11 machine (W:\blowhorn-site-runner), once per version.
+#   win11-build        Build the Windows preview on win11 through a one-time
+#                      JIT runner: make win11-build REF=<product sha>
+#                      VERSION=<X.Y.Z> [BRANCH=master] (see docs/distribution.md).
 #   npm-fetch, npm-verify, npm-publish, npm-confirm
 #                      The steps of publish-blowhorn-axi.yml (see docs/distribution.md).
 #   product-ci         Run one suite of the private product repo's CI, printing
@@ -156,7 +168,9 @@ SOURCE_DIR ?= product
 # The private blowhorn clone that config/internal/hugo.toml mounts
 # (module import github.com/blowhorn-ai/blowhorn, replaced with this directory).
 BLOWHORN_DIR ?= ../blowhorn
-BLOWHORN_ABS = $(abspath $(BLOWHORN_DIR))
+# Resolved by the shell: make's abspath splits its argument on spaces. If the
+# directory is missing the raw value is kept so check-blowhorn can name it.
+BLOWHORN_ABS := $(shell cd "$(BLOWHORN_DIR)" 2>/dev/null && pwd || printf '%s' "$(BLOWHORN_DIR)")
 BLOWHORN_MODULE := github.com/blowhorn-ai/blowhorn
 DOCS_DIR ?= content/en/docs
 # Where `make api-reference-export` writes the public API spec (the value of
@@ -175,12 +189,14 @@ REF ?= master
 
 ## Verify required commands and local dependencies are present.
 check-deps:
-	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs)..."
+	@echo "Checking for npm, hugo and postcss (node_modules/.bin from 'make setup', or system installs) and Dart Sass (sass-embedded)..."
 	@command -v npm > /dev/null || { echo "Error: 'npm' not found. Please install Node.js and npm."; exit 1; }
 	@test -x node_modules/.bin/hugo || command -v hugo > /dev/null || { echo "Error: no 'hugo' found. Run 'make setup' for the pinned hugo-extended, or install Hugo (https://gohugo.io/installation/)."; exit 1; }
 	@test -x node_modules/.bin/postcss || command -v postcss > /dev/null || { echo "Error: no 'postcss' found (Docsy's stylesheets need it). Run 'make setup'."; exit 1; }
+	@tools/sass/sass --embedded --version > /dev/null 2>&1 || { echo "Error: tools/sass/sass cannot run sass-embedded's native Dart Sass (Hugo compiles Docsy's SCSS with it). Run 'make setup'."; exit 1; }
 	@if test -x node_modules/.bin/hugo; then echo "hugo: node_modules/.bin/hugo (pinned)."; else echo "hugo: $$(command -v hugo) (system; 'make setup' installs the pinned one)."; fi
 	@if test -x node_modules/.bin/postcss; then echo "postcss: node_modules/.bin/postcss (pinned)."; else echo "postcss: $$(command -v postcss) (system)."; fi
+	@echo "sass: tools/sass/sass (pinned sass-embedded $$(tools/sass/sass --version))."
 	@echo "Dependencies check passed."
 
 ## Verify Go is installed locally.
@@ -200,7 +216,7 @@ help: show-help
 # LOCAL BUILDS
 # ---------------------------------------------------------------------------
 
-## Install blowhorn.ai dependencies (the pinned Hugo extended and postcss) on your local machine.
+## Install blowhorn.ai dependencies (the pinned Hugo extended, postcss and Dart Sass) on your local machine.
 setup:
 	npm install
 
@@ -245,16 +261,30 @@ site-internal-build: check-go check-deps check-blowhorn
 	if [ -n "$(BASE_URL)" ]; then \
 		base_url="$(BASE_URL)"; \
 		base_url="$${base_url%/}/"; \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url"; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal -- --baseURL "$$base_url" && \
+		npm run index:search:internal; \
 	else \
-		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal; \
+		HUGO_MODULE_REPLACEMENTS="$(BLOWHORN_MODULE) -> $(BLOWHORN_ABS)" npm run build:internal && \
+		npm run index:search:internal; \
 	fi
 
 
-.PHONY: site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check check-internal-tables
+## Fail unless the internal build contains Pagefind's UI and generated search index.
+site-internal-search-check:
+	@test -s public-internal/pagefind/pagefind-ui.js \
+		&& test -s public-internal/pagefind/pagefind-ui.css \
+		&& test -s public-internal/pagefind/pagefind-entry.json \
+		&& find public-internal/pagefind -type f -name '*.pf_index' -print -quit | grep -q . \
+		|| { echo "Internal Pagefind output is missing; rerun make site-internal-build."; exit 1; }
+
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py
+
+## Fail if a table on the built internal site (public-internal/) lacks the Maximize button, or the button does not open it: make check-internal-tables (after site-internal-build; needs Chrome).
+check-internal-tables:
+	python3 .github/scripts/check_internal_tables.py
 
 ## Build and run the site locally with live reload (draft and future content enabled).
 site: check-go check-deps
@@ -280,7 +310,7 @@ site-internal-deploy:
 		gh run watch "$$run_id" -R $(INTERNAL_SITE_REPO) --exit-status; \
 	fi
 
-## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 2 hours (needs DMG_SOURCE_TOKEN).
+## Decide whether internal-site-auto.yml deploys: always on push or dispatch; on schedule, only when blowhorn master changed a mounted path in the last 30 minutes (needs DMG_SOURCE_TOKEN).
 site-internal-poll:
 	.github/scripts/internal-poll.sh
 
@@ -339,19 +369,26 @@ check-docs-headings:
 check-docs-readability:
 	python3 .github/scripts/check_docs_readability.py
 
+## Fail if a built docs page contains a <del> element (strikethrough is off in hugo.toml; issue #1146).
+check-docs-strikethrough: site-build
+	python3 .github/scripts/check_docs_strikethrough.py $(BUILD_DIR)
+
 ## Build for production, then fail if a page, or a stylesheet or script it loads, requests another host.
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
+
+## Build for production, then fail if a page lost its Content-Security-Policy, a first-party script or stylesheet lost a matching integrity hash, or /.well-known/security.txt is missing, invalid or near expiry (docs/security-headers.md).
+check-security-headers: site-build
+	python3 .github/scripts/check_security_headers.py $(BUILD_DIR)
 
 ## Build for production, then fail if a published URL or anchor is gone.
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
 
-## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/actions.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
+## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
 ## Role, use-case and solution schemas $ref shared line/text/card types; ajv -r loads that file.
 ## data/docs_events.json $refs the docs event payload types in schemas/defs/docs-event.schema.json (ajv -r).
-## check_action_examples.py also requires every supported YAML action to have an example.
-## check_action_matrix.py --source checks action groups, matrix exceptions and platform order.
+## check_action_examples.py also requires every shipped registry action to have an example.
 check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/hero.schema.json -d data/hero.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/machines.schema.json -d data/machines.json
@@ -364,7 +401,6 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/integrations.schema.json -d data/integrations.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/hero_demo.schema.json -d data/hero_demo.json
 	npx --no-install ajv-cli validate --strict=false -r schemas/event_feed_page.schema.json -s schemas/activity_feed.examples.schema.json -d data/activity_feed.examples.json
-	npx --no-install ajv-cli validate --strict=false -s schemas/actions.schema.json -d data/actions.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/app_links.schema.json -d data/app_links.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/action_examples.schema.json -d data/action_examples.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/tells.schema.json -d data/tells.json
@@ -380,7 +416,6 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false --spec=draft2020 -s schemas/signup_email.schema.json -r schemas/defs/confirmation-email.schema.json -d signup-worker/email.config.json
 	python3 .github/scripts/check_action_examples.py
 	python3 .github/scripts/check_bookmarklet.py
-	python3 .github/scripts/check_action_matrix.py --source
 	python3 .github/scripts/check_platform_pages.py --source
 
 ## Production build, then fail if / is not the home-page theme (themes.json default plus _index.md front matter), the Reveille preview lost today's look, or a theme-specific content file appeared outside content/en/home-reveille.md.
@@ -391,7 +426,7 @@ check-theme: site-build
 check-platform-docs: site-build
 	python3 .github/scripts/check_platform_docs.py $(BUILD_DIR)
 
-## Production build, then fail if the action matrix page or the docs all-actions table drifts from data/actions.json and data/platforms/, links to a dead page or anchor, or loses its links from / and /integrations/.
+## Production build, then fail if a link in the action matrix page or the docs all-actions table is dead.
 check-action-matrix: site-build
 	python3 .github/scripts/check_action_matrix.py $(BUILD_DIR)
 
@@ -400,7 +435,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-docs-readability check-links check-third-party check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-docs-readability check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -413,6 +448,10 @@ check-download-page: site-build
 ## Production build, then fail if a page shows more than one teal primary in its main content, or an old install label (issue #420), or if an "Enlist a computer" control is anything but the in-page button (issue #720). Docs are skipped; the home page is exempt from the single-primary limit (PRIMARY_EXEMPT), but not from old install labels or the Enlist rule.
 check-install-cta: site-build
 	python3 .github/scripts/check_install_cta.py $(BUILD_DIR)
+
+## Production build, then open every docs page in headless Chrome at real screen sizes from 1440x900 to 320x568 and fail if a page scrolls sideways, code in a table cell wraps, a table is narrower than the content column, a key (first) column is wider than its widest cell, a paragraph has no measure, or (at 1440px) the content column is under 800px or out of line with the header (DESIGN.md "Tables and wide content"); also if the article title starts below the top half of the first screen, the docs nav is open on load or has no "Docs menu" button below 992px, the inline "On this page" is missing below 1280px, or below 992px the opened menu is too tall, hides the current page or does not close on Escape (DESIGN.md "Docs navigation on narrow screens"). Also fail if a legal page scrolls sideways or splits a short inline command (DESIGN.md "Docs reading"). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
+check-docs-layout: site-build
+	python3 .github/scripts/check_docs_layout.py $(BUILD_DIR)
 
 ## Production build, then fail if the Brand page links a kit zip the build does not publish, or states its size wrong.
 check-brand-kits: site-build
@@ -474,6 +513,10 @@ test-activity-feed:
 test-download:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs
 
+## Unit tests for the platform-aware onboarding script on /welcome/.
+test-onboarding:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/onboarding.test.mjs
+
 ## Unit tests for the asset catalog search and grid paging (node:test, no extra dependencies).
 test-asset-catalog:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/asset-catalog.test.mjs
@@ -482,24 +525,40 @@ test-asset-catalog:
 test-image-lightbox:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/image-lightbox.test.mjs
 
-## Unit tests for the home platforms clip highlight: which segment each time maps to, and that the highlight follows the film.
-test-platforms-clip:
-	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
+## Unit tests for the home platforms stage: the logo row becomes tabs, the strip row follows the card on show, it advances only in view and with motion allowed, and Pause motion or a pick holds it.
+test-platforms-stage:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-stage.test.mjs
+
+## Unit tests for social-proof rotation pausing while the pointer or focus is inside the carousel.
+test-proof-rotation:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/proof-rotation.test.mjs
+
+## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
+test-build-windows:
+	node --test .github/scripts/build-windows/package_part.test.mjs
 
 ## Test support intake validation/forwarding and progressive contact fields.
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
+## Unit tests for the resources page category filtering, aria-pressed state and hash deep-linking.
+test-resources:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/resources.test.mjs
+
+## Test Pagefind search modal open/close, focus restoration, focus trap and asset loading.
+test-pagefind-search:
+	node --test assets/js/pagefind-search.test.mjs
+
 ## The check-script tests that read a workflow file, so a workflow change can break them. They run in workflow-checks.yml, with the workflow lint. Any other test_*.py in .github/scripts is a site test and runs in site.yml (a new test defaults to the site).
-WORKFLOW_TESTS ?= test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
+WORKFLOW_TESTS ?= test_cut_windows test_build_dmg test_build_windows test_windows_update_lab_workflow test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_regenerate_schemas test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
 SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildcard .github/scripts/test_*.py)))))
 
 ## Unit tests for the check scripts that read a workflow file (WORKFLOW_TESTS). What workflow-checks.yml runs after the lint.
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms clip, internal worker and support tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-platforms-clip test-support
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platforms stage, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-onboarding test-asset-catalog test-image-lightbox test-platforms-stage test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows.
@@ -514,7 +573,7 @@ copilot-pr-handle:
 pr-docs-sync:
 	python3 .github/scripts/check_docs_sync_pairing.py
 
-## Fail if a pull request title or body contains an em dash. Use a hyphen instead.
+## Fail if committed content added by a pull request contains an em dash. Use a hyphen instead.
 pr-emdash:
 	python3 .github/scripts/check_pr_emdash.py
 
@@ -635,10 +694,10 @@ build-dmg-log:
 	@python3 .github/scripts/encrypted-log/fetch_log.py --kind build-dmg --name "$(JOB)" --run "$(RUN)" \
 		--key "$(or $(KEY),$(CI_LOG_KEY))" $(if $(ATTEMPT),--attempt "$(ATTEMPT)")
 
-## Sync the user docs from a blowhorn checkout at $(SOURCE_DIR) into $(DOCS_DIR): make docs-sync REF=<tag|branch|sha> (see docs/deploy.md).
+## Sync the user docs and the routes registry projection (data/routes.json) from a blowhorn checkout at $(SOURCE_DIR) into $(DOCS_DIR): make docs-sync REF=<tag|branch|sha> (see docs/deploy.md).
 docs-sync:
 	@test -n "$(REF)" || (echo "usage: make docs-sync REF=<tag|branch|sha of blowhorn> [SOURCE_DIR=path/to/checkout]"; exit 1)
-	python3 .github/scripts/sync-docs.py "$(SOURCE_DIR)" "$(DOCS_DIR)" --ref "$(REF)"
+	python3 .github/scripts/sync-docs.py "$(SOURCE_DIR)" "$(DOCS_DIR)" --ref "$(REF)" --routes-data data/routes.json
 
 ## Regenerate the CLI reference pages in the $(SOURCE_DIR) checkout from its schema and parser (what sync-docs.yml runs before the sync; needs the product's pinned Rust toolchain, or typer and PyYAML for an older ref).
 docs-cli-reference:
@@ -667,6 +726,10 @@ dmg-resolve:
 dmg-windows:
 	python3 .github/scripts/publish-dmg/windows.py
 
+## publish-dmg step 2b: with DMG_RUN_ID, verify that build-dmg.yml run (version, desktop-v tag commit, developer-id manifest matching the downloaded DMG, tarball sha256) and stage its CLI tarball and .sha256 in dist/cli/; without it, do nothing.
+dmg-cli:
+	python3 .github/scripts/publish-dmg/dmg_run.py
+
 ## publish-dmg step 2: download DMG_URL to dist/source.dmg over HTTPS (DMG_SOURCE_TOKEN only to GitHub hosts).
 dmg-download:
 	.github/scripts/publish-dmg/download.sh
@@ -690,6 +753,18 @@ dmg-pin-download:
 ## publish-dmg step 6: after a public release, start sync-docs.yml at the product tag desktop-$(VERSION) (a draft starts nothing).
 dmg-sync-docs:
 	.github/scripts/publish-dmg/sync-docs.sh
+
+# build-windows.yml's win11 path, run by hand from a machine that reaches win11 over ssh, with gh
+# logged in as an administrator of this repository (see docs/distribution.md).
+
+## Install the pinned GitHub Actions runner on win11 (W:\blowhorn-site-runner), its SHA-256 checked; once per runner version. Registers nothing.
+win11-runner-setup:
+	python3 .github/scripts/build-windows/win11_runner.py setup
+
+## Build the Windows preview on win11: dispatch build-windows.yml with runner=win11 and a one-time label, start a JIT runner for that run alone on win11, then wait for the hosted signing and smoke: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]
+win11-build:
+	@test -n "$(REF)" -a -n "$(VERSION)" || (echo "usage: make win11-build REF=<product sha> VERSION=<X.Y.Z> [BRANCH=master]"; exit 1)
+	python3 .github/scripts/build-windows/win11_runner.py build --ref "$(REF)" --version "$(VERSION)" $(if $(BRANCH),--branch "$(BRANCH)")
 
 # publish-blowhorn-axi.yml steps. Each reads its inputs from the environment, as
 # the workflow sets them; see the script headers in .github/scripts/publish-npm/.
@@ -751,7 +826,9 @@ clean:
 	validate-html \
 	check-docs-headings \
 	check-docs-readability \
+	check-docs-strikethrough \
 	check-third-party \
+	check-security-headers \
 	check-urls \
 	site-check \
 	check-no-internal \
@@ -765,8 +842,12 @@ clean:
 	site-internal-verify \
 	test-internal-worker \
 	test-activity-feed \
+	test-proof-rotation \
 	test-download \
+	test-onboarding \
 	test-image-lightbox \
+	test-resources \
+	test-pagefind-search \
 	preview-internal \
 	check-blowhorn \
 	test-scripts \
@@ -789,11 +870,15 @@ clean:
 	dmg-resolve \
 	dmg-windows \
 	dmg-download \
+	dmg-cli \
 	dmg-package \
 	dmg-verify \
 	dmg-release \
 	dmg-pin-download \
 	dmg-sync-docs \
+	win11-runner-setup \
+	win11-build \
+	test-build-windows \
 	npm-fetch \
 	npm-verify \
 	npm-publish \

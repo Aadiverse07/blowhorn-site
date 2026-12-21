@@ -1,4 +1,5 @@
-{{- $pricing := site.Data.pricing -}}
+{{ with partial "capture-markdown.md" . -}}
+{{- $pricing := hugo.Data.pricing -}}
 {{- $tiers := $pricing.tiers | default slice -}}
 # {{ .Title }}
 
@@ -41,3 +42,4 @@
 {{ end }}
 {{- end }}
 {{- end }}
+{{ end -}}

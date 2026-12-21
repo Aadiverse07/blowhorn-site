@@ -36,8 +36,11 @@ is disabled. **Confirm** maps the same directory again when Chrome's name
 or account has changed. A deleted Chrome profile has no confirm: pick
 another.
 
-The Setup screen's **chrome profiles** row reports the same state for every
-profile at once.
+The Setup screen's **Chrome profiles** row reports the same state for every
+profile at once. Its **Map Chrome profiles** button lists each Blowhorn
+profile without a mapping, with a **Map** button beside its name and, under
+the name, the Chrome profile it would map to: the folder, the name Chrome
+shows and the signed-in account. Press **Map** to map that one.
 
 ## Open the mapped profile
 
@@ -87,7 +90,10 @@ when you're signed in there, writes the mapping with the same checks as
 `blowhorn chrome map`, and links each account it found to the profile in
 your account, named for its username. A LinkedIn sign-in with no saved
 username is not linked here; the session check can link it later. The profile's
-handles come from those accounts. A Chrome profile you mark not in use is recorded
+handles come from those accounts. If an X session is signed in but its profile has no
+recorded X handle or account ID, use **Confirm troops** to link the intended account.
+A generic X home address is not an account link, and checking sessions alone does not
+add the missing link. A Chrome profile you mark not in use is recorded
 that way and unmapped on this computer; the Blowhorn profile and its
 credentials stay, and a run of every profile skips it. A profile you had
 already excluded stays excluded. Marking it in use again removes that skip
@@ -98,6 +104,19 @@ skip for the Blowhorn profile, including a refusal recorded on another
 Chrome profile. The credential stays.
 The next time you open Confirm troops, those activities start unchecked.
 
+A row says "Signed in" only while the site's login cookie in that Chrome
+profile has not expired, and "Signed in as" only when the session itself
+names the account. "Saved login for" is a username saved in that profile,
+which may not be the account signed in now. "Couldn't read the sign-in in
+Chrome." means Blowhorn could not open that profile's cookie file, so it does
+not know whether the profile is signed in; wait a moment and choose
+**Discover** again. Nothing about that sign-in is saved to your Blowhorn account
+until it can be read. "Couldn't read the saved logins in Chrome." means
+Blowhorn could not open that profile's saved logins (Google Chrome holds them
+locked while the profile is open), so it does not know whether a username is
+saved there. Whether the profile is signed in is read from the cookie file, as
+above.
+
 Bluesky and GitHub start off, because Blowhorn can't post there with a
 saved login alone. Turn one on and its row asks for an app password
 (Bluesky) or a token (GitHub). Paste it and choose **Check**: Blowhorn
@@ -107,18 +126,32 @@ account, choose **Use @handle** to keep the account it signs in as, or
 try another one. Confirm waits until every account you turned on is
 checked; if Bluesky or GitHub can't be reached, choose **Check again**
 later, or turn that account off and add it from Profiles afterwards.
-If you are signed in to bsky.app in that Chrome profile with the account's
-own password, turning Bluesky on in Profiles makes the app password for you,
-with no pasting. Any other case opens the panel with one line saying why. In
-setup and in Profiles, Check refuses an app password made without "Allow
-access to your direct messages" turned on, even though Bluesky accepts it;
-Bluesky's page calls it that when you add one. An app password you made
-before Blowhorn needed direct messages is often one of these: make a new one
-with the option on and paste that.
+When Blowhorn can't make the Bluesky app password for you (see below),
+the panel opens with one line saying why: not signed in to bsky.app, signed
+in with an app password, a sign-in that needs bsky.app opened once, or
+signed in as a different account than the profile's. In setup and in
+Profiles, Check refuses an app password made without "Allow access to your
+direct messages" turned on, even though Bluesky accepts it; Bluesky's page
+calls it that when you add one. An app password you made before Blowhorn
+needed direct messages is often one of these: make a new one with the option
+on and paste that.
 **Cancel** closes the row without changing a token or app password already
 saved. In Profiles, the same Check runs before a token or app password is
 saved, and one the profile already has for the same account counts with
 no retyping.
+
+When you make a Bluesky app password, turn on **Allow access to your
+direct messages** before you copy it, so Blowhorn can send direct messages
+as well as post.
+
+Where Blowhorn can make the Bluesky app password itself, from your bsky.app
+sign-in in that Chrome profile, the row says what turning it on allows
+instead of asking for one, and Confirm makes it, named
+`Blowhorn <profile>`. If it can't (bsky.app is signed in as another
+account, or with an app password, or its sign-in needs a fresh visit), the
+row says why and Bluesky is left as it was; paste an app password there,
+or turn Bluesky off, and Confirm again. This works the same in setup and in
+Profiles.
 
 The survey behind the step is `blowhorn chrome discover`, and the apply is
 `blowhorn chrome confirm`, which reads the confirmed assignments as JSON
@@ -166,6 +199,15 @@ The **directory** column is the name a mapping records, exactly as printed.
 Chrome silently creates a new, empty profile for any directory name it does
 not know, so `blowhorn chrome map` refuses a directory that is not in this
 list rather than recording it.
+
+A mapping whose directory Chrome no longer lists - after you switch Chrome
+data directories, or delete a Chrome profile - is named after the list as a
+stale mapping, with the profile and platforms it belongs to and the exact
+`blowhorn chrome unmap <profile> "<directory>"` command that removes it.
+Nothing is removed silently: a run that would use a stale mapping refuses by
+name, names the mappings that still hold, and gives that unmap command, so
+clearing one stale mapping never needs `--replace` and never drops the
+mappings that still hold.
 
 ## Let Blowhorn propose a mapping
 
@@ -261,7 +303,9 @@ blowhorn chrome map ada 'Profile 7' --for linkedin,slack  # Work: LinkedIn and S
 A run uses the Chrome profile mapped `--for` its platform; else the only one;
 else the one mapped with no `--for` (or `--default`). Otherwise it stops and
 names the command that chooses one. Naming a platform with `--for` moves it
-off the profile's other mappings on that computer. A
+off the profile's other mappings on that computer, and `--for` replaces
+the list: a platform the directory had and the new list leaves out is no longer
+chosen for it, which `chrome map` and its `--dry-run` name. A
 directory still held by a profile you have since deleted is released the
 moment you map another profile to it; the command says so.
 
@@ -285,7 +329,7 @@ identity no longer holds, why:
 | --- | --- | --- |
 | `Profile 2` | mapped, and the name and account Chrome shows still match the ones recorded | nothing |
 | `Profile 5 (drift)` | Chrome now shows a different display name or signed-in account for that directory | check the profile in Chrome, then `blowhorn chrome map grace 'Profile 5'` to confirm the new identity |
-| `Profile 5 (missing)` | Chrome no longer has that directory | `blowhorn chrome profiles`, then map the profile again |
+| `Profile 5 (missing)` | Chrome no longer has that directory | `blowhorn chrome profiles` names it as a stale mapping with its exact `blowhorn chrome unmap` command; remove it, or map the profile to a directory Chrome still lists |
 | `Profile 5 (unknown)` | Chrome's profile list could not be read, so the identity cannot be checked | `blowhorn chrome status`, then fix what it names |
 | `-` | no mapping on this computer | `blowhorn chrome map <profile> <directory>` |
 
@@ -294,6 +338,32 @@ identity no longer holds, why:
 name: `ERROR` and a non-zero exit when you named the profile, one
 `WARNING` line and the walk continues when `--profile all` reached it.
 Nothing falls back to another profile or to a Blowhorn-owned folder.
+
+## When an account moves to another Chrome profile
+
+It is easy to sign out of a platform in one Chrome profile and sign in again in
+another without noticing that Blowhorn is mapped to the first. Before an
+activity acts, Blowhorn checks who is signed in on the mapped Chrome profile.
+When that is another account, nothing is sent. When nobody is signed in,
+Blowhorn first signs in there with the stored sign-in, and the activity goes on
+if that works. It does not sign in, and stops, when the account appears to have
+moved, or when another profile is signed in to the platform and its saved
+sign-ins could not be read, so it may be this account. When it stops, the
+message says what your other Chrome profiles show:
+
+| the message says | what it means | what to do |
+| --- | --- | --- |
+| the account appears to have moved to a profile | that Chrome profile is signed in to the platform, and the only sign-in it has saved for it is this account's | sign in again on the mapped profile, or run the `blowhorn chrome map` command the message gives |
+| a sign-in for this account is saved in a profile | it is saved there, but Chrome's files do not show it signed in | check that profile in Chrome |
+| the platform is also signed in in a profile | Chrome's files do not say as which account | check that profile in Chrome |
+| the platform is signed in in a profile whose saved sign-ins could not be read | Chrome locks them while that profile is open, so Blowhorn cannot tell whether it is this account | check that profile in Chrome, then sign in again on the mapped profile, or close the other one and run again |
+| a profile's files could not be read | Blowhorn does not know what is signed in there | check that profile in Chrome |
+| your Blowhorn account also records it in a profile | an earlier check or mapping placed the account there | check that profile in Chrome |
+
+Blowhorn never changes a mapping on its own. This check applies when Blowhorn
+drives your Chrome through the extension or attaches to it (the `cdp` launch
+mode, or `auto` when Chrome is ready). A `persistent` run uses Blowhorn's own
+Chrome folders, so it does not look through your profiles.
 
 ## Remove a mapping
 

@@ -5,7 +5,14 @@ description: "What Blowhorn can do on Slack, and how each action behaves there."
 weight: 229
 ---
 
-Blowhorn works on Slack through Slack's API, never the browser, and sends as you. It uses a Slack token in your account (`SLACK_USER_TOKEN` or `SLACK_BOT_TOKEN`) or your Slack session, linked through the Blowhorn extension in Google Chrome.
+<!-- BEGIN generated opening: cargo xtask capabilities-docs; do not edit -->
+
+Blowhorn works on Slack.
+
+- **Reach:** API, never the browser.
+- **Signs in with:** Slack browser session (`SLACK_XOXC_TOKEN`, `SLACK_D_COOKIE`, `SLACK_TEAM_DOMAIN`); Slack user token (`SLACK_USER_TOKEN`); Slack bot token (`SLACK_BOT_TOKEN`), kept in your Blowhorn account.
+
+<!-- END generated opening -->
 
 Sends a message as you to a channel, a person, or a thread. One
 profile sends. `blowhorn post --platform slack --message` sends one
@@ -15,7 +22,12 @@ ad-hoc message with no queue activity.
 
 ## Limits
 
-No limits are recorded for Slack.
+The limits Blowhorn knows for Slack.
+
+| Limit | Value |
+|---|---|
+| Post | 40000 |
+| Reply | 40000 |
 
 <!-- END generated limits -->
 
@@ -30,6 +42,7 @@ with `--target` sends one message you type, with no activity read or marked
 done, and `--target` redirects the run's queued Slack activities. The target
 is a `#channel`, `@user`, channel id, channel link, or message link for
 a thread reply; anything else is refused, never sent somewhere else.
+
 A link counts only when it opens on your workspace's own `slack.com`
 address, exactly as Slack's **Copy link** gives it
 (`https://acme.slack.com/archives/C0123/p1776000000000100`). A link to

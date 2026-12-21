@@ -92,6 +92,7 @@ carry the trademark line below.
 | `tiktok-simple-icons.svg` | ByteDance Ltd. | `icons/tiktok.svg` from Simple Icons (https://simpleicons.org, CC0 1.0), downloaded on 13 October 2026, unmodified. A monochrome rendering of the owner's mark, used until the owner's own file replaces it |
 | `facebook-simple-icons.svg` | Meta Platforms, Inc. | `icons/facebook.svg` from Simple Icons (https://simpleicons.org, CC0 1.0), downloaded on 13 October 2026, unmodified. A monochrome rendering of the owner's mark, used until the owner's own file replaces it |
 | `google-chrome-logo.svg` | Google LLC | `chrome-logo.svg` from https://www.google.com/chrome/static/images/chrome-logo.svg, downloaded on 21 October 2026, unmodified |
+| `apple.svg` | Apple Inc. | Desktop navigation mark from [apple.com](https://www.apple.com/), retrieved on December 17, 2026. The mark is unmodified and identifies the Mac download. |
 
 LinkedIn, X, Reddit, Hacker News, Slack, Bluesky, GitHub, YouTube, Instagram, TikTok, Facebook and Google Chrome are trademarks of
 their respective owners. Blowhorn is not affiliated with or endorsed by any of
@@ -148,4 +149,4 @@ organisations of Blowhorn users and are not licensed for any other use.
 - Fraunces (`static/assets/alt-style/Fraunces-Variable.woff2`): Copyright 2018 The Fraunces Project Authors, SIL Open Font License 1.1 (`static/assets/alt-style/OFL-Fraunces.txt`).
 - The illustrations in `static/assets/alt-style/` are original Blowhorn artwork.
 
-- `static/assets/platforms/windows.svg`: the Windows logo, used to identify the Windows download card (nominative use; Microsoft trademark).
+- `static/assets/platforms/windows.svg`: the Windows logo, used to identify the Windows download card and the Windows pointers card (nominative use; Microsoft trademark).

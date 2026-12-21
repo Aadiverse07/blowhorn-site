@@ -9,7 +9,9 @@ each check reports only a fixed label and ok or failed, and its output is discar
 What it proves: the installer installs with no prompt, the engine answers `--version`,
 `config show` and `platforms capabilities --json` (parsable JSON), and the uninstaller runs.
 It also registers the native host as the app does and reads the HKCU value back, and runs the
-commands a tester meets first. Chrome loading the extension, the app's own registrations, its
+commands a tester meets first, blowhorn-axi.exe and blowhorn-mcp.exe beside the engine, blowhorn-axi's
+answer to a command the installed engine itself refuses (the registered code, read as one fixed token), and the
+uninstaller taking the engine's folder off the user PATH while leaving every other entry. Chrome loading the extension, the app's own registrations, its
 window and the uninstall cleanup are `chrome_lab.py`, which the workflow runs after this.
 
 Usage: smoke.py <installer.exe>
@@ -286,14 +288,111 @@ def service_stop_cycle(engine, env, root):
     return all(results)
 
 
+# The registered code the engine answers for a command this Windows build does not run yet (blowhorn-engine-1028,
+# ErrCommandNotAvailableHere in the product's error registry): a fixed token, the one thing read off either answer.
+NOT_AVAILABLE_CODE = "blowhorn-engine-1028"
+
+# blowhorn-axi commands that hand the engine their own words plus --json and need no flag: each a read, or a dry run
+# that opens and changes nothing. macOS-only ones (Spaces, the attach tree) come first, then ones the preview has not
+# ported. The installed engine itself says which of them this build still refuses, so a candidate that becomes answered
+# on Windows moves the check to the next one rather than failing it, and the check fails by name only when none is
+# refused any more. A text command (star, follow, ...) cannot be one: blowhorn-axi runs it without --json, and the
+# engine writes its code only into a --json answer, so its refusal reaches blowhorn-axi without the code.
+REFUSAL_CANDIDATES = (
+    ("chrome", "spaces-setup", "--dry-run"),
+    ("chrome", "attach-chrome"),
+    ("chrome", "active-tab"),
+    ("desktop", "status"),
+)
+
+
+def refused_with_code(argv, env, cwd):
+    """Whether `argv` failed, without crashing, with the not-available code in its answer; a crash or no answer is None."""
+    done = subprocess.run(argv, env=env, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, check=False, stdin=subprocess.DEVNULL)
+    if done.returncode == 101:
+        return None, done.returncode
+    return done.returncode != 0 and NOT_AVAILABLE_CODE in done.stdout, done.returncode
+
+
+def axi_refuses_with_code(engine, env, cwd, candidates=REFUSAL_CANDIDATES):
+    """blowhorn-axi relays a refusal the engine itself makes: for the first candidate this build's engine refuses with the
+    registered code, blowhorn-axi must fail with that same code, never a crash."""
+    label = "blowhorn-axi refuses an unanswered command with its code"
+    axi = engine.parent / "blowhorn-axi.exe"
+    why = "no candidate command is refused by this build; name one in REFUSAL_CANDIDATES"
+    ok = False
+    try:
+        for words in candidates:
+            refused, code = refused_with_code([str(engine), *words, "--json"], env, cwd)
+            if refused is None:
+                why = f"the engine crashed, exit {code & 0xFFFFFFFF:#x}"
+                break
+            if not refused:
+                continue
+            ok, code = refused_with_code([str(axi), *words], env, cwd)
+            why = f"exit {code & 0xFFFFFFFF:#x}"
+            break
+    except (OSError, subprocess.TimeoutExpired) as error:
+        ok, why = False, type(error).__name__
+    print(f"smoke: {label}: {'ok' if ok else f'failed ({why})'}")
+    return bool(ok)
+
+
+# The user PATH as the app and the uninstaller read it (HKCU\Environment\Path, unexpanded). The folder reaches
+# PowerShell in an environment variable, never inside its quotes; only the exit code comes back.
+USER_PATH_SCRIPTS = {
+    "has": (
+        "$d = $env:SMOKE_PATH_DIR.TrimEnd('\\').ToLowerInvariant(); "
+        "$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment'); "
+        "$v = if ($k) { [string]$k.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames) } else { '' }; "
+        "if (@($v -split ';' | Where-Object { $_.Trim().TrimEnd('\\').ToLowerInvariant() -eq $d }).Count -gt 0) { exit 0 } else { exit 1 }"
+    ),
+    "add": (
+        "$k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment'); "
+        "$v = [string]$k.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); "
+        "$n = if ($v) { $v.TrimEnd(';') + ';' + $env:SMOKE_PATH_DIR } else { $env:SMOKE_PATH_DIR }; "
+        "$k.SetValue('Path', $n, [Microsoft.Win32.RegistryValueKind]::ExpandString); exit 0"
+    ),
+    "remove": (
+        "$d = $env:SMOKE_PATH_DIR.TrimEnd('\\').ToLowerInvariant(); "
+        "$k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true); if (-not $k) { exit 0 }; "
+        "$v = [string]$k.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames); "
+        "$n = ($v -split ';' | Where-Object { $_.Trim().TrimEnd('\\').ToLowerInvariant() -ne $d }) -join ';'; "
+        "if ($n -ne $v) { $k.SetValue('Path', $n, [Microsoft.Win32.RegistryValueKind]::ExpandString) }; exit 0"
+    ),
+}
+
+
+def user_path(action, folder):
+    """Ask, add or remove one user PATH entry; True for "present" (has) or "done" (add, remove)."""
+    try:
+        done = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", USER_PATH_SCRIPTS[action]],
+            env=dict(os.environ, SMOKE_PATH_DIR=str(folder)), capture_output=True, text=True, timeout=60, check=False, stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
 def running_from(folder):
     """The names (letters, digits, dots and dashes only) of the processes whose program sits under `folder`, with how
     many of each; what keeps an uninstaller from deleting its files. Nothing else about a process leaves here."""
     quoted = str(folder).replace("'", "''")
+    return running_where(f"$_.Path -and $_.Path.StartsWith('{quoted}', 'OrdinalIgnoreCase')")
+
+
+def running_named_like_the_app():
+    """The same names and counts for every process named blowhorn*, wherever it runs from: the uninstaller's running
+    check goes by name."""
+    return running_where("$_.ProcessName -like 'blowhorn*'")
+
+
+def running_where(condition):
+    """`name x count` of the processes `condition` keeps, or `none`, or why the query failed."""
     script = (
         "$ErrorActionPreference = 'SilentlyContinue'; "
-        f"$root = '{quoted}'; "
-        "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($root, 'OrdinalIgnoreCase') } "
+        f"Get-Process | Where-Object {{ {condition} }} "
         "| ForEach-Object { $_.ProcessName } | Sort-Object | Group-Object | ForEach-Object { '{0}x{1}' -f $_.Name, $_.Count }; "
         "exit 0"
     )
@@ -399,6 +498,21 @@ def main(installer):
         results.append(run("host registration", [str(engine), "chrome", "extension-install", "--json", "--tee-stdout", "--log-dir", str(root / "logs")], env, True))
         results.append(run("host registry value", ["reg", "query", HOST_KEY, "/ve"], env))
         run("host registry cleanup", ["reg", "delete", HOST_KEY, "/f"], env)
+        # blowhorn-axi and the MCP server are copies of blowhorn.exe that the engine tells apart by file name.
+        bin_dir = engine.parent
+        copies = all((bin_dir / name).is_file() for name in ("blowhorn-axi.exe", "blowhorn-mcp.exe"))
+        print(f"smoke: blowhorn-axi.exe and blowhorn-mcp.exe present: {'ok' if copies else 'failed'}")
+        results.append(copies)
+        if copies:
+            results.append(run("blowhorn-axi --version", [str(bin_dir / "blowhorn-axi.exe"), "--version"], env))
+            results.append(axi_refuses_with_code(engine, env, work))
+    # What the app adds to the user PATH on setup's Continue, put there by hand (the smoke presses no button), beside a
+    # sentinel entry: the uninstaller must take the engine's folder off and leave the sentinel.
+    path_entry = app / "resources" / "engine" / "bin"
+    sentinel = root / "path-sentinel"
+    on_path = user_path("add", sentinel) and user_path("add", path_entry) and user_path("has", path_entry)
+    print(f"smoke: engine folder put on the user PATH: {'ok' if on_path else 'failed'}")
+    results.append(on_path)
     uninstaller = next(iter(sorted(app.glob("Uninstall*.exe"))), None)
     if uninstaller is None:
         print("smoke: uninstall: failed")
@@ -406,6 +520,11 @@ def main(installer):
     else:
         print(f"smoke: processes still running from the install folder: {running_from(app)}")
         results.append(run("uninstall", [str(uninstaller), "/S", f"_?={app}"], env))
+    off_path = not user_path("has", path_entry) and user_path("has", sentinel)
+    print(f"smoke: the uninstaller took the engine folder off the user PATH and kept the rest: {'ok' if off_path else 'failed'}")
+    results.append(off_path)
+    user_path("remove", path_entry)
+    user_path("remove", sentinel)
     failed = results.count(False)
     print(f"smoke: {len(results) - failed} ok, {failed} failed")
     return 1 if failed else 0

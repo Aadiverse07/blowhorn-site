@@ -14,26 +14,19 @@ repo="${BLOWHORN_REPO:-blowhorn-ai/blowhorn}"
 out="${GITHUB_OUTPUT:-/dev/stdout}"
 # The sparse-checkout list in internal-site.yml.
 paths=(
-  marketing/strategy
-  marketing/capability-comparison
-  marketing/brand
-  marketing/cast
-  marketing/store
-  marketing/press
-  marketing/scenes
-  marketing/video
-  marketing/archive
-  marketing/assets.manifest.json
+  marketing
   desktop/assets
   desktop/src/renderer/assets
   extension
   internal/engineering
   internal/quality/hugo
+  internal/quality/browser-results
   internal/design
   internal/specs
   internal/plans
   internal/research
   internal/features
+  schemas/data
 )
 
 emit() { printf 'should_deploy=%s\nblowhorn_ref=%s\n' "$1" "$2" >> "$out"; }

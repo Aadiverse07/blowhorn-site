@@ -1,3 +1,4 @@
+{{ with partial "capture-markdown.md" . -}}
 # {{ .Title }}
 
 > {{ .Params.lead }}
@@ -24,11 +25,12 @@ Blowhorn is a desktop app with a small browser extension. You write a post once,
 ## Where it works
 
 {{- $named := slice -}}
-{{- range site.Data.integrations.platforms }}
-  {{- if eq .status "supported" }}{{ $named = $named | append (partial "integration-row.html" .).name }}{{ end }}
+{{- range (partialCached "registry.html" . "registry").platforms }}
+  {{- if eq .status "supported" }}{{ $named = $named | append .name }}{{ end }}
 {{- end }}
 Blowhorn works with {{ delimit $named ", " }}.
 
 ## See the code
 
 Blowhorn is open source: [Blowhorn on GitHub](https://github.com/blowhorn-ai). [How Blowhorn compares]({{ (site.GetPage "/compare").RelPermalink }})
+{{ end -}}

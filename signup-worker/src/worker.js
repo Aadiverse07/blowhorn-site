@@ -14,6 +14,11 @@
 // Storage: Cloudflare D1 tables signups and support_messages (see
 // migrations/). The db object is a small adapter over the D1 binding (d1Db)
 // so tests can inject an in-memory fake with the same methods.
+//
+// Retention: the privacy policy promises that unsubscribed rows are deleted
+// after 90 days. The scheduled handler enforces that on every cron run: it
+// deletes signups whose unsubscribed_at is at or before 90 days ago. Active
+// rows are never pruned.
 
 import emailConfig from '../email.config.json' with { type: 'json' };
 
@@ -25,6 +30,7 @@ const RATE_LIMIT_PER_MINUTE = 30;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOPIC_RE = /^[a-z0-9-]{1,40}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]+$/;
+const SUBMISSION_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_EMAIL = 254;
 const MAX_REMARK = 500;
 const MAX_SOURCE_PAGE = 500;
@@ -39,6 +45,10 @@ const SUPPORT_REASONS = {
 };
 const CONTACT_PREFERENCES = ['anonymous', 'reply'];
 export const MAX_BODY_BYTES = 10 * 1024;
+// Allow the UUID field and its encoding overhead without reducing the
+// existing support message budget.
+const MAX_SUPPORT_BODY_BYTES = MAX_BODY_BYTES + 256;
+export const UNSUBSCRIBED_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 
 // Per-case creation proof: 256 bits as 64 lowercase hex, sent to Cloud as
 // X-Support-Creation-Proof and stored on the row so a replay stays
@@ -93,6 +103,12 @@ export function d1Db(db) {
     async pruneRateLimits(cutoff) {
       await db.prepare('DELETE FROM rate_limits WHERE window < ?1').bind(cutoff).run();
     },
+    async pruneUnsubscribedSignups(cutoffIso) {
+      await db
+        .prepare('DELETE FROM signups WHERE unsubscribed_at IS NOT NULL AND unsubscribed_at <= ?1')
+        .bind(cutoffIso)
+        .run();
+    },
     async getByToken(token) {
       return db.prepare('SELECT * FROM signups WHERE token = ?1').bind(token).first();
     },
@@ -110,6 +126,18 @@ export function d1Db(db) {
         .bind(row.name, row.email, row.subject, row.message, row.details, row.created_at, row.source_page, row.reason, row.contact_preference, row.diagnostics_reference, row.case_number, row.creation_proof)
         .run();
       return res.meta && typeof res.meta.last_row_id === 'number' ? res.meta.last_row_id : null;
+    },
+    async insertSupportMessageOnce(row) {
+      // Reserve the submission and its case in one SQL operation. A separate
+      // lookup followed by an insert would race a concurrent retry.
+      const inserted = await db.prepare(
+        'INSERT INTO support_messages (name, email, subject, message, details, created_at, source_page, reason, contact_preference, diagnostics_reference, case_number, creation_proof, submission_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)'
+          + ' ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING RETURNING id',
+      ).bind(row.name, row.email, row.subject, row.message, row.details, row.created_at, row.source_page, row.reason, row.contact_preference, row.diagnostics_reference, row.case_number, row.creation_proof, row.submission_id).first();
+      if (inserted) return { created: true, row: { ...row, id: inserted.id } };
+      const existing = await db.prepare('SELECT * FROM support_messages WHERE submission_id = ?1').bind(row.submission_id).first();
+      if (!existing) throw new Error('Support submission could not be read back');
+      return { created: false, row: existing };
     },
     async markSupportForwarded(id, at = new Date().toISOString()) {
       await db
@@ -218,11 +246,11 @@ export function safeBackLink(sourcePage) {
   return SITE_ORIGIN;
 }
 
-async function readFields(request) {
+async function readFields(request, maxBytes = MAX_BODY_BYTES) {
   const clHeader = request.headers.get('content-length');
   if (clHeader !== null) {
     const cl = parseInt(clHeader, 10);
-    if (!isNaN(cl) && cl > MAX_BODY_BYTES) {
+    if (!isNaN(cl) && cl > maxBytes) {
       return { tooLarge: true };
     }
   }
@@ -231,7 +259,7 @@ async function readFields(request) {
   if (type.includes('application/json')) {
     const text = await request.text().catch(() => null);
     if (text === null) return null;
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(text).length > maxBytes) {
       return { tooLarge: true };
     }
     let body;
@@ -254,13 +282,14 @@ async function readFields(request) {
       reason: body.reason,
       contact_preference: body.contact_preference,
       diagnostics_reference: body.diagnostics_reference,
+      submission_id: body.submission_id,
     };
   }
 
   if (type.includes('application/x-www-form-urlencoded')) {
     const text = await request.text().catch(() => null);
     if (text === null) return null;
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(text).length > maxBytes) {
       return { tooLarge: true };
     }
     const params = new URLSearchParams(text);
@@ -277,13 +306,14 @@ async function readFields(request) {
       reason: params.get('reason') ?? undefined,
       contact_preference: params.get('contact_preference') ?? undefined,
       diagnostics_reference: params.get('diagnostics_reference'),
+      submission_id: params.get('submission_id'),
     };
   }
 
   if (type.includes('multipart/form-data')) {
     const text = await request.text().catch(() => null);
     if (text === null) return null;
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    if (new TextEncoder().encode(text).length > maxBytes) {
       return { tooLarge: true };
     }
     const tempReq = new Request('https://blowhorn.ai', {
@@ -306,6 +336,7 @@ async function readFields(request) {
       reason: form.get('reason') ?? undefined,
       contact_preference: form.get('contact_preference') ?? undefined,
       diagnostics_reference: form.get('diagnostics_reference'),
+      submission_id: form.get('submission_id'),
     };
   }
 
@@ -347,6 +378,10 @@ function validateSignup(kind, fields) {
 }
 
 function validateSupport(fields) {
+  const submissionId = fields.submission_id ?? '';
+  if (submissionId !== '' && (typeof submissionId !== 'string' || !SUBMISSION_ID_RE.test(submissionId))) {
+    return { error: 'Invalid support submission ID.' };
+  }
   const reason = fields.reason === undefined ? 'feedback' : fields.reason;
   if (typeof reason !== 'string' || !Object.hasOwn(SUPPORT_REASONS, reason)) return { error: 'Choose a reason for reaching out.' };
   // Legacy clients supplied email without a preference. New empty submissions
@@ -368,7 +403,18 @@ function validateSupport(fields) {
   const sourcePage = typeof fields.source_page === 'string' ? fields.source_page.trim().slice(0, MAX_SOURCE_PAGE) : '';
   const diagnosticsReference = typeof fields.diagnostics_reference === 'string' ? fields.diagnostics_reference.trim() : '';
   if (diagnosticsReference.length > MAX_DIAGNOSTICS_REFERENCE || /[\r\n\x00-\x1f\x7f]/.test(diagnosticsReference)) return { error: 'Enter a single-line diagnostic reference (500 characters max).' };
-  return { name, email, subject, caseNumber, message, details, sourcePage, reason, contactPreference, diagnosticsReference };
+  return { name, email, subject, caseNumber, message, details, sourcePage, reason, contactPreference, diagnosticsReference, submissionId: submissionId.toLowerCase() };
+}
+
+function sameSupportSubmission(existing, incoming) {
+  // Form encodings can represent the same textarea newlines as LF or CRLF.
+  return ['name', 'email', 'message', 'details', 'source_page', 'reason', 'contact_preference', 'diagnostics_reference']
+    .every((field) => existing[field].replace(/\r\n/g, '\n') === incoming[field].replace(/\r\n/g, '\n'));
+}
+
+function supportSuccess(request, caseNumber) {
+  if (isFormPost(request)) return Response.redirect(SUPPORT_THANKS_URL, 303);
+  return jsonResponse(request, 200, caseNumber ? { ok: true, caseId: caseNumber } : { ok: true });
 }
 
 // Every support submission becomes a durable Cloud support case
@@ -782,49 +828,52 @@ export function createHandler(db, options = {}) {
     }
 
     if (isSupport) {
-      const supportFields = await readFields(request);
+      const supportFields = await readFields(request, MAX_SUPPORT_BODY_BYTES);
       if (supportFields && supportFields.tooLarge) {
         return fail(request, 413, 'Payload too large.', null);
       }
       if (!supportFields) return fail(request, 400, 'Could not read the message.', null);
       // Honeypot: a filled trap field means a bot. Answer success without storing.
       if (typeof supportFields.website === 'string' && supportFields.website.trim() !== '') {
-        if (isFormPost(request)) return Response.redirect(SUPPORT_THANKS_URL, 303);
-        return jsonResponse(request, 200, { ok: true });
+        return supportSuccess(request);
       }
       const validSupport = validateSupport(supportFields);
       if (validSupport.error) return fail(request, 400, validSupport.error, validSupport.sourcePage || supportFields.source_page);
-      const creationProof = randomCreationProof();
+      const row = {
+        name: validSupport.name,
+        email: validSupport.email,
+        subject: validSupport.subject,
+        message: validSupport.message,
+        details: validSupport.details,
+        created_at: new Date().toISOString(),
+        source_page: validSupport.sourcePage,
+        reason: validSupport.reason,
+        contact_preference: validSupport.contactPreference,
+        diagnostics_reference: validSupport.diagnosticsReference,
+        case_number: validSupport.caseNumber,
+        creation_proof: randomCreationProof(),
+        submission_id: validSupport.submissionId || null,
+      };
       let supportId = null;
       try {
-        supportId = await db.insertSupportMessage({
-          name: validSupport.name,
-          email: validSupport.email,
-          subject: validSupport.subject,
-          message: validSupport.message,
-          details: validSupport.details,
-          created_at: new Date().toISOString(),
-          source_page: validSupport.sourcePage,
-          reason: validSupport.reason,
-          contact_preference: validSupport.contactPreference,
-          diagnostics_reference: validSupport.diagnosticsReference,
-          case_number: validSupport.caseNumber,
-          creation_proof: creationProof,
-        });
+        if (row.submission_id) {
+          const reservation = await db.insertSupportMessageOnce(row);
+          if (!reservation.created) {
+            if (!sameSupportSubmission(reservation.row, row)) {
+              return fail(request, 409, 'This submission ID belongs to a different support message.', validSupport.sourcePage);
+            }
+            // The original request owns the first forward. If it was interrupted,
+            // cron will replay its existing case and creation proof.
+            return supportSuccess(request, reservation.row.case_number);
+          }
+          supportId = reservation.row.id;
+        } else {
+          supportId = await db.insertSupportMessage(row);
+        }
       } catch {
         return fail(request, 500, 'Something went wrong.', validSupport.sourcePage);
       }
-      const forwarded = await forwardSupport(forward, {
-        case_number: validSupport.caseNumber,
-        reason: validSupport.reason,
-        contact_preference: validSupport.contactPreference,
-        message: validSupport.message,
-        details: validSupport.details,
-        diagnostics_reference: validSupport.diagnosticsReference,
-        email: validSupport.email,
-        name: validSupport.name,
-        creation_proof: creationProof,
-      });
+      const forwarded = await forwardSupport(forward, row);
       if (forwarded.attempted && supportId !== null) {
         try {
           if (forwarded.ok) await db.markSupportForwarded(supportId);
@@ -833,8 +882,7 @@ export function createHandler(db, options = {}) {
           // The row stands either way; only the replay bookkeeping is lost.
         }
       }
-      if (isFormPost(request)) return Response.redirect(SUPPORT_THANKS_URL, 303);
-      return jsonResponse(request, 200, { ok: true });
+      return supportSuccess(request, row.submission_id ? row.case_number : undefined);
     }
 
     const kind = isWaitlist ? 'waitlist' : 'newsletter';
@@ -897,11 +945,19 @@ export function createScheduledHandler(db, clock = () => Date.now(), options = {
       ? event.scheduledTime
       : clock();
     const currentWindow = Math.floor(timestamp / 60000);
+    // Each prune runs on its own, so one failure never skips the other.
+    // The first failure is rethrown after the support retry below.
     let pruneError = null;
     try {
       await db.pruneRateLimits(currentWindow);
     } catch (err) {
       pruneError = err;
+    }
+    try {
+      const cutoffIso = new Date(timestamp - UNSUBSCRIBED_RETENTION_MS).toISOString();
+      await db.pruneUnsubscribedSignups(cutoffIso);
+    } catch (err) {
+      if (!pruneError) pruneError = err;
     }
     // The retry runs even when pruning failed, and a retry failure never
     // hides a prune failure.

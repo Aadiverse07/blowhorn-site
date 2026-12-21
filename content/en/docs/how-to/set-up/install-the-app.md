@@ -107,15 +107,30 @@ the app, with nothing else to install.
 - A file named `blowhorn` in `~/.local/bin` that Blowhorn did not write is
   never overwritten; the app says so and leaves it alone.
 
+If you want only the command line on a Mac, with no app, install it with
+Homebrew instead: [Install the command line with Homebrew](/docs/how-to/set-up/install-with-homebrew/).
+
+## On Linux
+
+There is no Linux app, but the command line and the agent interface install
+on their own. From a Blowhorn checkout, run `tools/install.sh`: it builds the
+engine with cargo and writes `blowhorn`, `blowhorn-axi` and `blowhorn-mcp` into
+`~/.local/bin`, as the app does on a Mac. Put that folder on your `PATH`, then
+run `blowhorn setup` and `blowhorn auth login`. After that, `npx blowhorn-axi`
+and `blowhorn-axi profile list` work; the npm package lists Linux as a
+supported system.
+
 ## Update
 
 Updates come from the same releases page, and you need no GitHub account
 for them. The app checks for a newer release every four hours (or when you
-press **check now**), and once more each time you open it. When an installed
-Blowhorn opens and that check finds a newer release it can install, a
-prompt in the console window asks before anything is downloaded. **Update now** downloads,
-installs and reopens the app, with its progress over the whole window; if the
-install fails, that window says so and your current version is put back. **Later** installs nothing and skips that
+press **Check now**), and once more each time you open it.
+
+When an installed Blowhorn opens and that check finds a newer release it can
+install, a prompt in the console window asks before anything is downloaded.
+**Update now** downloads, installs and reopens the app, with its progress
+over the whole window; if the install fails, that window says so and your
+current version is put back. **Later** installs nothing and skips that
 version, so the next release asks again; **Update** in the app still offers
 it meanwhile. The **?** icon next to the title explains how the update
 installs.
@@ -140,6 +155,8 @@ takes and what to do if it stalls.
   background service, quitting, and updates.
 - [The Blowhorn app, screen by screen](/docs/reference/use-the-desktop-app/) -
   every screen, including Setup.
+- [Install the command line with Homebrew](/docs/how-to/set-up/install-with-homebrew/) -
+  `brew install blowhorn-ai/tap/blowhorn`, without the app
 - [Install the Chrome extension](/docs/how-to/set-up/install-the-chrome-extension/) - the
   extension each mapped Chrome profile needs.
 - [Uninstall Blowhorn](/docs/how-to/manage/uninstall/) - remove it cleanly

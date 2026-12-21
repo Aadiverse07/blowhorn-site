@@ -25,9 +25,11 @@ extension. It opens one mapped profile per process, a scheduled job included,
 and refuses by name what the extension cannot do yet. During early access your
 Blowhorn administrator helps you install it.
 
-One case needs another mode today: the extension's typing does not reach X's
-editor or sign-in form, so X posts and X sign-ins stop before anything is
-typed. Run those with `--chrome-launch persistent`.
+One case needs another mode today: in the extension's
+[classic mode](/docs/reference/chrome/#extension-mode-classic-or-background),
+or with an older extension, typing does not reach X's editor or sign-in form, so
+X posts and X sign-ins stop before anything is typed. Run those with
+`--chrome-launch persistent`.
 
 ## Launch Blowhorn's own Chrome
 
@@ -35,14 +37,14 @@ typed. Run those with `--chrome-launch persistent`.
 blowhorn post --profile ada --chrome-launch persistent
 ```
 
-For one shell instead of one run: `BLOWHORN_CHROME_LAUNCH=persistent`. To move
-the whole process back to launching: `BLOWHORN_EXTENSION_ROLLBACK=1`.
+For one shell instead of one run: `BLOWHORN_CHROME_LAUNCH=persistent`.
 
 The run launches Blowhorn's own Chrome from its automation directory, with
 your mapped Chrome directory as the profile inside it. No allow dialog ever,
 and it runs beside your open daily Chrome without contending for its lock.
 Each automation profile starts empty, so sign it in once with `--headed`
-before a real run.
+before a real run. On a Mac that Chrome also keeps its crash reports in the
+automation directory, never in your own Chrome's folder.
 
 The launched window is a normal window placed off to the side (2500,60),
 never minimized and never hidden, with the previous app re-activated so it
@@ -52,6 +54,11 @@ is what a site's own scripts see while a flow waits for them;
 the visible posture is what keeps a flow's waits running at pace. A
 `--headless` request becomes this window, and the unattended argv does not
 change.
+
+A locked screen or a sleeping display covers that window too, which is the
+usual state of an idle Mac at a scheduled run. Blowhorn keeps its tab visible
+to the page through Chrome's focus emulation, so the run's clicks and typing
+land at their usual pace while your Mac is locked.
 
 ## Attach to the Chrome you have open
 
@@ -78,7 +85,7 @@ and not your daily one. Mac only.
 
 **What you are trading.** That Chrome's debugging port has no password and
 asks for no Allow. It is bound to `127.0.0.1`, so nothing off this computer can
-reach it, but `127.0.0.1` is shared by every macOS user on this Mac: any
+reach it. But `127.0.0.1` is shared by every macOS user on this Mac: any
 program running as you, **or as any other user signed in on this Mac**, can
 drive that Chrome and read its cookies, for every account signed in there. That
 is why this route is off by default: `start` and `install-agent` refuse unless
@@ -113,7 +120,9 @@ blowhorn post --profile ada --chrome-launch cdp
 `--disable-blink-features=AutomationControlled` and `--test-type` (the
 same pair launch mode passes, which keeps `navigator.webdriver` false
 and the unsupported-flag infobar off), plus `--no-startup-window`, so it
-starts with no window and never comes in front of what you are doing. To sign
+starts with no window and never comes in front of what you are doing, and
+`--no-first-run --no-default-browser-check`, so a profile you add to it
+opens straight to a new tab instead of Chrome's welcome page. To sign
 a profile in, click Chrome in the Dock to open its window. Then `start`
 steps back: Blowhorn never drives
 that process directly, only tabs in it. Chrome picks the port and records it
@@ -125,6 +134,11 @@ One step can still bring Chrome forward for a moment: when a `cdp` run proves
 which profile it is in, it hands Chrome a `--new-window` command line so the
 right profile opens the proof tab. That handoff is kept because the profile
 proof depends on it.
+
+That window is Blowhorn's own, so a locked screen or a sleeping display may
+cover it. Blowhorn keeps its tab visible to the page through Chrome's focus
+emulation, so a scheduled `cdp` run clicks and types at its usual pace while
+your Mac is locked.
 
 ### 3. Keep it up for scheduled jobs {#section-3-keep-it-up-for-scheduled-jobs}
 
@@ -164,21 +178,19 @@ A job names its driver in its `Driver Mode`: `default`, `extension`,
 `extension-classic`, `extension-background`, `cdp` or `persistent`. The two
 `extension-` values pick the extension and its [mode](/docs/reference/chrome/#extension-mode-classic-or-background)
 for that job. Set "browser driver" in the job editor, or the key on `blowhorn
-schedule upsert`. The choice belongs to that job alone and applies to nothing
+schedule save`. The choice belongs to that job alone and applies to nothing
 else in the pass.
 
-Two explicit overrides still win over the job: a launch mode forced on the
+One explicit override still wins over the job: a launch mode forced on the
 whole tick (`--chrome-launch` on the tick, or `BLOWHORN_CHROME_LAUNCH` in its
-environment), and `BLOWHORN_EXTENSION_ROLLBACK=1` over a job set to
-`extension`. A tick forced to `extension` still runs an `extension-classic`
+environment). A tick forced to `extension` still runs an `extension-classic`
 or `extension-background` job in that job's mode, since the driver is the one
 it asked for. The job's log names the driver it used and says when an override
 beat it.
 
 ## Where the setting is read
 
-Top wins over everything below it, with one exception: the rollback switch
-also beats a job set to `extension`, and it replaces whatever the file says.
+Top wins over everything below it.
 
 | layer | spelling |
 | --- | --- |
@@ -186,7 +198,6 @@ also beats a job set to `extension`, and it replaces whatever the file says.
 | your shell | `BLOWHORN_CHROME_LAUNCH=cdp` |
 | one scheduled job | its `Driver Mode` (`default`, `extension`, `extension-classic`, `extension-background`, `cdp`, `persistent`) |
 | debugging | `BLOWHORN_BROWSER_DRIVER=cdp` (no file key, no flag) |
-| whole process fallback | `BLOWHORN_EXTENSION_ROLLBACK=1` selects launching unless a layer above decides - a job's `cdp` or `persistent`, or the variable's `auto`, `cdp` or `persistent`; a job's `extension`, the variable's `extension` and the file's value all give way to it |
 | this checkout | `defaults.chrome.launch_mode` in `.blowhorn.yaml` |
 | nothing set | the extension default |
 

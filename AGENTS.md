@@ -10,7 +10,9 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 - Design source of truth: Blowhorn Figma project - https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn - check the design there before changing layout, copy, or brand. For this site, DESIGN.md still governs layout and copy changes.
 - UX audits: load the `ux-audit` skill (`.agents/skills/ux-audit/`) before reviewing or merging a change to `layouts/`, `assets/css/site.css` or a page's data file, and for any page or layout audit.
 - Brand review: load the `brand-identity-review` skill (`.agents/skills/brand-identity-review/`) once at final review for changes to brand pages, marketing copy, logos, mascots or visual tokens; skip unrelated changes.
+- Writing: use American English spelling everywhere, including site copy, documentation, code comments, commits, pull requests, and review notes. Do not use British English spelling.
 - Writing: never use an em dash. Use a hyphen instead, and replace any em dash found in this repo with a hyphen.
+- No AI attribution: commits, pull requests, issues and comments never credit an AI tool or vendor - no co-author or sign-off trailers naming one, no "generated with" footers, no robot-emoji lines, no session links, and no AI identity as commit author or committer. Commit as yourself with `git commit -s`. This is enforced for Claude Code sessions, local and cloud, by `.claude/hooks/no-ai-attribution.sh` and the `attribution` keys in `.claude/settings.json`. The hook checks only that text, never file contents: pages such as `content/en/compare/claude-in-chrome.md` may mention and link to any vendor.
 
 ## Website, documentation, and feature updates
 
@@ -22,7 +24,7 @@ This file is the project's committed home for project-intrinsic agent knowledge:
 
 blowhorn.ai is Hugo with Docsy as a Hugo module, built like layer5io/docs. Run
 `make setup` once (npm install) for the pinned toolchain (the dependency check
-also accepts system `hugo` and `postcss`), install PyYAML for the script tests (README),
+also accepts system `hugo` and `postcss`; Dart Sass always comes from the pinned `sass-embedded` through `tools/sass/sass`, which `npm run _hugo` puts first on PATH), install PyYAML for the script tests (README),
 then `make site`
 (live reload, http://localhost:1313) or `make site-build` (writes `public/`).
 `make check` is exactly what CI runs. Go must be on PATH: Hugo fetches Docsy through it.
@@ -39,19 +41,26 @@ fails those except `content/en/home-reveille.md`). Site default is Reveille
 (today's look: light, dark follows the OS). The public home page sets front
 matter `theme: signal`. Docs, legal, pricing and download stay Reveille.
 `?theme=` swaps the token layer only, not homepage layout. Homepage variants
-live in `layouts/_partials/home/`. Platform counts and the platforms section
-treatments come from `data/integrations.json` plus `data/platforms/*.yaml`;
+live in `layouts/_partials/home/`. Every platform and action fact (names,
+availability, reach, behavior, limits, risk grades) is `data/routes.json`, the
+public projection of the product's routes registry. The docs sync copies it:
+never edit it, never keep a second copy of a fact from it, and change a fact in
+the product's `docs/reference/platforms/routes.json`. `data/integrations.json`
+holds only the site's own per-platform order, logo and example link, and
+templates read both through `layouts/_partials/registry.html` (scripts through
+`.github/scripts/registry_data.py`). Platform counts count shipped platforms only.
 the By role treatment and the "Who it's for" cards list every role in
 `data/roles.json` by weight, and each role's `platforms` decides what it
 highlights, so a new role appears on the home page without another edit.
-The action vocabulary is `data/actions.json`; YAML rows use those ids.
 Examples live in `data/action_examples.json` ([docs/action-examples.md](docs/action-examples.md)).
 Platform docs pages render actions through `{{< supported-actions "id" >}}` (`layouts/_partials/supported-actions.html`); `make check-platform-docs` fails a missing page, a skipped table, or a hand-written action list.
-The central action matrix (`/integrations/actions/`, `layouts/action-matrix.html`) and the docs all-actions table (`{{< all-actions >}}`, `layouts/_partials/action-table.html`) both render from `layouts/_partials/action-matrix.html`: rows are `data/actions.json` (grouped by its `groups`), columns are `data/integrations.json` platforms, page copy is `data/integrations.json` `matrix`. Status is shown by exception: no "Supported" label or check anywhere; a supported cell is a neutral dot, and a platform without the action leaves the cell empty. `make check-action-matrix` fails drift or a dead `#action-<id>` link.
+The central action matrix (`/integrations/actions/`, `layouts/action-matrix.html`) and the docs all-actions table (`{{< all-actions >}}`, `layouts/_partials/action-table.html`) both render from `layouts/_partials/action-matrix.html`: rows are the registry's actions by group, columns are `data/integrations.json` platforms, page copy is `data/integrations.json` `matrix`. Status is shown by exception: no "Supported" label or check anywhere; a supported cell is a neutral dot, and a platform without the action leaves the cell empty. The Field Manual action matrix (`layouts/_partials/field-matrix.html`) renders the same data with the registry's risk grades. `make check-action-matrix` fails a dead `#action-<id>` link.
+Every table on the internal site has a Maximize button (`layouts/_partials/cmp-bar.html`, `assets/js/cmp-table.js`); `make check-internal-tables` proves it on a built internal site ([docs/deploy.md](docs/deploy.md#internal-tables)).
 The Signal hero demo is `data/hero_demo.json`.
+The home platforms stage (`layouts/_partials/home/platforms-stage.html`, `assets/js/platforms-stage.js`) draws each supported platform's card from the registry; never put platform or action facts back into a baked video or image, which the registry cannot update.
 Pricing plans are `data/pricing.yaml` (its header comment is the shape): Blowhorn is free during early access and no paid ladder is adopted, so `tiers` is empty and `/pricing/` shows the one `current_plan` card. Adding tiers there switches the page to tier cards; the page's copy and FAQ (FAQPage JSON-LD) stay in `content/en/pricing/_index.md`. Never put a plan price, plan name, voice count or computer limit on any page until a ladder is adopted; compare pages say "Free during early access".
 The hero activity card renders the live public event feed (`GET <cloud_url>/api/events/feed`, shape EventFeedPage from meshery/schemas v1.3.117) and falls back to the bundled `data/activity_feed.examples.json`, labelled Examples, through `layouts/_partials/activity-feed.html` ([docs/activity-feed.md](docs/activity-feed.md)).
-Platform product pages (`/preview/platforms/<id>/`, noindex, X first) render `data/platform_pages.json` (a shared contract plus one record per platform; actions, limits and the local stage's amplify and follow lines from the platform YAML and `data/action_examples.json`; every other fact quotes a public page, checked verbatim) through `layouts/platform-page.html`. The one primary call to action installs the browser extension (the download page's Web Store link), with no note under it; reviewer text is an annotation (coral, mono, marked), never a caption; the local-action stage is local only and has no composer or form. `make check-platform-pages` builds the page and runs its script ([docs/platform-pages.md](docs/platform-pages.md)).
+Platform product pages (`/preview/platforms/<id>/`, noindex, X first) render `data/platform_pages.json` (a shared contract plus one record per platform; actions, limits and the local stage's amplify and follow lines from the registry projection and `data/action_examples.json`; every other fact quotes a public page, checked verbatim) through `layouts/platform-page.html`. The one primary call to action installs the browser extension (the download page's Web Store link), with no note under it; reviewer text is an annotation (coral, mono, marked), never a caption; the local-action stage is local only and has no composer or form. `make check-platform-pages` builds the page and runs its script ([docs/platform-pages.md](docs/platform-pages.md)).
 Every link to Blowhorn Tells (the free "Am I a Bot?" check) is built by
 `layouts/_partials/tells-link.html` from `data/tells.json`, with UTM tags and a
 placement; never hard-code a Tells URL in a template. `make check-tells` fails a
@@ -196,6 +205,11 @@ Check the built HTML in `public/`, not the source. Goldmark's typographer is off
 stay straight; HTML is not minified so html-validate can check what ships. For a visual
 change, follow the screenshot checklist in `docs/deploy.md` (390, 820 and 1440 px, light
 and dark, no horizontal scroll from 320 px).
+Docs columns are `.prose-fluid`: the measure bounds running text, tables span the column and
+scroll inside `.table-scroll`, and table code never wraps (DESIGN.md "Tables and wide content").
+Below 992px the docs nav waits behind the "Docs menu" disclosure and below 1280px the contents
+are an inline "On this page" disclosure (DESIGN.md "Docs navigation on narrow screens").
+`make check-docs-layout` measures both in headless Chrome, so it needs Chrome or `CHROME_BIN`.
 
 ## Worktrees and landing a change
 

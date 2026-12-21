@@ -21,25 +21,28 @@ The guided setup does this for you. On **Confirm troops** you mark each
 Chrome profile in use or not in use, and **Getting ready**, the step
 after, adds the extension only to the ones you marked.
 
-Before anything is written, Getting ready tells you what Blowhorn installs
-and waits for your **Continue**:
+Before anything is written, Getting ready lists what **Continue** adds and
+waits for you to choose it:
 
-- **On this computer:** a small helper in Chrome's `NativeMessagingHosts`
-  folder so Chrome can talk to Blowhorn, and three commands in
-  `~/.local/bin`: `blowhorn` (the CLI), `blowhorn-axi` and `blowhorn-mcp`.
-  `blowhorn-mcp` starts the MCP server that comes inside the app when an AI
-  assistant asks for it; nothing runs in the background. These belong to the
-  whole computer, not to a Chrome profile. When Chrome is set to use a
-  custom data directory, the same helper is also written under that
-  directory's `NativeMessagingHosts`, because a Chrome run with a custom
-  data directory reads only its own folder. The app writes none of them
-  before you choose Continue; once they exist it keeps them current on each
-  launch.
-- **In Google Chrome:** the Blowhorn extension, only in the profiles you
-  chose. Chrome opens Blowhorn's page in each one, and you choose **Enable
-  now** (or **Add to Chrome**) there.
-- **Everything else:** every other Chrome profile is left alone, and
-  nothing already installed is removed.
+- **The Blowhorn extension**, only in the Chrome profiles you chose. Chrome
+  opens Blowhorn's page in each one, and you choose **Enable now** (or
+  **Add to Chrome**) there.
+- **A small helper** in Chrome's `NativeMessagingHosts` folder, so Chrome
+  can talk to Blowhorn. When Chrome is set to use a custom data directory,
+  the same helper is also written under that directory's
+  `NativeMessagingHosts`, because a Chrome run with a custom data directory
+  reads only its own folder.
+- **Three commands for the terminal**: `blowhorn` (the CLI), `blowhorn-axi`
+  (the CLI for AI agents) and `blowhorn-mcp`, which starts the MCP server
+  that comes inside the app when an AI assistant asks for it.
+- **The folder the commands go in**: `~/.local/bin`.
+
+Under the list, every other Chrome profile is left alone, and nothing
+already installed is removed. **Show details** says what each command is
+for, that the helper and the commands belong to the whole computer rather
+than to a Chrome profile, and that none of them runs in the background. The
+app writes none of them before you choose Continue; once they exist it keeps
+them current on each launch.
 
 Setup never asks for an administrator password and never installs for every
 profile at once. A profile you leave out is not touched, even when it
@@ -107,13 +110,25 @@ is missing, then follow its one button:
 
 - **Download the Blowhorn app** - the app is not installed.
 - **Update the Blowhorn app** - the app is too old for this extension.
+  The panel says so only when the app itself reports an older version.
+- **Repair** - Chrome could not start Blowhorn's connection to the app, or
+  the app's setup status could not be read. Downloading the app again does
+  not fix this. **Repair** opens the app and sets the connection up again;
+  the app also repairs it by itself the next time it opens. If that does
+  not help, quit and reopen Blowhorn, or run `blowhorn setup --yes` in
+  Terminal, then reopen Chrome. The panel's **Details** line says what
+  went wrong: include it when you contact support.
 - **Finish setup in Blowhorn** - Blowhorn changed in a way that needs the
   guided setup again; opens it in the app. Updating alone never asks for
   it again; it appears only when a new version of Blowhorn needs
   something the earlier setup did not do.
 - **Sign in** - opens the app's sign-in.
-- **Map this profile in Blowhorn** - opens the app's mapping screen for
-  this Chrome profile.
+- **Map this profile in Blowhorn** - the extension is connected to the
+  app, but this Chrome profile is not linked to a Blowhorn profile yet,
+  so Blowhorn will not act here. The panel shows both facts; the button
+  opens the app's mapping screen for this Chrome profile. If this is
+  your main Chrome profile, create a dedicated one first, then map that
+  one instead.
 
 When everything is in place the panel names the linked Blowhorn
 profile and signed-in account, and offers **Change mapping**. The app
@@ -212,9 +227,11 @@ profile's copy was confirmed.
 
 ## From the desktop app
 
-Settings has one **chrome extension** card, on its **Setup** page. The segmented control is the
-route: **every profile** or **ask in each profile**. The button stays
-**install chrome extension** either way. After the command, the card lists
+Settings has one **Chrome extension** card, on its **Setup** page. Its **Install route** list is the
+route: **Every profile** or **Turn on in each profile**; what Chrome does for each sits behind its **?**.
+The button stays **Install Chrome extension** either way. Below it, **Extension mode** and
+**Where Blowhorn works** are lists of choices, with the explanation behind each **?**, and **Keep the Blowhorn tab group
+open** is a switch: on keeps the group open beside your tabs, off keeps it collapsed. After the command, the card lists
 one row per Chrome profile with the same words the terminal prints.
 
 ## Move an install made before the extension id changed

@@ -1,6 +1,6 @@
 ---
 title: "Post to X when it will not confirm"
-description: "What Blowhorn reads after Post on X, the extension typing limit, and what to check."
+description: "What Blowhorn reads after Post on X, the classic-mode typing limit, and what to check."
 weight: 193
 aliases: [/docs/how-to/troubleshoot-x/]
 ---
@@ -13,9 +13,25 @@ link, or the post's own words in the feed. None of those readings was ever
 captured against the live service, so every one of them is a model, not a
 fact.
 
-## Under the extension driver, nothing is typed
+## Before composing, Blowhorn can't confirm the signed-in account
 
-The Blowhorn extension's typing in Google Chrome sets X's editor text without the input event X reads,
+A valid X session tells you somebody is signed in. It doesn't tell Blowhorn
+that it's the account recorded for the activity's profile. If Blowhorn
+can't read a username or a comparable account ID from the signed-in page,
+it stops before opening the composer. Nothing is typed or published.
+
+1. Open X yourself in the [mapped Chrome profile](/docs/how-to/set-up/map-chrome-profiles/).
+   Check the username shown by X against the account named in the error.
+2. If the signed-in account is different, sign in to the intended account
+   in that Chrome profile before trying again. If it matches and Blowhorn
+   still can't confirm it, [contact support](https://blowhorn.ai/support/)
+   with the error and say which Chrome launch mode you used. Don't change
+   a correctly recorded account just to retry. Leave the activity pending
+   while you check.
+
+## Under the extension's classic mode, nothing is typed
+
+In [classic mode](/docs/reference/chrome/#extension-mode-classic-or-background), or with an older Blowhorn extension in Google Chrome, typing sets X's editor text without the input event X reads,
 so X keeps an empty post and Post stays disabled. The run stops before
 anything is typed or clicked:
 
