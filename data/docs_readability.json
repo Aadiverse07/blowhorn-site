@@ -3,39 +3,15 @@
   "max_block_words": 120,
   "max_sentence_words": 50,
   "baseline": {
-    "explanation/_index.md": {
-      "blocks": 0,
-      "sentences": 1
-    },
     "explanation/analytics.md": {
       "blocks": 1,
       "sentences": 0
     },
     "explanation/mcp-and-safety.md": {
-      "blocks": 3,
-      "sentences": 0
-    },
-    "explanation/reliability-and-anti-bot-design.md": {
-      "blocks": 1,
-      "sentences": 3
-    },
-    "explanation/scheduling.md": {
       "blocks": 1,
       "sentences": 0
-    },
-    "explanation/your-data.md": {
-      "blocks": 5,
-      "sentences": 3
     },
     "explanation/youre-in-control.md": {
-      "blocks": 4,
-      "sentences": 4
-    },
-    "how-to/manage/uninstall.md": {
-      "blocks": 0,
-      "sentences": 4
-    },
-    "how-to/manage/update-blowhorn.md": {
       "blocks": 2,
       "sentences": 0
     },
@@ -43,77 +19,45 @@
       "blocks": 1,
       "sentences": 1
     },
-    "how-to/publish/post-to-youtube.md": {
-      "blocks": 3,
-      "sentences": 0
-    },
     "how-to/schedule/background-service.md": {
       "blocks": 1,
       "sentences": 0
-    },
-    "how-to/schedule/pause.md": {
-      "blocks": 3,
-      "sentences": 1
     },
     "how-to/schedule/schedule-a-job.md": {
       "blocks": 2,
       "sentences": 0
     },
-    "how-to/set-up/check-onboarding.md": {
-      "blocks": 3,
-      "sentences": 0
-    },
-    "how-to/set-up/connect-mcp-client.md": {
-      "blocks": 2,
-      "sentences": 1
-    },
     "how-to/set-up/first-muster-setup.md": {
-      "blocks": 6,
+      "blocks": 5,
       "sentences": 1
-    },
-    "how-to/set-up/install-the-app.md": {
-      "blocks": 1,
-      "sentences": 0
     },
     "how-to/set-up/map-chrome-profiles.md": {
       "blocks": 3,
       "sentences": 4
     },
     "how-to/set-up/platform-accounts.md": {
-      "blocks": 3,
-      "sentences": 4
+      "blocks": 1,
+      "sentences": 0
     },
     "how-to/settings/choose-your-rules-of-engagement.md": {
-      "blocks": 5,
-      "sentences": 1
+      "blocks": 2,
+      "sentences": 0
     },
     "how-to/settings/defaults.md": {
       "blocks": 1,
-      "sentences": 1
+      "sentences": 0
     },
     "how-to/settings/launch-mode.md": {
       "blocks": 0,
       "sentences": 1
-    },
-    "how-to/troubleshoot/extension-connection.md": {
-      "blocks": 1,
-      "sentences": 0
-    },
-    "reference/_index.md": {
-      "blocks": 0,
-      "sentences": 1
-    },
-    "reference/chrome-profile-mappings.md": {
-      "blocks": 2,
-      "sentences": 0
     },
     "reference/chrome.md": {
       "blocks": 26,
       "sentences": 25
     },
     "reference/cli/_index.md": {
-      "blocks": 10,
-      "sentences": 21
+      "blocks": 3,
+      "sentences": 2
     },
     "reference/cli/analytics.md": {
       "blocks": 0,
@@ -180,46 +124,22 @@
       "sentences": 0
     },
     "reference/configuration.md": {
-      "blocks": 10,
-      "sentences": 9
+      "blocks": 1,
+      "sentences": 1
     },
     "reference/content-queue.md": {
       "blocks": 1,
       "sentences": 0
     },
-    "reference/jobs.md": {
-      "blocks": 4,
-      "sentences": 1
-    },
     "reference/mcp-server.md": {
-      "blocks": 14,
-      "sentences": 3
-    },
-    "reference/messages.md": {
-      "blocks": 1,
-      "sentences": 1
-    },
-    "reference/platforms/slack.md": {
       "blocks": 1,
       "sentences": 0
-    },
-    "reference/platforms/youtube.md": {
-      "blocks": 9,
-      "sentences": 1
     },
     "reference/post.md": {
       "blocks": 1,
       "sentences": 0
     },
-    "reference/profiles.md": {
-      "blocks": 1,
-      "sentences": 3
-    },
     "reference/support-packages.md": {
-      "blocks": 3,
-      "sentences": 3
-    },
-    "reference/support.md": {
       "blocks": 0,
       "sentences": 1
     },
