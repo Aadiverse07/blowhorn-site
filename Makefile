@@ -697,6 +697,11 @@ product-ci:
 	python3 .github/scripts/product-ci/run.py $(SUITE) --product "$(PRODUCT_DIR)" --log "$(PRODUCT_CI_LOG)" \
 		--encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
 
+## Local equivalent of the fixed Windows Chrome launch fixtures job.
+product-ci-windows-chrome-start:
+	python3 .github/scripts/product-ci/run.py windows --chrome-start-only --product "$(PRODUCT_DIR)" \
+		--log "$(or $(RUNNER_TEMP),/tmp)/product-ci/windows.log" --encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
+
 ## Download a failed Product CI suite's encrypted log and decrypt it into a new temporary directory
 ## outside the repository; prints the file's path, never its contents. Needs gh, age and the private key:
 ## make product-ci-log RUN=<run id> SUITE=desktop|rust [KEY=<age identity file>] [ATTEMPT=<n>]
@@ -897,6 +902,7 @@ clean:
 	cloud-auth-smoke-build \
 	test-cloud-auth-smoke \
 	product-ci \
+	product-ci-windows-chrome-start \
 	product-ci-log \
 	build-dmg-encrypt-log \
 	build-dmg-log \
