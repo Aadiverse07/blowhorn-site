@@ -4,8 +4,12 @@
   "max_sentence_words": 50,
   "baseline": {
     "explanation/analytics.md": {
-      "blocks": 1,
+      "blocks": 4,
       "sentences": 0
+    },
+    "explanation/eligibility.md": {
+      "blocks": 1,
+      "sentences": 1
     },
     "explanation/mcp-and-safety.md": {
       "blocks": 1,
@@ -16,23 +20,27 @@
       "sentences": 0
     },
     "how-to/measure/analytics.md": {
-      "blocks": 1,
+      "blocks": 2,
       "sentences": 1
     },
     "how-to/schedule/background-service.md": {
       "blocks": 1,
-      "sentences": 0
+      "sentences": 3
     },
     "how-to/schedule/schedule-a-job.md": {
       "blocks": 2,
-      "sentences": 0
+      "sentences": 1
     },
     "how-to/set-up/first-muster-setup.md": {
       "blocks": 5,
       "sentences": 1
     },
+    "how-to/set-up/install-on-windows-preview.md": {
+      "blocks": 4,
+      "sentences": 2
+    },
     "how-to/set-up/map-chrome-profiles.md": {
-      "blocks": 3,
+      "blocks": 5,
       "sentences": 4
     },
     "how-to/set-up/platform-accounts.md": {
@@ -48,20 +56,24 @@
       "sentences": 0
     },
     "how-to/settings/launch-mode.md": {
-      "blocks": 0,
+      "blocks": 1,
       "sentences": 1
     },
+    "how-to/troubleshoot/store-unavailable.md": {
+      "blocks": 1,
+      "sentences": 0
+    },
     "reference/chrome.md": {
-      "blocks": 26,
-      "sentences": 25
+      "blocks": 29,
+      "sentences": 28
     },
     "reference/cli/_index.md": {
       "blocks": 3,
       "sentences": 2
     },
     "reference/cli/analytics.md": {
-      "blocks": 0,
-      "sentences": 1
+      "blocks": 2,
+      "sentences": 2
     },
     "reference/cli/auth.md": {
       "blocks": 4,
@@ -72,11 +84,15 @@
       "sentences": 2
     },
     "reference/cli/chrome.md": {
-      "blocks": 18,
-      "sentences": 15
+      "blocks": 19,
+      "sentences": 17
     },
     "reference/cli/classify-url.md": {
       "blocks": 0,
+      "sentences": 1
+    },
+    "reference/cli/connect.md": {
+      "blocks": 1,
       "sentences": 1
     },
     "reference/cli/github.md": {
@@ -86,6 +102,10 @@
     "reference/cli/invite.md": {
       "blocks": 1,
       "sentences": 2
+    },
+    "reference/cli/mentions.md": {
+      "blocks": 1,
+      "sentences": 0
     },
     "reference/cli/post.md": {
       "blocks": 1,
@@ -131,11 +151,23 @@
       "blocks": 1,
       "sentences": 0
     },
+    "reference/extension-permissions.md": {
+      "blocks": 1,
+      "sentences": 0
+    },
     "reference/mcp-server.md": {
       "blocks": 1,
       "sentences": 0
     },
+    "reference/platforms/github.md": {
+      "blocks": 1,
+      "sentences": 0
+    },
     "reference/post.md": {
+      "blocks": 2,
+      "sentences": 1
+    },
+    "reference/requirements.md": {
       "blocks": 1,
       "sentences": 0
     },
@@ -143,13 +175,17 @@
       "blocks": 0,
       "sentences": 1
     },
-    "reference/use-the-chrome-extension.md": {
+    "reference/support.md": {
       "blocks": 1,
       "sentences": 0
     },
+    "reference/use-the-chrome-extension.md": {
+      "blocks": 2,
+      "sentences": 3
+    },
     "reference/use-the-desktop-app.md": {
-      "blocks": 1,
-      "sentences": 0
+      "blocks": 5,
+      "sentences": 4
     }
   }
 }

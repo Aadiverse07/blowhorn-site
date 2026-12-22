@@ -387,7 +387,7 @@ body.docs {
 }
 /* Running text only: tables, cards, the inline contents and the page footer
    keep their own type. */
-.docs-page :is(p, li, dd, blockquote):not(:where(.docs-lead, table *, .docs-card *, .docs-toc-inline *, .docs-page-footer *, nav *)) {
+.docs-page :is(p, li, dd, blockquote):not(:where(table *, .docs-card *, .docs-toc-inline *, .docs-page-footer *, nav *)) {
   font-size: var(--prose-size);
   line-height: var(--prose-leading);
 }
