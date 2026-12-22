@@ -697,9 +697,10 @@ product-ci:
 	python3 .github/scripts/product-ci/run.py $(SUITE) --product "$(PRODUCT_DIR)" --log "$(PRODUCT_CI_LOG)" \
 		--encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
 
-## Local equivalent of the fixed Windows Chrome launch fixtures job.
+## Run the fixed Windows Chrome launch fixtures, locally or in windows-product-ci.yml.
+PRODUCT_CI_WINDOWS_PYTHON ?= python3
 product-ci-windows-chrome-start:
-	python3 .github/scripts/product-ci/run.py windows --chrome-start-only --product "$(PRODUCT_DIR)" \
+	$(PRODUCT_CI_WINDOWS_PYTHON) .github/scripts/product-ci/run.py windows --chrome-start-only --product "$(PRODUCT_DIR)" \
 		--log "$(or $(RUNNER_TEMP),/tmp)/product-ci/windows.log" --encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
 
 ## Download a failed Product CI suite's encrypted log and decrypt it into a new temporary directory

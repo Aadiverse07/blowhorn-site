@@ -780,7 +780,11 @@ class WindowsChromeStartWorkflowTest(unittest.TestCase):
         self.assertEqual(product["persist-credentials"], "false")
         focused = steps["Windows Chrome launch fixtures (output withheld)"]
         self.assertEqual(focused["if"], "${{ inputs.suite == 'chrome-start-unit' }}")
-        self.assertIn("run.py windows --chrome-start-only", focused["run"])
+        self.assertEqual(job["defaults"]["run"]["shell"], "bash")
+        self.assertIn("mingw32-make.exe --no-print-directory", focused["run"])
+        self.assertIn("SHELL=bash.exe PRODUCT_CI_WINDOWS_PYTHON=python", focused["run"])
+        self.assertIn('RUNNER_TEMP="$(cygpath -am "$RUNNER_TEMP")"', focused["run"])
+        self.assertTrue(focused["run"].rstrip().endswith("product-ci-windows-chrome-start"))
         self.assertNotIn("${{", focused["run"])
         broad = steps["Windows cargo test (output withheld)"]
         self.assertEqual(broad["if"], "${{ (inputs.suite || 'cargo-test') == 'cargo-test' }}")

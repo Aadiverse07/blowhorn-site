@@ -222,7 +222,7 @@ On the public Windows Product CI workflow, choose `suite=chrome-start-unit` and 
 gh workflow run windows-product-ci.yml -R blowhorn-ai/blowhorn-site --ref master -f ref=<product-sha> -f suite=chrome-start-unit
 ```
 
-The free Windows runner checks out that exact commit read-only and runs two fixed unit tests: the ordered launch arguments and the environment argument. It requires both tests to report a pass and never opens Chrome. It does not replace the default Windows suite or check an installer. Failed logs use the existing encrypted `windows` artifact. The local native equivalent is `make product-ci-windows-chrome-start PRODUCT_DIR=<checkout>`.
+The free Windows runner checks out that exact commit read-only and runs two fixed unit tests: the ordered launch arguments and the environment argument. It requires both tests to report a pass and never opens Chrome. It does not replace the default Windows suite or check an installer. Failed logs use the existing encrypted `windows` artifact. The hosted step calls `product-ci-windows-chrome-start` using the runner image's preinstalled MinGW GNU Make and Git Bash. For a local native checkout, run `make product-ci-windows-chrome-start PRODUCT_DIR=<checkout>`.
 
 ### Reading a failed Product CI log
 

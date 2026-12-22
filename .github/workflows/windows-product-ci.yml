@@ -88,8 +88,11 @@ jobs:
 
       - name: Windows Chrome launch fixtures (output withheld)
         if: ${{ inputs.suite == 'chrome-start-unit' }}
-        # Use the same Python entry point as the broad job: make is not a Windows runner prerequisite.
-        run: python .github/scripts/product-ci/run.py windows --chrome-start-only --product product --log "$RUNNER_TEMP/product-ci/windows.log" --encrypted-dir "$RUNNER_TEMP/product-ci-encrypted"
+        # The Windows image includes native MinGW GNU Make. Use this step's Git Bash for its recipe.
+        run: |
+          PATH="$(dirname "$(command -v bash)"):$PATH" mingw32-make.exe --no-print-directory \
+            SHELL=bash.exe PRODUCT_CI_WINDOWS_PYTHON=python RUNNER_TEMP="$(cygpath -am "$RUNNER_TEMP")" \
+            product-ci-windows-chrome-start
 
       - name: Upload the encrypted log (failed suite only)
         if: failure()
