@@ -47,6 +47,8 @@ include .github/build/Makefile.show-help.mk
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
+#   check-docs-readability Source check: fail if a docs page has more over-long
+#                      blocks or sentences than data/docs_readability.json allows.
 #   check-install-cta  Production build, then fail if a page (docs excepted)
 #                      shows more than one teal primary in its main content,
 #                      or an old install label ("Download free", "Get Blowhorn").
@@ -371,6 +373,10 @@ validate-html: site-build
 check-docs-headings:
 	python3 .github/scripts/check_docs_headings.py $(or $(HEADINGS_DIR),$(BUILD_DIR))
 
+## Source check, no build: fail if a docs page has more over-long blocks or sentences than its baseline in data/docs_readability.json allows (docs/docs-readability.md).
+check-docs-readability:
+	python3 .github/scripts/check_docs_readability.py
+
 ## Fail if a built docs page contains a <del> element (strikethrough is off in hugo.toml; issue #1146).
 check-docs-strikethrough: site-build
 	python3 .github/scripts/check_docs_strikethrough.py $(BUILD_DIR)
@@ -406,6 +412,7 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/app_links.schema.json -d data/app_links.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/action_examples.schema.json -d data/action_examples.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/tells.schema.json -d data/tells.json
+	npx --no-install ajv-cli validate --strict=false -s schemas/docs_readability.schema.json -d data/docs_readability.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/support.schema.json -d data/support.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/social_links.schema.json -d data/social_links.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/docs_events.schema.json -r schemas/defs/docs-event.schema.json -d data/docs_events.json
@@ -436,7 +443,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-docs-readability check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -849,6 +856,7 @@ clean:
 	setup-ci \
 	validate-html \
 	check-docs-headings \
+	check-docs-readability \
 	check-docs-strikethrough \
 	check-third-party \
 	check-security-headers \
