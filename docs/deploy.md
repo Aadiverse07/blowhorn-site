@@ -55,6 +55,7 @@ lint and the tests of the scripts that read a workflow file run in
    an obsolete published file requires deliberate cleanup on `gh-pages`.
    If production publishing loses a concurrent `gh-pages` push, rerun `Site`
    on `master`; unlike retention, the production publisher does not retry.
+     Every sitemap page must also render exactly one nonempty meta description.
 
 ### Pull request deployment previews
 
@@ -366,6 +367,10 @@ here, on the public site repository.
    "Blowhorn" (the naming rule `check_naming.py` enforces; fenced code is
    left alone), and each rename is reported as a converter warning. `docs/internal/`, `docs/gtm/` and any path listed in the
    product's `internal-paths.txt` (when it exists: `release/internal-paths.txt` in the product's current layout, else `docs/` or the product root) are never copied.
+   The sync also copies the product's `docs/reference/platforms/routes.json`,
+   the public projection of its routes registry, to `data/routes.json`, which
+   every platform and action page renders from. A ref without the file keeps
+   the site's copy and says so in the sync warnings.
 2. The product is the only source for `content/en/docs/`: the docs
    landing comes from the product's `docs/_index.md` and each section
    landing from that section's `_index.md`. `docs/README.md` is the
@@ -464,7 +469,8 @@ wide content") also shoots the MCP server reference's tool tables at 1440,
 every docs page. A change to the docs sidebar or contents (DESIGN.md "Docs
 navigation on narrow screens") also shoots a docs page top at 768 and 375 px
 and the opened Docs menu at 375 px; the check opens and closes that menu on
-every docs page below 992px.
+every docs page below 992px. The same check opens the legal pages and fails when
+a short command wraps or the page scrolls sideways.
 
 ## Internal section (Hugo segments and module mounts)
 
@@ -499,7 +505,8 @@ That file gives each mount with the reason for it, and
   finance, the asset catalog, messaging, features, engineering and the Browser
   quality page;
 - files the pages read, mounted into `assets/`: the comparison CSVs, the
-  break-even report and its build output, `features.yaml`,
+  break-even report and its build output, the routes registry
+  `platform-capabilities.json` (also the feature index),
   `core-messaging.md` and the Browser quality page's per-run records (the
   `.json` files under `internal/quality/browser-results`); the break-even
   model's XLSX mounts beside the finance page as a download;

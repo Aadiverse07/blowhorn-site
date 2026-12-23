@@ -1,1 +1,1 @@
-{"$schema":"../schemas/download.schema.json","version":"3.0.30","windows":{"sha256":"26c85d1542ceb0659ea1877bed8c1101212462ceff40abdd46b4e60364837bd3","size":162643800}}
+{"$schema":"../schemas/download.schema.json","version":"3.1.1","windows":{"sha256":"6729e08f2d91e5795bcd105056352b9e392c1abbd7bd315e882b8f2a6d96a1e8","size":166674168}}

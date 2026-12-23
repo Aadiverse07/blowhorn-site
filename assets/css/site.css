@@ -387,7 +387,7 @@ body.docs {
 }
 /* Running text only: tables, cards, the inline contents and the page footer
    keep their own type. */
-.docs-page :is(p, li, dd, blockquote):not(:where(.docs-lead, table *, .docs-card *, .docs-toc-inline *, .docs-page-footer *, nav *)) {
+.docs-page :is(p, li, dd, blockquote):not(:where(table *, .docs-card *, .docs-toc-inline *, .docs-page-footer *, nav *)) {
   font-size: var(--prose-size);
   line-height: var(--prose-leading);
 }
@@ -396,9 +396,9 @@ body.docs {
 .docs-page.prose li:not(:where(.docs-toc-inline *, nav *)) + li { margin-top: var(--prose-item-gap); }
 .docs-page :is(p, li, dd, blockquote, td, th) code:not(:where(pre *)) { color: inherit; }
 .docs-page :is(p, li, dd, blockquote):not(:where(table *)) code:not(:where(pre *)) { font-size: 0.875em; }
-/* A short token (--confirm) stays whole; a longer one still wraps at 320px.
-   docs-content.html marks the short ones. */
-.docs-page :is(p, li, dd, blockquote) code.code-short:not(:where(table *, pre *)) { white-space: nowrap; }
+/* A short token (--confirm) stays whole on docs and legal pages; a longer one
+   still wraps at 320px. code-short.html marks the short ones. */
+.prose :is(p, li, dd, blockquote) code.code-short:not(:where(table *, pre *)) { white-space: nowrap; }
 @media (prefers-color-scheme: dark) {
   .docs-page :is(p, li, dd, blockquote, td) code:not(:where(pre *)) { background: var(--glass-fill-solid); }
 }
@@ -450,13 +450,13 @@ body.docs { --measure: var(--measure-docs); }
   color: var(--on-teal);
 }
 .button-secondary:hover { background: color-mix(in srgb, var(--mint) 55%, var(--charcoal)); }
-/* Tertiary (Figma Button / Ghost): a full button target with no fill or outline at rest. */
+/* Tertiary Mint wash: link ink on a soft mint surface, without an outline. */
 .button-ghost {
-  background: transparent;
+  background: var(--surface-tint);
   border-color: transparent;
   color: var(--link);
 }
-.button-ghost:is(:hover, :focus-visible) { color: var(--link-hover); background: var(--surface-tint); }
+.button-ghost:is(:hover, :focus-visible) { color: var(--link-hover); }
 .button svg { width: 18px; height: 18px; flex: none; }
 .brand-page .button svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -1791,7 +1791,7 @@ a.status-link {
   align-items: center;
   padding-inline: 0.4rem;
   padding-block: 0.2rem;
-  font-size: 0.8rem;
+  font-size: 13px;
   line-height: 1;
   color: var(--white);
   text-decoration: none;
@@ -1876,6 +1876,12 @@ a.status-link:hover { color: var(--teal-bright); text-decoration: none; }
 .docs-page table:not(.coverage) :is(th, td):first-child { width: 1%; }
 .docs-page .table-key { display: block; width: max-content; max-width: var(--table-key-cap); min-width: min-content; }
 .docs-page table:not(.coverage) th:not(.table-desc) { white-space: nowrap; }
+/* An action's name is a phrase ("Amplify a post (repost, quote, like, upvote
+   or react)"), not a key: it wraps, so a phone never scrolls sideways. */
+.docs-page table.supported-actions:not(.coverage) tr > th:first-child { width: 12rem; white-space: normal; }
+@media (max-width: 719px) {
+  .docs-page table.supported-actions:not(.coverage) tr > th:first-child { width: 100%; }
+}
 .table-scroll { overflow-x: auto; max-width: 100%; overscroll-behavior-x: contain; }
 .table-scroll:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 /* The edge mask below would clip the focus ring, so a focused table drops it. */
@@ -2874,7 +2880,7 @@ body { background: var(--surface); }
   min-height: 40px; padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   background: var(--term-bar);
   border-bottom: 1px solid var(--term-rule);
-  font-family: var(--font-mono); font-size: 12px; line-height: 16px;
+  font-family: var(--font-mono); font-size: 13px; line-height: 18px;
 }
 .term-dots { display: inline-flex; gap: 6px; flex: none; }
 .term-dots i { width: 11px; height: 11px; border-radius: 50%; background: var(--coral); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.2); }
@@ -2884,13 +2890,13 @@ body { background: var(--surface); }
 .term-lang {
   flex: none; padding: 2px 8px; border-radius: var(--radius-pill);
   border: 1px solid var(--term-rule); color: var(--term-muted);
-  font-size: 11px; letter-spacing: 0.02em;
+  font-size: 13px;
 }
 .term-copy {
   flex: none; display: inline-flex; align-items: center; gap: 6px;
   min-height: 32px; padding: 0 10px; border-radius: var(--radius-sm);
   border: 1px solid transparent; background: transparent; color: var(--term-muted);
-  font: 500 12px/1 var(--font-sans); cursor: pointer;
+  font: 500 13px/1 var(--font-sans); cursor: pointer;
 }
 .term-copy svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .term-copy:hover { color: var(--term-ink); border-color: var(--term-rule); background: var(--glass-sheen); }
@@ -2907,7 +2913,7 @@ body { background: var(--surface); }
 .term-output .term-body pre { color: var(--term-muted); }
 @media (max-width: 480px) {
   .term-lang { display: none; }
-  .term-body pre { font-size: 12px; padding: var(--space-3); }
+  .term-body pre { padding: var(--space-3); }
 }
 .term .chroma .k, .term .chroma .nt, .term .chroma .kd, .term .chroma .na { color: var(--tk-key); }
 .term .chroma .s, .term .chroma .s1, .term .chroma .s2, .term .chroma .sb, .term .chroma .sd, .term .chroma .se, .term .chroma .l { color: var(--tk-str); }
@@ -4203,7 +4209,7 @@ a.agent-tile { padding-right: var(--space-6); }
 .fm-safe .fm-risk { background: var(--teal); color: var(--on-teal); }
 .fm-care .fm-risk { background: var(--yellow); color: var(--on-yellow); }
 .fm-risky .fm-risk { background: var(--coral); color: var(--near-black); }
-.fm-none .fm-risk { box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--ink-muted); font-weight: 500; }
+.fm-ungraded .fm-risk, .fm-soon .fm-risk, .fm-none .fm-risk { box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--ink-muted); font-weight: 500; }
 .fm-legend { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 .fm-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: var(--radius-pill); margin-right: var(--space-2); vertical-align: -1px; }
 .fm-dot.fm-safe { background: var(--teal-shade); }
@@ -4363,7 +4369,7 @@ a.docs-card.platform-card:hover::after, a.docs-card.platform-card:focus-visible:
 .agent-platform > * + * { margin-top: var(--space-3); }
 
 /* Agent pages: supported actions as one table, a row per platform and action,
-   from data/platforms/*.yaml. */
+   from the registry. */
 .agent-actions-wrap { margin-top: var(--space-6); overflow-x: auto; border-radius: var(--radius-md); }
 .page .agent-actions-table { width: 100%; min-width: 44rem; max-width: none; border-collapse: collapse; }
 .agent-actions-table th, .agent-actions-table td { padding: var(--space-3) var(--space-4); text-align: left; vertical-align: top; }
@@ -4373,7 +4379,7 @@ a.docs-card.platform-card:hover::after, a.docs-card.platform-card:focus-visible:
 .agent-actions-name { font-weight: 600; white-space: nowrap; }
 .agent-actions-platform a { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; white-space: nowrap; }
 /* Platform index cards (docs): each card carries its platform's logo, from
-   the same local assets as data/platforms/*.yaml logo. */
+   the same local assets as data/integrations.json logo. */
 a.docs-card.platform-card { padding-left: calc(var(--space-6) + 44px); }
 a.docs-card.platform-card::before {
   content: ""; position: absolute; left: var(--space-4); top: 50%; transform: translateY(-50%);
@@ -4874,7 +4880,7 @@ img[role="button"] { cursor: pointer; }
 }
 .pagefind-modal__kbd {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 13px;
   padding: 0.15rem 0.4rem;
   color: var(--ink-muted);
   background: var(--surface-raised);
@@ -4996,4 +5002,65 @@ img[role="button"] { cursor: pointer; }
 .copy.is-copy-failed,
 .docs-copy-md[data-state="error"] {
   border-color: var(--copy-failure-text);
+}
+
+/* Platform-aware onboarding (/welcome/). */
+.onboarding-notice {
+  padding: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 14.5px;
+}
+.onboarding-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 var(--space-6);
+  padding: 0;
+  border: 0;
+}
+.onboarding-switch:not(.is-enhanced) {
+  display: none;
+}
+.onboarding-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 600 14.5px var(--font-sans);
+  cursor: pointer;
+}
+.onboarding-option:has(input:checked) {
+  background: var(--surface);
+  border-color: var(--teal-deep);
+  box-shadow: inset 0 2px 0 var(--teal);
+}
+.onboarding-option:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.onboarding-option input[type="radio"] {
+  margin: 0;
+  accent-color: var(--teal-deep);
+}
+.onboarding-panel + .onboarding-panel {
+  margin-top: var(--space-4);
+}
+.onboarding-panel[hidden],
+[data-os-panel][hidden] {
+  display: none;
+}
+.onboarding-switch.is-enhanced ~ .onboarding-panel .onboarding-panel-label {
+  display: none;
+}
+.onboarding-switch + h2,
+.onboarding-notice + h2 {
+  margin-top: var(--space-6);
 }
