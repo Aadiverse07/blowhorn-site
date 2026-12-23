@@ -1080,12 +1080,17 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .plat-deck-card[data-o="1"] { --o: 1; }
 .plat-deck-card[data-o="-2"] { --o: -2; }
 .plat-deck-card[data-o="2"] { --o: 2; }
-.plat-deck-card[data-o="-3"] { --o: -3; --a: 3; }
-.plat-deck-card[data-o="3"] { --o: 3; --a: 3; }
-.plat-deck-card[data-o="-4"] { --o: -4; --a: 3; }
-.plat-deck-card[data-o="4"] { --o: 4; --a: 3; }
-.plat-deck-card[data-o="-3"], .plat-deck-card[data-o="3"],
-.plat-deck-card[data-o="-4"], .plat-deck-card[data-o="4"] { opacity: 0; pointer-events: none; }
+/* Any card beyond two steps out is parked, hidden, three steps out on its
+   own side, however many platforms the registry adds (a tenth would bring
+   data-o -5). :where() keeps this as weak as one class, so the static grid
+   below still shows every card. */
+.plat-deck-card:where(:not([data-o="0"]):not([data-o="-1"]):not([data-o="1"]):not([data-o="-2"]):not([data-o="2"])) {
+  --o: 3;
+  --a: 3;
+  opacity: 0;
+  pointer-events: none;
+}
+.plat-deck-card:where(:not([data-o="0"]):not([data-o="-1"]):not([data-o="1"]):not([data-o="-2"]):not([data-o="2"]))[data-o^="-"] { --o: -3; }
 .plat-deck.is-dragging .plat-deck-card { transition: none; }
 /* Side cards keep an opaque face and their logo; only the detail fades,
    so the reader sees where to go next without reading two lists at once. */
