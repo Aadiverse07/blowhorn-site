@@ -117,7 +117,7 @@ html[data-theme="signal"] .stage .stage-ground { stroke: var(--line); stroke-wid
     --term-rule: rgba(255, 255, 255, 0.08);
     --tk-key: #5FE3C8;
     --tk-str: #F2D06B;
-    --tk-num: #FF9A85;
+    --tk-num: var(--red-300);
     --tk-head: #FFFFFF;
     --tk-punct: #A3AEB2;
     --tk-builtin: #A6EBDF;
@@ -126,7 +126,6 @@ html[data-theme="signal"] .stage .stage-ground { stroke: var(--line); stroke-wid
   }
 
   html[data-theme="signal"] .ai-status { color: #00D3A9; }
-  html[data-theme="signal"] .ai-soon { color: #FF8A73; }
 
   html[data-theme="signal"] #platforms .logo-tile {
     background: radial-gradient(closest-side, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 62%, transparent 100%);
