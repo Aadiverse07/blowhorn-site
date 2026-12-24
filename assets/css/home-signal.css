@@ -1657,17 +1657,58 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 @keyframes posture-readout-in { from { opacity: 0; transform: translateY(12px); } }
 
+/* "Sound familiar?" (layouts/_partials/home/pains.html, data/pains.json).
+   One card per pain: the pain on the card's own ground, the relief on a
+   tinted panel inside it. Sides stack on narrow screens and each carries
+   its label; from 900px they sit side by side under one pair of column
+   labels, and the per-row labels stay for screen readers only. The marks
+   pair color with shape: a coral ring for the pain, a filled teal dot for
+   the relief. */
+.pain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--stack-gap); }
+.pain-columns { display: none; }
+.pain-row.card { display: grid; gap: var(--space-6); padding: var(--space-6); }
+.pain-row.card > * + * { margin-top: 0; }
+.pain-before, .pain-after { min-width: 0; }
+.pain-before > * + *, .pain-after > * + * { margin-top: var(--space-2); }
+.pain-row.card .h3 { margin-top: var(--space-2); display: flex; align-items: baseline; gap: var(--space-3); }
+.pain-row.card .h3::before {
+  content: ""; flex: none; align-self: center;
+  width: var(--space-3); height: var(--space-3); border-radius: 50%;
+  border: var(--stroke-medium, 2px) solid var(--coral);
+}
+.pain-row.card .pain-after .h3::before { border-color: var(--teal); background: var(--teal); }
+.pain-row.card p:not(.h3):not(.label) { max-width: var(--text-measure); }
+.pain-after {
+  padding: var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--surface-tint);
+}
+.pain-after p:not(.h3):not(.label) { color: var(--ink); }
+@media (min-width: 900px) {
+  .pain-columns, .pain-row.card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--grid-gap); }
+  .pain-columns { margin: 0 0 var(--space-4); padding: 0 var(--space-6); }
+  .pain-columns .label + .label { padding-left: var(--space-6); }
+  .pain-row.card { align-items: stretch; }
+  .pain-before { padding: var(--space-6) 0; }
+  .pain-row .pain-side-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .pain-row.card .pain-side-label + .h3 { margin-top: 0; }
+}
+
 /* Issue #1249: Max Potential First Input Delay. The longest main-thread task
    on the home page is a Layout and Style pass with no script in it, because
    every section is laid out on first paint. Sections from the proof
    interlude down start below the first screen, so the browser skips their
    rendering until they near the viewport (content-visibility: auto). The
-   hero and #platforms stay out: they are on screen at load. The
+   hero, #pains and #platforms stay out: they are on or next to the first
+   screen at load. The
    contain-intrinsic-block-size values reserve each section's measured
    content height ("auto" remembers the real height once it has rendered),
    so the scrollbar and the #how, #trust and #download hash jumps do not
    move. Browsers without content-visibility ignore both declarations. */
-.home-signal > .section:not(#platforms) {
+.home-signal > .section:not(#platforms):not(#pains) {
   content-visibility: auto;
   contain-intrinsic-block-size: auto var(--cv-h, 800px);
 }

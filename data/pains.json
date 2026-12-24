@@ -1,0 +1,51 @@
+{
+  "$schema": "../schemas/pains.schema.json",
+  "id": "pains",
+  "label": "Sound familiar?",
+  "headline": "Shipping was supposed to be the hard part",
+  "subhead": "Then launch day became seven tabs, a favor asked in Slack and a post that sat flat. None of that is on you, and none of it has to stay.",
+  "before_label": "Today",
+  "after_label": "With Blowhorn",
+  "pains": [
+    {
+      "id": "tabs",
+      "pain": "Seven tabs, one post",
+      "feels": "You posted it once. Now you get to post it six more times, with a sign-in and a composer for each.",
+      "relief": "Write it once",
+      "how": "One queue for every profile you run. Blowhorn does the typing and clicking in your own browser, on the schedule you set.",
+      "link": { "label": "See every platform", "href": "#platforms" }
+    },
+    {
+      "id": "crickets",
+      "pain": "Nine likes and a pity-react",
+      "feels": "You shipped something real, then asked the group chat to please like it. The first hour passed anyway.",
+      "relief": "A sound wave, right on time",
+      "how": "Schedule the post once. Every profile you add amplifies it at the moment you pick, each one posting as itself.",
+      "link": { "label": "See the wave", "href": "#sound-wave" }
+    },
+    {
+      "id": "custody",
+      "pain": "Tools that want your logins",
+      "feels": "A vendor asked for your password, your cookie and your 2FA secret. You thought: absolutely not, that account is the company.",
+      "relief": "Nobody logs in as you",
+      "how": "Every action runs in your own browser, on a computer you own. Blowhorn never signs in or acts for you from a server.",
+      "link": { "label": "Where your data lives", "href": "/docs/explanation/your-data" }
+    },
+    {
+      "id": "ban",
+      "pain": "Reach, or a ban",
+      "feels": "You want to be heard. You do not want a spam flag, a locked account or a post you never approved.",
+      "relief": "Your pace, your call",
+      "how": "Your Risk Profile sets the pace, caps and quiet hours. Every action can take a dry run first, and one command pauses it all.",
+      "link": { "label": "See the controls", "href": "#trust" }
+    },
+    {
+      "id": "seats",
+      "pain": "Priced for a bigger team",
+      "feels": "The quote came with a seat minimum. You have four people and a launch, and \"talk to sales\" is not a plan.",
+      "relief": "Free during early access",
+      "how": "Every platform Blowhorn works with, as many voices as you run. We never charge per activity.",
+      "link": { "label": "See pricing", "href": "#pricing" }
+    }
+  ]
+}

@@ -395,7 +395,7 @@ check-security-headers: site-build
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
 
-## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
+## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/pains.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
 ## Role, use-case and solution schemas $ref shared line/text/card types; ajv -r loads that file.
 ## data/docs_events.json $refs the docs event payload types in schemas/defs/docs-event.schema.json (ajv -r).
 ## check_action_examples.py also requires every shipped registry action to have an example.
@@ -403,6 +403,7 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/hero.schema.json -d data/hero.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/machines.schema.json -d data/machines.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/home_ai.schema.json -d data/home_ai.json
+	npx --no-install ajv-cli validate --strict=false -s schemas/pains.schema.json -d data/pains.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/posture.schema.json -d data/posture.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/roles.schema.json -r schemas/defs/cast-page.schema.json -d data/roles.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/use_cases.schema.json -r schemas/defs/cast-page.schema.json -d data/use_cases.json
