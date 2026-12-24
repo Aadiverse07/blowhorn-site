@@ -6,6 +6,9 @@ author: "Blowhorn team"
 layout: article
 tags: ["in-product-intelligence"]
 column: "desk-of-the-general"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 Blowhorn is free during early access, and paid plans are not set yet. What follows is written for the paid plans as planned, so read it as the shape of the deal to come. The shape is simple, and the General has read it twice, which is once more than necessary.

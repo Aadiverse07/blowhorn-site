@@ -7,6 +7,9 @@ author: "Blowhorn team"
 layout: article
 tags: ["in-product-intelligence", "reading-results"]
 column: "from-the-field"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 A failed post feels like the schedule breaking. It is usually the schedule talking. Every failure lands with a reason on the activity, and that reason is the most useful line in the whole run: it names the cause, and the cause names the fix. The expensive mistake is not the failure. It is retrying before reading.
