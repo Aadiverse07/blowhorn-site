@@ -244,6 +244,23 @@ a:where(:hover, :focus-visible) { color: var(--link-hover); }
   .mm-link-title, .mm-card-title, .mm-group-title a { transition: color 150ms ease; }
 }
 
+/* Cross-document view transitions (blowhorn#5072, final step): same-origin
+   page loads cross-fade instead of cutting, and the sticky header is named
+   so it holds still while the page under it changes. Opt-in lives here, in
+   the sheet every marketing and docs page loads, so both documents in a
+   navigation carry it. Only for readers who allow motion: under
+   prefers-reduced-motion, and in browsers without cross-document view
+   transitions, navigation is exactly as before. Opacity and a 4px rise
+   only, over 180ms - continuity, not a show. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-header; }
+  ::view-transition-old(root) { animation: page-out 180ms ease both; }
+  ::view-transition-new(root) { animation: page-in 180ms ease both; }
+  @keyframes page-out { to { opacity: 0; } }
+  @keyframes page-in { from { opacity: 0; transform: translateY(4px); } }
+}
+
 :focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;

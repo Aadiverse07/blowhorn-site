@@ -199,6 +199,10 @@ Pricing, compare, versus and solutions sections settle the same way through `ass
 
 The hidden start is set by the script, never by CSS. With JavaScript off, or with `prefers-reduced-motion: reduce`, every section is fully visible and nothing moves. Anything already in the viewport when the script runs stays visible, so the hero and the first screen do not flash. A hash target (`#platforms`, `#how`, `#trust`, `#download`, or any other id in a section) or focus inside a hidden section shows that section at once, with no animation. Content stays in the accessibility tree.
 
+## Page transitions
+
+Same-origin page loads cross-fade through cross-document view transitions, opted into in `assets/css/site.css` (the sheet every marketing and docs page loads, so both documents in a navigation carry the opt-in). The old page fades out and the new one fades in with a 4px rise, 180ms, opacity and transform only. The sticky header is named (`site-header`), so it holds still while the page under it changes. The whole block sits inside `@media (prefers-reduced-motion: no-preference)`: reduced-motion readers, and browsers without cross-document view transitions, navigate exactly as before, with no JavaScript involved either way.
+
 ## Mascot consistency
 
 Mascot art comes from the product repository's locked style (`marketing/cast/major-blowhorn/STYLE-LOCKED.md` and `consistency.md` there: one locked prompt, reference images, no text in the art). The oil-painting process that used to be described here is historical; never start a new scene from it. On the site:
