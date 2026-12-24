@@ -7,6 +7,9 @@ author: "Blowhorn team"
 layout: article
 tags: ["in-product-intelligence", "scheduling"]
 column: "boot-camp"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 The fastest schedule is rarely the safest one. A platform does not judge your posts one at a time; it judges the shape of your activity, and a shape that no person could produce - instant, simultaneous, unchecked - reads as automation whatever the content says. Pace is how you keep a busy schedule inside a human shape. Three dials control it, and they work as risk controls, not as speed limits imposed for their own sake.

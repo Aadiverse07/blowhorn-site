@@ -12,6 +12,9 @@ video:
   webm: "assets/video/tips/tip-approve-first-run.webm"
   poster: "assets/video/tips/tip-approve-first-run-poster.webp"
   duration: "0:20"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 A new troop is a bundle of untested decisions: the target list, the wording, the pace, the platform. Approval mode makes the first runs cheap to get wrong. Each post waits for your yes, so a wrong list or an awkward template costs you a rejected post instead of a published one.

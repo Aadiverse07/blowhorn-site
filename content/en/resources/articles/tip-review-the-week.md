@@ -12,6 +12,9 @@ video:
   webm: "assets/video/tips/tip-review-the-week.webm"
   poster: "assets/video/tips/tip-review-the-week-poster.webp"
   duration: "0:20"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 Judging a schedule by one post is like judging a diet by one meal. Set a five-minute weekly review instead: scan the week's activities and ask three questions. Did posts land when they were scheduled? What failed, and do the reasons share a cause? Which post earned a response, and what was different about it?

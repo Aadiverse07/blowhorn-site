@@ -12,6 +12,9 @@ video:
   webm: "assets/video/tips/tip-a-limit-is-information.webm"
   poster: "assets/video/tips/tip-a-limit-is-information-poster.webp"
   duration: "0:20"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 A limit reached is a platform telling you, precisely, where its boundary sits today. That is useful information. Treat it the way you would treat a price: adjust what you buy. Halve the batch, widen the spacing, and let the troop finish smaller and slower.

@@ -7,6 +7,9 @@ date: 2026-12-19
 author: "Blowhorn team"
 tags: ["in-product-intelligence", "activities"]
 column: "from-the-field"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 Most Blowhorn queues do one thing: post. That is a good start and a narrow one. The catalogue holds 35 activities across LinkedIn, X, Reddit and Hacker News. Slack, Bluesky, GitHub and YouTube carry the rest, and a menu is a poor way to meet them. Read the catalogue by outcome instead - what you are trying to make happen - and the activities you have not tried yet sort themselves.
