@@ -4428,6 +4428,16 @@ a.docs-card.platform-card[href$="/facebook/"]::before { background-image: url(".
    Shared layout (layouts/_partials/cast-page.html) reuses these classes.
    Locked-6 cast art keeps its black ground: a rounded frame, no recolouring. */
 .role-art { margin: 0; }
+/* Solution-only sections (solution-loop, solution-examples, solution-discovery):
+   the flow is an ordered list, so reset its list styling and space the step
+   numbers, example threads and paragraphs with the shared tokens. */
+.solution-loop-steps { list-style: none; padding: 0; margin: 0; }
+.solution-loop-steps .step-num { margin-bottom: var(--space-3); }
+.solution-examples .solution-thread { margin: 0 0 var(--space-3); }
+.solution-loop > .body-lg + .grid,
+.solution-examples > .body-lg + .grid,
+.solution-contrast > .body-lg + .grid { margin-top: var(--grid-gap); }
+.solution-discovery .body-lg + .body-lg { margin-top: var(--intro-gap); }
 .role-art img,
 .role-card img {
   display: block;

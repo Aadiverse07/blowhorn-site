@@ -43,6 +43,61 @@
           </ul>
         </section>
 
+        {{- /* Optional solution-only sections (data/solutions.json): each renders
+          only when its entry is present, so role and use-case pages are unchanged. */ -}}
+        {{- with $item.loop }}
+        {{- $steps := .steps }}
+        <section class="agent-section solution-loop" aria-labelledby="loop-title">
+          <div class="section-head"><h2 id="loop-title" class="h2">{{ .title }}</h2></div>
+          <p class="body-lg muted">{{ .lead }}</p>
+          <ol class="grid grid-4 solution-loop-steps">
+            {{- range $i, $st := $steps }}
+            <li class="card {{ partial "card-variant.html" (dict "i" $i "grid" "grid-4" "n" (len $steps)) }}"><span class="step-num" aria-hidden="true">{{ add $i 1 }}</span><h3 class="h3">{{ .t }}</h3><p>{{ .b }}</p></li>
+            {{- end }}
+          </ol>
+        </section>
+        {{- end }}
+
+        {{- with $item.examples }}
+        {{- $items := .items }}
+        <section class="agent-section solution-examples" aria-labelledby="examples-title">
+          <div class="section-head"><p class="label">Examples</p><h2 id="examples-title" class="h2">{{ .title }}</h2></div>
+          <p class="body-lg muted">{{ .lead }}</p>
+          <ul class="grid {{ if eq (len $items) 4 }}grid-4{{ else }}grid-3{{ end }}">
+            {{- range $i, $ex := $items }}
+            <li class="card {{ partial "card-variant.html" (dict "i" $i "grid" (cond (eq (len $items) 4) "grid-4" "grid-3") "n" (len $items)) }}">
+              <p class="label">{{ $ex.audience }}</p>
+              <p class="h3 solution-thread">"{{ $ex.thread }}"</p>
+              <p class="muted"><strong>Spotted a week late:</strong> {{ $ex.late }}</p>
+              <p class="muted"><strong>Caught while fresh:</strong> {{ $ex.fresh }}</p>
+            </li>
+            {{- end }}
+          </ul>
+        </section>
+        {{- end }}
+
+        {{- with $item.discovery }}
+        <section class="agent-section solution-discovery" aria-labelledby="discovery-title">
+          <div class="section-head"><h2 id="discovery-title" class="h2">{{ .title }}</h2></div>
+          {{- range .body }}
+          <p class="body-lg muted">{{ . }}</p>
+          {{- end }}
+        </section>
+        {{- end }}
+
+        {{- with $item.contrast }}
+        {{- $points := .points }}
+        <section class="agent-section solution-contrast" aria-labelledby="contrast-title">
+          <div class="section-head"><h2 id="contrast-title" class="h2">{{ .title }}</h2></div>
+          <p class="body-lg muted">{{ .lead }}</p>
+          <ul class="grid {{ if eq (len $points) 4 }}grid-4{{ else }}grid-3{{ end }}">
+            {{- range $i, $pt := $points }}
+            <li class="card {{ partial "card-variant.html" (dict "i" $i "grid" (cond (eq (len $points) 4) "grid-4" "grid-3") "n" (len $points)) }}"><h3 class="h3">{{ $pt.t }}</h3><p>{{ $pt.b }}</p></li>
+            {{- end }}
+          </ul>
+        </section>
+        {{- end }}
+
         {{- with $item.agent }}
         <section class="agent-section" aria-labelledby="agent-title">
           <div class="section-head"><h2 id="agent-title" class="h2">{{ .title }}</h2></div>
