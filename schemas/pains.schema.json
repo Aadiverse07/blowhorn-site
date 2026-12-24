@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://blowhorn.ai/schemas/pains.schema.json",
+  "title": "Home page pains",
+  "description": "data/pains.json: the Signal home page's \"Sound familiar?\" section, rendered by layouts/_partials/home/pains.html right under the hero. Each entry names one pain in the visitor's words and what Blowhorn does about it, then links to the part of the site that proves it. Plain text, hyphens never em dashes, no platform names or counts (those are registry facts). A link is an on-page anchor or a site path; the layout resolves a path with site.GetPage and fails the build when it is missing. See docs/home-pains.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "label", "headline", "subhead", "before_label", "after_label", "pains"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "description": "The section's id, and so its anchor.", "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "label": { "$ref": "#/definitions/short" },
+    "headline": { "description": "Section title: no period at the end.", "type": "string", "minLength": 1, "maxLength": 80, "pattern": "[^.]$" },
+    "subhead": { "description": "Two sentences or fewer.", "$ref": "#/definitions/text" },
+    "before_label": { "description": "Names the pain side of every row.", "$ref": "#/definitions/short" },
+    "after_label": { "description": "Names the relief side of every row.", "$ref": "#/definitions/short" },
+    "pains": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "pain", "feels", "relief", "how", "link"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+          "pain": { "description": "The pain, named in a few words.", "$ref": "#/definitions/short" },
+          "feels": { "description": "The pain in the visitor's own words, second person. About 30 words or fewer.", "$ref": "#/definitions/text" },
+          "relief": { "description": "What changes, in a few words.", "$ref": "#/definitions/short" },
+          "how": { "description": "What Blowhorn does about it. Only what a public page already says. About 30 words or fewer.", "$ref": "#/definitions/text" },
+          "link": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "href"],
+            "properties": {
+              "label": { "$ref": "#/definitions/short" },
+              "href": { "description": "An on-page anchor (#trust) or a site path (/docs/explanation/your-data).", "type": "string", "pattern": "^(#[a-z][a-z0-9-]*|/[a-z0-9/-]*)$" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "short": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^[^\u2014]*$" },
+    "text": { "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[^\u2014]*$" }
+  }
+}

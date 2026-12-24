@@ -1,0 +1,45 @@
+{{- /* "Sound familiar?": sits right under the hero and takes up the pain its
+  headline names. Each row is one pain in the visitor's own words, beside
+  what Blowhorn does about it and a link to the part of the site that proves
+  it, so the sections below read as answers. Copy is data/pains.json
+  (schemas/pains.schema.json); see docs/home-pains.md. A row is one card: the
+  pain on the card's ground, the relief on a tinted panel inside it. The side
+  labels show once above the list on wide screens and in every row on narrow
+  ones, where the sides stack; screen readers get them in every row. */ -}}
+{{- $d := hugo.Data.pains -}}
+{{- if not $d }}{{ errorf "home/pains.html: data/pains.json is missing" }}{{ end -}}
+<section id="{{ $d.id }}" class="section" aria-labelledby="{{ $d.id }}-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="label">{{ $d.label }}</p>
+      <h2 id="{{ $d.id }}-title" class="display">{{ $d.headline }}</h2>
+      <p class="body-lg muted">{{ $d.subhead }}</p>
+    </div>
+    <div class="section-body pain-ledger">
+      <p class="pain-columns" aria-hidden="true"><span class="label">{{ $d.before_label }}</span><span class="label">{{ $d.after_label }}</span></p>
+      <ul class="pain-list">
+        {{- $n := len $d.pains }}
+        {{- range $i, $p := $d.pains }}
+        {{- $href := $p.link.href }}
+        {{- if not (hasPrefix $href "#") }}
+          {{- $page := site.GetPage $href }}
+          {{- if not $page }}{{ errorf "data/pains.json: %s link.href %q is not a page" $p.id $href }}{{ end }}
+          {{- $href = $page.RelPermalink }}
+        {{- end }}
+        <li class="pain-row card {{ partial "card-variant.html" (dict "i" $i "grid" "stack" "n" $n) }}">
+          <div class="pain-before">
+            <p class="label pain-side-label">{{ $d.before_label }}</p>
+            <h3 class="h3">{{ $p.pain }}</h3>
+            <p>{{ $p.feels }}</p>
+          </div>
+          <div class="pain-after">
+            <p class="label pain-side-label">{{ $d.after_label }}</p>
+            <p class="h3">{{ $p.relief }}</p>
+            <p>{{ $p.how }} <a href="{{ $href }}">{{ $p.link.label }}</a></p>
+          </div>
+        </li>
+        {{- end }}
+      </ul>
+    </div>
+  </div>
+</section>
