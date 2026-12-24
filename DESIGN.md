@@ -238,7 +238,7 @@ Do:
 Don't:
 
 - Draw a stripe on one edge, on a card, a quote, a table row or a callout.
-- Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill and gloss.
+- Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill.
 - Put the same variant on two cards in a row or on a card and the one above it, or make a whole grid one variant.
 - Put glass on a grid of cards, or on anything that is not a floating surface.
 - Hard-code a card's colors in a template: add a variant, or use an existing one.
@@ -251,15 +251,16 @@ A button does something: it starts a download, opens a step, submits, or takes t
 
 | Kind | Class | Looks like | Use it for |
 | --- | --- | --- | --- |
-| Primary | `.button-primary` | Full Keppel teal (`teal`) fill, `on-teal` lettering, a soft teal glow | The one action the view exists for. One per view in its main content. |
-| Secondary | `.button-secondary` | Muted green fill (`mint` mixed into `charcoal`), white border, `on-teal` lettering | The next action, or a sole action that is not the view's purpose. |
-| Tertiary | `.button-ghost` | No fill; a 1px `line-strong` outline and `ink` lettering; `surface-tint` and a `link` outline on hover | A lower-priority action beside a primary or secondary. |
+| Primary | `.button-primary` | **A fill.** Full Keppel (`teal`), `on-teal` lettering, a `teal-shade` edge on light grounds; `teal-bright` on hover | The one action the view exists for. One per view in its main content. |
+| Secondary | `.button-secondary` | **A tonal fill.** `mint` with a 1px `teal-shade` edge and `near-black` lettering; in dark, `teal-deep` mixed into `near-black`, no edge, `white` lettering. One step deeper on hover | The next action, or a sole action that is not the view's purpose. |
+| Tertiary | `.button-ghost` | **A line.** No fill, a 1px `line-strong` outline, `ink` lettering; `surface-tint` on hover | A lower-priority action beside a primary or secondary. |
 | Text link | none (`a`) | `link`-colored text, no box | Going somewhere to read: docs, release notes, checksums, "See every platform". Never styled as a button, and never a button styled as a link. |
 
-- All three buttons share the 44px target, `radius-md`, `ui`-weight lettering and the focus ring. Weight comes from the fill: filled teal, then filled green, then outline only. A tertiary keeps its outline and `ink` lettering at rest, so it can sit beside a row of links and still read as a button.
+- Weight steps down from full fill to tonal fill to line. The two fills differ in lightness and not only in hue: two greens of equal lightness read as equals, and to a color-blind visitor as the same button. Colors come from the `--button-*` tokens in `site.css`; change them there, never on a page.
+- All three share the 44px target (the header and the cookie bar set compact sizes, never under 36px), `radius-md`, `ui`-weight lettering, the focus ring and the pressed inset. Lettering is never the link color, so a button beside a row of links still reads as a button. Hold lettering at 4.5:1 in every state, and at 3:1 against the page the tertiary's outline and, on light grounds, the edges of the primary and secondary. `teal-shade` is an edge, not a fill: `on-teal` lettering on it is under 4.5:1.
 - Pick by what the action is on this view, not by habit: the action a page is named for is its primary, even when a later step is the product's favorite.
 - A component with its own styled button (the Tells thanks card's `.tells-thanks-button`) is the one exception to the three kinds, listed in `KIND_EXEMPT` in `check_install_cta.py`.
-- The site's Primary and tertiary match the [Figma Button component](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=37-77)'s Primary and Secondary (outline). The site's filled green secondary has no Figma variant yet. Figma's Ghost (muted text, no box) is the desktop app's dense-toolbar button and is never used on the site, where it would read as a link.
+- The [Figma Button component](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=37-77) also serves the desktop app. Its Primary matches, and its neutral outline Secondary is the site's tertiary; the tonal secondary has no variant there yet. Figma's Ghost (teal text, no box) and Link (muted text, no box) are never used on the site, where they would read as links.
 
 ## Install call to action
 
