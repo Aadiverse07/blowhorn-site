@@ -94,6 +94,12 @@
   --link-hover: var(--near-black);
   --line: #D5DEDD;
   --focus-ring: var(--teal-deep);
+  --button-primary-edge: var(--teal-shade);
+  --button-tonal: var(--mint);
+  --button-tonal-hover: color-mix(in srgb, var(--mint) 78%, var(--teal));
+  --button-tonal-edge: var(--teal-shade);
+  --button-tonal-ink: var(--near-black);
+  --button-press: inset 0 2px 4px 0 rgba(30, 33, 23, 0.28);
   --shadow-soft: 0 8px 24px rgba(30, 33, 23, 0.12);
 
   /* Liquid glass (light). Translucent surfaces over the ambient field; text
@@ -167,6 +173,11 @@
     --link-hover: var(--mint);
     --line: #3C494F;
     --focus-ring: var(--teal-bright);
+    --button-primary-edge: var(--teal);
+    --button-tonal: color-mix(in srgb, var(--teal-deep) 62%, var(--near-black));
+    --button-tonal-hover: color-mix(in srgb, var(--teal-deep) 85%, var(--near-black));
+    --button-tonal-edge: transparent;
+    --button-tonal-ink: var(--white);
     --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.45);
 
     --glass-fill: rgba(42, 46, 37, 0.52);
@@ -461,25 +472,38 @@ body.docs { --measure: var(--measure-docs); }
   white-space: nowrap;
   transition: background-color 120ms ease, color 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
+/* Three kinds, each a step quieter: a full fill, a tonal fill, a line (DESIGN.md,
+   "Buttons"). Lettering is never the link color, so none reads as a text link. */
 .button-primary {
   background: var(--teal);
-  border-color: var(--teal);
+  border-color: var(--button-primary-edge);
   color: var(--on-teal);
 }
-.button-primary:hover { box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.60), 0 10px 22px -9px rgba(0, 117, 106, 0.52); }
-.button-secondary {
-  background: color-mix(in srgb, var(--mint) 63%, var(--charcoal));
-  border-color: var(--white);
-  color: var(--on-teal);
-}
-.button-secondary:hover { background: color-mix(in srgb, var(--mint) 55%, var(--charcoal)); }
-/* Tertiary Mint wash: link ink on a soft mint surface, without an outline. */
+.button-primary:hover { background: var(--teal-bright); }
+.button-primary:active { background: var(--teal); box-shadow: var(--button-press); }
+/* The 1px edges give back the pixel they save, so all three kinds are one size. */
+.button-secondary,
 .button-ghost {
-  background: var(--surface-tint);
-  border-color: transparent;
-  color: var(--link);
+  border-width: 1px;
+  padding: calc(var(--space-3) + 1px) calc(var(--space-6) + 1px);
 }
-.button-ghost:is(:hover, :focus-visible) { color: var(--link-hover); }
+.button-secondary {
+  background: var(--button-tonal);
+  border-color: var(--button-tonal-edge);
+  color: var(--button-tonal-ink);
+}
+.button-secondary:hover { background: var(--button-tonal-hover); }
+.button-secondary:active { background: var(--button-tonal-hover); box-shadow: var(--button-press); }
+.button-ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.button-ghost:hover { background: var(--surface-tint); }
+.button-ghost:active { background: var(--surface-tint); box-shadow: var(--button-press); }
+@media (prefers-contrast: more) {
+  .button-secondary, .button-ghost { border-color: currentColor; }
+}
 .button svg { width: 18px; height: 18px; flex: none; }
 .brand-page .button svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -2093,12 +2117,6 @@ body { background: var(--surface); }
     0 8px 18px -8px rgba(30, 33, 23, 0.28);
 }
 
-/* Keep the primary fill at full Keppel. The inset edge provides the gloss without washing it out. */
-.button-primary {
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 0 rgba(0, 0, 0, 0.10), 0 8px 18px -8px rgba(0, 143, 128, 0.65);
-}
-/* Preserve a visible outline where the secondary's white border meets a light card. */
-.button-secondary { box-shadow: 0 0 0 1px var(--line-strong); }
 /* A disabled button reads as unavailable: flat, muted, no hover, no lift. */
 .button:disabled,
 .button:disabled:hover {

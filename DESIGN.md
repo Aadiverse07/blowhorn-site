@@ -2,6 +2,125 @@
 
 The brand-wide design language (principles, color, type, liquid glass, platform logos, the mascot) lives in `internal/DESIGN.md` in the product repository (private, so it is named rather than linked). This file is the one written source for the site's own rules below; the product page links here and does not repeat them.
 
+- **Design file:** the [Blowhorn Figma design file](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn) holds the components, the page designs and the design system's Foundations page. Start at its [Read me page](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=688-5).
+- **Brand page:** [blowhorn.ai/brand](https://blowhorn.ai/brand/) is the public brand guide: logos, colors, type, the cast, the live card and speech-bubble specimens, and the brand kit downloads.
+- **Tokens:** [`static/assets/brand/tokens.json`](static/assets/brand/tokens.json) is the site's copy of the brand tokens; every value in "Foundations" below is rendered from it.
+
+## Foundations
+
+The design system's foundations, as the site ships them. Light is the default theme and dark follows the OS. Use a token, never a literal, in `assets/css/site.css` (AGENTS.md "Brand tokens only").
+
+<!-- FOUNDATIONS:BEGIN generated from static/assets/brand/tokens.json by `make design-foundations`; do not edit by hand -->
+
+### Color
+
+Theme-independent colors:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `teal` | #00B39F | Blowhorn teal, the primary brand fill: Crowhorn icon body, Major's body, primary button fills, large display accents. A fill, never small text on light grounds (2.6:1 on white); text on it is on-teal. |
+| `teal-bright` | #00D3A9 | Caribbean green: Major's hackle mane, highlights, accent strokes. On dark grounds it is the link and focus color (8.5:1 on surface). |
+| `teal-shade` | #008F80 | Cel shading on illustration (wings, thigh fluff, lower body) and the hover state of teal fills. |
+| `teal-deep` | #00756A | Text-safe teal for light grounds: links and focus on surface, surface-raised and surface-tint (4.9:1 or better). Also Major's tail feathers. |
+| `charcoal` | #3C494F | Charcoal: the wordmark ink on light grounds, the outline on every Major illustration, the horn mouthpiece. Text on charcoal is white (9.3:1). |
+| `near-black` | #1E2117 | Deepest ink and the dark ground: on-dark logo versions, banners, the app icon dark variant. |
+| `yellow` | #EBC017 | Horn yellow, the accent: the horn bell, medals, epaulettes, the sunrise disc behind Major. Keep it under a tenth of any layout. Never text on light grounds (1.7:1); text on it is on-yellow. |
+| `yellow-shade` | #C99F00 | Shading on yellow: the inside of the horn bell, medal stars, leg scales. |
+| `coral` | #EE5A44 | Major's comb and wattle, and the comb on the Crowhorn mark. In UI, the not good / danger status color (Lee, 15 Dec 2026). As text it takes a text-safe shade for the ground it sits on. |
+| `coral-shade` | #C2412F | Shading on coral: wattle folds and the inside of Major's open beak. |
+| `cream` | #FFF6E0 | Warm relief: badge and avatar backgrounds, Major's earlobe, and the keyline around Major on dark grounds. |
+| `mint` | #A6EBDF | Major's puffed chest bib. Illustration only. |
+| `amber` | #E39A30 | Warm accent from the drill-sergeant direction: Major's hackle and saddle feathers. Illustration and logo art only; never text. |
+| `khaki` | #C9995A | The campaign hat's felt in Concept G and in mascot art. Illustration and logo art only. |
+| `khaki-shade` | #97683A | Shadow side of the campaign hat crown and brim. |
+| `leather` | #5B361F | The campaign hat's band. |
+| `white` | #FFFFFF | Eye whites, on-dark wordmark, text on charcoal and near-black. |
+| `line-strong` | #7A878C | Input and control borders: 3.4:1 or better on surface and surface-raised in both themes. |
+| `on-teal` | #1E2117 | Text and icons on teal (6.2:1) and teal-bright (8.5:1) fills. Never white on teal. |
+| `on-yellow` | #1E2117 | Text and icons on yellow fills (9.4:1). |
+
+Theme colors (light is the default; dark follows the OS):
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `surface` | #FFFFFF | #1E2117 | Page background. |
+| `surface-raised` | #F4F7F6 | #2A2E25 | Cards, panels, code blocks and tiles that sit on surface. |
+| `surface-tint` | #DDF4F1 | #173A34 | Teal relief: the ground behind mascot art, selected rows, callouts. |
+| `ink` | #1E2117 | #FFFFFF | Body text and icons on surface, surface-raised and surface-tint (12:1 or better in both themes). |
+| `ink-muted` | #5B6A70 | #A3AEB2 | Secondary text, captions and metadata on surface, surface-raised and surface-tint (4.8:1 or better in both themes). |
+| `ink-wordmark` | #3C494F | #FFFFFF | Headlines and the Blowhorn wordmark: charcoal on light grounds (8.6:1 on surface-raised), white on dark. |
+| `link` | `teal-deep` | `teal-bright` | Links and interactive text on surface, surface-raised and surface-tint (4.9:1 light, 6.4:1 dark, or better). |
+| `line` | #D5DEDD | #3C494F | Decorative hairlines and dividers. Not for control borders. |
+| `focus-ring` | `teal-deep` | `teal-bright` | Keyboard focus: a solid 2px ring with a 2px offset in the ground color; 4.9:1 or better on every surface in both themes. |
+| `ink-prose` | #1E2117 | #D8DCD4 | Docs running text on surface: 11.8:1 in dark, softer than ink for long reading. |
+| `ink-nav` | #3C494F | #B8C0BE | Docs sidebar tree links, quieter than the article: 9.3:1 light, 8.8:1 dark on surface. |
+
+### Type
+
+Families (self-hosted, OFL; never loaded from another host):
+
+| Role | Stack |
+| --- | --- |
+| `display` | `"Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif` |
+| `sans` | `"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif` |
+| `mono` | `"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace` |
+
+Styles:
+
+| Style | Family | Size / line | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- | --- |
+| `display-xl` | display | 72px / 72px | 800 | -0.02em | Hero headlines on marketing pages and banners. One per page. |
+| `display` | display | 56px / 60px | 800 | -0.02em | Section heroes, social cards. |
+| `h1` | display | 40px / 46px | 700 | -0.015em | Page titles. |
+| `h2` | display | 28px / 34px | 700 | -0.01em | Section titles. |
+| `h3` | display | 20px / 26px | 700 | -0.005em | Card and panel titles. |
+| `body-lg` | sans | 18px / 28px | 400 | 0 | Lead paragraphs on marketing pages. |
+| `body` | sans | 16px / 24px | 400 | 0 | Default reading text. |
+| `ui` | sans | 15px / 22px | 500 | 0 | Buttons, inputs, menus, table cells. |
+| `caption` | sans | 13px / 18px | 500 | 0 | Captions, helper text, timestamps. |
+| `code` | mono | 13px / 20px | 400 | 0 | Code, CLI, IDs, URLs like blowhorn.ai. |
+| `label` | mono | 11px / 16px | 500 | 0.14em | Uppercase metric labels, eyebrows and sheet captions. Set the text in capitals. |
+
+### Spacing
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `space-1` | 4px | Icon-to-label gaps, chip padding. |
+| `space-2` | 8px | Tight stacks, inline gaps. |
+| `space-3` | 12px | Control padding (vertical), list rows. |
+| `space-4` | 16px | Card padding, page gutter on phones. |
+| `space-6` | 24px | Gaps between cards; padding of large tiles. |
+| `space-8` | 32px | Section padding inside panels. |
+| `space-12` | 48px | Gaps between page sections. |
+| `space-16` | 64px | Hero padding, banner margins. |
+
+### Radius
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `radius-sm` | 6px | Inputs, chips, small buttons. |
+| `radius-md` | 10px | Buttons, menus, speech-bubble shapes in UI. |
+| `radius-lg` | 16px | Cards, panels, cover blocks. |
+| `radius-xl` | 24px | Mascot art tiles and marketing cards. |
+| `radius-pill` | 999px | Pills and tags. |
+| `radius-icon` | 22.5% | App icon corner on the 1024 tile (230px). |
+
+### Stroke
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `stroke-mascot` | 5px | Charcoal outline on Major art drawn on a 420px-tall canvas (about 1.1% of his height). Scale it with the art, never thinner than 1.5px. |
+| `stroke-icon` | 1.75px | UI icon stroke on a 24px grid (lucide-react and the platform marks), round caps and joins. |
+| `stroke-hairline` | 1px | Dividers in line and line-strong. |
+
+### Shadow
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `shadow-soft` | `0 8px 24px rgba(30, 33, 23, 0.12)` | `0 8px 24px rgba(0, 0, 0, 0.45)` | Menus, popovers and dialogs. |
+
+<!-- FOUNDATIONS:END -->
+
 ## Brand colors and text
 
 - Use the [Blowhorn brand tokens](static/assets/brand/tokens.json) for site components, including imported controls. Map third-party styles to these tokens rather than keeping their default palettes.
@@ -119,27 +238,44 @@ Do:
 Don't:
 
 - Draw a stripe on one edge, on a card, a quote, a table row or a callout.
-- Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill and gloss.
+- Give a button, card or tile a hard offset shadow (`4px 4px 0 0`); a primary button stands out by its teal fill.
 - Put the same variant on two cards in a row or on a card and the one above it, or make a whole grid one variant.
 - Put glass on a grid of cards, or on anything that is not a floating surface.
 - Hard-code a card's colors in a template: add a variant, or use an existing one.
 
-Live specimen: /brand/#cards.
+Live specimen: [blowhorn.ai/brand/#cards](https://blowhorn.ai/brand/#cards).
+
+## Buttons
+
+A button does something: it starts a download, opens a step, submits, or takes the visitor to the next part of a task. A link goes somewhere to read. The two must never look alike, because a visitor who mistakes one for the other expects the wrong thing. Every `.button` is exactly one of three kinds, in this order of weight, and `make check-install-cta` fails a `.button` with no kind or two:
+
+| Kind | Class | Looks like | Use it for |
+| --- | --- | --- | --- |
+| Primary | `.button-primary` | **A fill.** Full Keppel (`teal`), `on-teal` lettering, a `teal-shade` edge on light grounds; `teal-bright` on hover | The one action the view exists for. One per view in its main content. |
+| Secondary | `.button-secondary` | **A tonal fill.** `mint` with a 1px `teal-shade` edge and `near-black` lettering; in dark, `teal-deep` mixed into `near-black`, no edge, `white` lettering. One step deeper on hover | The next action, or a sole action that is not the view's purpose. |
+| Tertiary | `.button-ghost` | **A line.** No fill, a 1px `line-strong` outline, `ink` lettering; `surface-tint` on hover | A lower-priority action beside a primary or secondary. |
+| Text link | none (`a`) | `link`-colored text, no box | Going somewhere to read: docs, release notes, checksums, "See every platform". Never styled as a button, and never a button styled as a link. |
+
+- Weight steps down from full fill to tonal fill to line. The two fills differ in lightness and not only in hue: two greens of equal lightness read as equals, and to a color-blind visitor as the same button. Colors come from the `--button-*` tokens in `site.css`; change them there, never on a page.
+- All three share the 44px target (the header and the cookie bar set compact sizes, never under 36px), `radius-md`, `ui`-weight lettering, the focus ring and the pressed inset. Lettering is never the link color, so a button beside a row of links still reads as a button. Hold lettering at 4.5:1 in every state, and at 3:1 against the page the tertiary's outline and, on light grounds, the edges of the primary and secondary. `teal-shade` is an edge, not a fill: `on-teal` lettering on it is under 4.5:1.
+- Pick by what the action is on this view, not by habit: the action a page is named for is its primary, even when a later step is the product's favorite.
+- A component with its own styled button (the Tells thanks card's `.tells-thanks-button`) is the one exception to the three kinds, listed in `KIND_EXEMPT` in `check_install_cta.py`.
+- In Figma, website designs use the [Site button component](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=1528-43973), which draws these three kinds in every state, light and dark, from `button/*` variables named after the `--button-*` tokens. Change the two together, and never draw a button by hand. The file's other component, [Button](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=37-77), is the desktop app's: its neutral secondary and its boxless Ghost and Link are never used on the site.
 
 ## Install call to action
 
 - Every install link says "Download" and comes from `layouts/_partials/download-button.html` (kind primary, secondary or text). The header's is always secondary.
-- A view has one teal primary (`.button-primary`) in its main content. Use the muted green secondary (`.button-secondary`) with a white border for the next action. The primary is a full Keppel fill with dark lettering; Caribbean is a highlight, not the default primary fill. Use Mint wash (`.button-ghost`) for a lower-priority action beside a secondary or primary button. It uses link-colored text on the theme's mint-tinted surface, without a visible border. It keeps the button's target size and focus ring. Inline links and free checks stay text links. Mint wash borrows Figma's soft mint surfaces; it is not a variant in the [Figma Button component](https://www.figma.com/design/mM9B4Zv9ON3pIyh3IvB4Il/Blowhorn?node-id=37-77).
-- `make check-install-cta` (in `make check`) fails a second primary or an old label. Docs are skipped; the home page is pending its rebuild (#418).
-- `/download/`: the extension's "Add to browser" (setup step 2) is the only primary. Every Download (step 1, the Mac and Windows cards, the Windows pointers ZIP in `static/downloads/`), the CLI and blowhorn-axi links and the bookmarklet are secondary buttons. The Windows app card follows `data/download.json`: with its `windows` field it lists the preview (a boxed "Preview" badge, a muted-green secondary Download straight to the installer with its name and size, links to the install guide and the `.sha256`, then the tertiary Mint wash "Notify me of the full release"); without it, it is the muted coming-soon card with only the notify button. Either way the waitlist form's submit is a form button, not a page call to action. See "Download page" below.
+- A view has one teal primary (`.button-primary`) in its main content; see "Buttons" above for the secondary and tertiary. Inline links and free checks stay text links.
+- `make check-install-cta` (in `make check`) fails a second primary, a `.button` without exactly one kind, or an old label. Docs are skipped; the home page is pending its rebuild (#418).
+- `/download/`: step 1's Download (the Mac app, or the Windows preview for a Windows visitor) is the only primary, because downloading the app is what the page is for and the first thing to do. The extension's "Add to browser" (step 2) is secondary; it becomes the primary on `/download/thanks/`, where it is the next step. Every other Download (the Mac and Windows cards, the Windows pointers ZIP in `static/downloads/`), the CLI and blowhorn-axi links and the bookmarklet are secondary buttons. The Windows app card follows `data/download.json`: with its `windows` field it lists the preview (a boxed "Preview" badge, a secondary Download straight to the installer with its name and size, links to the install guide and the `.sha256`, then the tertiary "Notify me of the full release"); without it, it is the muted coming-soon card with only the notify button. Either way the waitlist form's submit is a form button, not a page call to action. See "Download page" below.
 
 ## Download page
 
 `/download/` (`layouts/download.html`) reads top to bottom as: get it, then everything else.
 
-1. **The hero** is the title, one line, and the two setup steps on one glass panel: step 1 the app, step 2 the browser extension (the page's one primary). Side by side from 820px, divided by a neutral column rule; stacked below that, with the icon above each step on a phone.
+1. **The hero** is the title, one line, and the two setup steps on one glass panel: step 1 the app (its Download is the page's one primary), step 2 the browser extension (secondary). Side by side from 820px, divided by a neutral column rule; stacked below that, with the icon above each step on a phone.
 2. **Step 1 is picked for the visitor's computer.** It shows the Mac (and does with no script); `download.js` shows the Windows preview instead to a Windows visitor, only when the page has one. Under the panel one line points to every platform, or, before the preview, to the Windows waitlist. Never guess a download the page does not carry.
-3. **Every platform** is one card per platform. A card is a head (icon, title, facts), one sentence, and a file row: the requirement and the file's facts on the left, its outline Download on the right, between two hairlines. Links (release notes, checksums, install guide) close the card, at its foot.
+3. **Every platform** is one card per platform. A card is a head (icon, title, facts), one sentence, and a file row: the requirement and the file's facts on the left, its secondary Download on the right, between two hairlines. Links (release notes, checksums, install guide) close the card, at its foot.
 4. **Tools** are the Blowhorn CLI and blowhorn-axi side by side, each with its eyebrow, its facts, one terminal card and its requirement, button and links at the foot. The bookmarklet and the Windows pointers each span a row below, in two halves: the copy, then the video or the file row.
 5. **What you need** closes the page with the exact requirement sentence.
 
@@ -212,7 +348,7 @@ Mascot art comes from the product repository's locked style (`marketing/cast/maj
 
 ## Speech bubbles
 
-Every bubble uses `layouts/_partials/bubble.html`; styles are under "Speech bubble" in `assets/css/site.css`. The body and tail are one silhouette with one continuous outline. Never draw a tail as its own stroked shape. Tails: `left`, `right`, `top`, `bottom`, or `auto` (bottom on narrow screens, left from 720px). The live specimen is on /brand/#bubbles.
+Every bubble uses `layouts/_partials/bubble.html`; styles are under "Speech bubble" in `assets/css/site.css`. The body and tail are one silhouette with one continuous outline. Never draw a tail as its own stroked shape. Tails: `left`, `right`, `top`, `bottom`, or `auto` (bottom on narrow screens, left from 720px). The live specimen is on [blowhorn.ai/brand/#bubbles](https://blowhorn.ai/brand/#bubbles).
 
 | Variant | Use for | Fill | Outline | Text | Contrast |
 |---|---|---|---|---|---|
