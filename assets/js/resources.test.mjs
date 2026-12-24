@@ -397,7 +397,7 @@ test("published videos: 'Desktop app', 'desktop-app', and the Desktop app tag re
 
   const published = [];
   for (const fileUrl of videoFiles) {
-    const raw = fs.readFileSync(fileUrl, "utf8");
+    const raw = fs.readFileSync(fileUrl, "utf8").replace(/\r\n/g, "\n");
     const fmMatch = raw.match(/^---\n([\s\S]*?)\n---/);
     if (!fmMatch) continue;
     const fm = fmMatch[1];
