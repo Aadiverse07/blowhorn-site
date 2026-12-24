@@ -116,7 +116,7 @@
 .api-method--get { background: var(--charcoal); }
 .api-method--put,
 .api-method--patch { background: var(--leather); }
-.api-method--delete { background: var(--coral-shade); }
+.api-method--delete { background: var(--danger-solid); }
 
 .api-op-body { padding: var(--space-2) var(--space-2) var(--space-8); }
 .api-op-body > * + * { margin-top: var(--stack-gap); }

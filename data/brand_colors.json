@@ -96,7 +96,7 @@
             90,
             68
           ],
-          "use": "The rooster's comb and wattle. In UI, the not good / danger status color."
+          "use": "The rooster's comb and wattle. In UI, the not good / danger color and the base of the red range."
         },
         {
           "token": "cream",
@@ -201,6 +201,132 @@
             31
           ],
           "use": "The hat band."
+        }
+      ]
+    },
+    {
+      "name": "Red range",
+      "colors": [
+        {
+          "token": "red-50",
+          "name": "Red 50",
+          "hex": "#FEF2F0",
+          "rgb": [
+            254,
+            242,
+            240
+          ],
+          "use": "Danger tint on light grounds."
+        },
+        {
+          "token": "red-100",
+          "name": "Red 100",
+          "hex": "#FEE2DD",
+          "rgb": [
+            254,
+            226,
+            221
+          ],
+          "use": "A stronger tint on light grounds."
+        },
+        {
+          "token": "red-200",
+          "name": "Red 200",
+          "hex": "#FFC6BC",
+          "rgb": [
+            255,
+            198,
+            188
+          ],
+          "use": "The border of a light tint."
+        },
+        {
+          "token": "red-300",
+          "name": "Red 300",
+          "hex": "#FFA192",
+          "rgb": [
+            255,
+            161,
+            146
+          ],
+          "use": "Text on a dark tint."
+        },
+        {
+          "token": "red-400",
+          "name": "Red 400",
+          "hex": "#FF7A63",
+          "rgb": [
+            255,
+            122,
+            99
+          ],
+          "use": "Danger text and icons on dark grounds."
+        },
+        {
+          "token": "red-500",
+          "name": "Red 500",
+          "hex": "#EE5A44",
+          "rgb": [
+            238,
+            90,
+            68
+          ],
+          "use": "Coral, the base: dots, marks and fills under near black text."
+        },
+        {
+          "token": "red-600",
+          "name": "Red 600",
+          "hex": "#D84734",
+          "rgb": [
+            216,
+            71,
+            52
+          ],
+          "use": "Icons and borders on light grounds. Not for small text."
+        },
+        {
+          "token": "red-700",
+          "name": "Red 700",
+          "hex": "#B93A27",
+          "rgb": [
+            185,
+            58,
+            39
+          ],
+          "use": "Danger text on light grounds; solid fills under white text."
+        },
+        {
+          "token": "red-800",
+          "name": "Red 800",
+          "hex": "#A03222",
+          "rgb": [
+            160,
+            50,
+            34
+          ],
+          "use": "Hover on a Red 700 fill."
+        },
+        {
+          "token": "red-900",
+          "name": "Red 900",
+          "hex": "#732318",
+          "rgb": [
+            115,
+            35,
+            24
+          ],
+          "use": "The border of a dark tint."
+        },
+        {
+          "token": "red-950",
+          "name": "Red 950",
+          "hex": "#40140D",
+          "rgb": [
+            64,
+            20,
+            13
+          ],
+          "use": "Danger tint on dark grounds."
         }
       ]
     }

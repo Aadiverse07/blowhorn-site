@@ -26,8 +26,19 @@ Theme-independent colors:
 | `near-black` | #1E2117 | Deepest ink and the dark ground: on-dark logo versions, banners, the app icon dark variant. |
 | `yellow` | #EBC017 | Horn yellow, the accent: the horn bell, medals, epaulettes, the sunrise disc behind Major. Keep it under a tenth of any layout. Never text on light grounds (1.7:1); text on it is on-yellow. |
 | `yellow-shade` | #C99F00 | Shading on yellow: the inside of the horn bell, medal stars, leg scales. |
-| `coral` | #EE5A44 | Major's comb and wattle, and the comb on the Crowhorn mark. In UI, the not good / danger status color (Lee, 15 Dec 2026). As text it takes a text-safe shade for the ground it sits on. |
+| `coral` | #EE5A44 | Major's comb and wattle, and the comb on the Crowhorn mark. In UI, the not good / danger status color (Lee, 15 Dec 2026). It is red-500, the base of the red range: use the red step made for the job (text, tint, border, solid fill), not coral everywhere. |
 | `coral-shade` | #C2412F | Shading on coral: wattle folds and the inside of Major's open beak. |
+| `red-50` | #FEF2F0 | Danger tint on light: the ground of an error banner or a selected danger row. Text on it is red-700 (5.1:1) or red-800. |
+| `red-100` | #FEE2DD | A stronger danger tint on light: hover and pressed on red-50. |
+| `red-200` | #FFC6BC | The border of a red-50 or red-100 panel on light. |
+| `red-300` | #FFA192 | Danger text on red-900 and red-950 grounds, and the hover of red-400 text on dark. |
+| `red-400` | #FF7A63 | Danger text and icons on dark grounds (4.8:1 or better on surface, surface-raised and surface-tint). |
+| `red-500` | #EE5A44 | The base of the range, the same color as coral: status dots, marks and large fills. Text on it is near-black (4.8:1), never white (3.4:1), and it is never small text on light. |
+| `red-600` | #D84734 | Icons and control borders on light, where only 3:1 is needed. Never small text. |
+| `red-700` | #B93A27 | Danger text and icons on light grounds (4.9:1 or better), and the solid danger fill under white text (5.7:1). |
+| `red-800` | #A03222 | Hover and pressed of a red-700 fill, and danger text where 7:1 is needed (7.1:1 on white). |
+| `red-900` | #732318 | The border of a red-950 panel on dark, and danger text on red-100 and red-200 (6.9:1 or better). |
+| `red-950` | #40140D | Danger tint on dark: the ground of an error banner. Text on it is red-300 or red-400. |
 | `cream` | #FFF6E0 | Warm relief: badge and avatar backgrounds, Major's earlobe, and the keyline around Major on dark grounds. |
 | `mint` | #A6EBDF | Major's puffed chest bib. Illustration only. |
 | `amber` | #E39A30 | Warm accent from the drill-sergeant direction: Major's hackle and saddle feathers. Illustration and logo art only; never text. |
@@ -244,6 +255,20 @@ Don't:
 - Hard-code a card's colors in a template: add a variant, or use an existing one.
 
 Live specimen: [blowhorn.ai/brand/#cards](https://blowhorn.ai/brand/#cards).
+
+## The red range
+
+Red is a range built on `coral` (`red-500`), because coral alone fails as small text on white and under white text. Take the step by its job, and never add a red outside the range:
+
+| Job | Light | Dark |
+| --- | --- | --- |
+| Danger text and icons (`--danger-text`) | `red-700` | `red-400` |
+| Status dot, mark, chart bar | `red-500` | `red-500` |
+| Error banner: ground / border / text | `red-50` / `red-200` / `red-700` | `red-950` / `red-900` / `red-300` |
+| Solid fill with white text (`--danger-solid`); its hover | `red-700`; `red-800` | `red-700`; `red-800` |
+| Coral fill with near-black text; its hover | `red-500`; `red-400` | `red-500`; `red-400` |
+
+Only a third party's own mark and the mascot art (`coral-shade` included) carry another red.
 
 ## Buttons
 

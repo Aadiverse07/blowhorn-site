@@ -98,10 +98,10 @@
 .army-cic-star { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--yellow); color: var(--near-black); border: 2px solid var(--near-black); font-size: 1.4rem; }
 .army-halt {
   min-width: 8rem; min-height: 48px; padding: var(--space-2) var(--space-6);
-  background: var(--coral); color: var(--white); font: 800 1.125rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--danger-solid); color: var(--white); font: 800 1.125rem/1 var(--font-display); letter-spacing: 0.06em; text-transform: uppercase;
   border: 2px solid var(--near-black); border-radius: 999px; cursor: pointer;
 }
-.army-halt:hover { background: var(--coral-shade); }
+.army-halt:hover { background: var(--danger-solid-hover); }
 .army-halt:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
 .army-halt[aria-pressed="true"] { background: var(--teal); color: var(--near-black); }
 .army-cic-cmd[hidden] { display: none; }
@@ -111,7 +111,7 @@
 .army-board.is-halted .army-src .soldier, .army-board.is-halted .army-mac .soldier { filter: grayscale(1); opacity: 0.55; }
 .army-board.is-halted .army-src, .army-board.is-halted .army-mac { color: var(--ink-muted); }
 .army-board.is-halted .army-wires path { stroke: var(--coral); }
-.army-board.is-halted .army-mac-tag { color: var(--coral-shade); font-weight: 600; }
+.army-board.is-halted .army-mac-tag { color: var(--danger-text); font-weight: 600; }
 @media (prefers-color-scheme: dark) { .army-cic, .army-cic-star, .army-halt { border-color: var(--cream); } }
 .army .army-board, .army .army-cic { grid-template-columns: minmax(0, 1fr); } .army-cic, .army-cic-cmd { min-width: 0; }
 @media (max-width: 419px) { .army-sources { grid-template-columns: minmax(0, 1fr); } }

@@ -64,6 +64,18 @@
   --yellow-shade: #C99F00;
   --coral: #EE5A44;
   --coral-shade: #C2412F;
+  /* The red range, built on coral: DESIGN.md, "The red range". */
+  --red-50: #FEF2F0;
+  --red-100: #FEE2DD;
+  --red-200: #FFC6BC;
+  --red-300: #FFA192;
+  --red-400: #FF7A63;
+  --red-500: var(--coral);
+  --red-600: #D84734;
+  --red-700: #B93A27;
+  --red-800: #A03222;
+  --red-900: #732318;
+  --red-950: #40140D;
   --amber: #E39A30;
   --khaki: #C9995A;
   --khaki-shade: #97683A;
@@ -74,11 +86,6 @@
   --line-strong: #7A878C;
   --on-teal: #1E2117;
   --on-yellow: #1E2117;
-  /* The "Coming soon" sign on /download/ (Lee's reference art). Sign art only:
-     never a UI state, button or text colour (the not good / danger color is coral). */
-  --sign-red: #D32A00;
-  --sign-red-shade: #B32700;
-
   /* Light theme */
   --surface: #FFFFFF;
   --surface-raised: #F4F7F6;
@@ -100,6 +107,10 @@
   --button-tonal-edge: var(--teal-shade);
   --button-tonal-ink: var(--near-black);
   --button-press: inset 0 2px 4px 0 rgba(30, 33, 23, 0.28);
+  /* Danger text and icons, and the solid danger fill under white text. */
+  --danger-text: var(--red-700);
+  --danger-solid: var(--red-700);
+  --danger-solid-hover: var(--red-800);
   --shadow-soft: 0 8px 24px rgba(30, 33, 23, 0.12);
 
   /* Liquid glass (light). Translucent surfaces over the ambient field; text
@@ -178,6 +189,7 @@
     --button-tonal-hover: color-mix(in srgb, var(--teal-deep) 85%, var(--near-black));
     --button-tonal-edge: transparent;
     --button-tonal-ink: var(--white);
+    --danger-text: var(--red-400);
     --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.45);
 
     --glass-fill: rgba(42, 46, 37, 0.52);
@@ -1717,11 +1729,11 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
   filter: drop-shadow(0 6px 10px rgba(30, 33, 23, 0.22));
   animation: soon-sign-swing 2.4s ease-out 0.4s both;
 }
-.soon-sign-string { fill: none; stroke: var(--sign-red); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.soon-sign-edge { fill: var(--sign-red-shade); }
-.soon-sign-face { fill: var(--sign-red); }
+.soon-sign-string { fill: none; stroke: var(--coral); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.soon-sign-edge { fill: var(--coral-shade); }
+.soon-sign-face { fill: var(--coral); }
 .soon-sign-rim { fill: none; stroke: var(--white); stroke-opacity: 0.18; stroke-width: 1.5; }
-.soon-sign-text { fill: var(--white); font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: 0.06em; }
+.soon-sign-text { fill: var(--near-black); font-family: var(--font-display); font-weight: 800; font-size: 21px; letter-spacing: 0.06em; }
 .soon-sign-nail { fill: var(--charcoal); }
 .soon-sign-glint { fill: var(--white); fill-opacity: 0.55; }
 @keyframes soon-sign-swing {
@@ -2541,6 +2553,30 @@ body { background: var(--surface); }
 .chip-khaki { background: var(--khaki); }
 .chip-khaki-shade { background: var(--khaki-shade); }
 .chip-leather { background: var(--leather); }
+.chip-red-50 { background: var(--red-50); }
+.chip-red-100 { background: var(--red-100); }
+.chip-red-200 { background: var(--red-200); }
+.chip-red-300 { background: var(--red-300); }
+.chip-red-400 { background: var(--red-400); }
+.chip-red-500 { background: var(--red-500); }
+.chip-red-600 { background: var(--red-600); }
+.chip-red-700 { background: var(--red-700); }
+.chip-red-800 { background: var(--red-800); }
+.chip-red-900 { background: var(--red-900); }
+.chip-red-950 { background: var(--red-950); }
+/* The red range: one row a step, the swatches meeting as one ramp. */
+.red-range { list-style: none; margin-top: var(--space-4); padding: 0; }
+.red-range li { display: grid; grid-template-columns: 56px 4.5rem 5rem minmax(0, 1fr); align-items: center; column-gap: var(--space-3); }
+.red-range .swatch-chip { align-self: stretch; min-height: 40px; }
+.red-range li:first-child .swatch-chip { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.red-range li:last-child .swatch-chip { border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
+.red-range .ui { color: var(--ink); }
+.red-range code { background: none; padding: 0; color: var(--ink-muted); user-select: all; }
+@media (max-width: 479px) {
+  .red-range li { grid-template-columns: 56px auto minmax(0, 1fr); padding-block: 0; }
+  .red-range .swatch-chip { grid-row: span 2; }
+  .red-range .muted { grid-column: 2 / -1; padding-bottom: var(--space-2); }
+}
 
 /* Type */
 .type-card > * + * { margin-top: var(--space-2); }
@@ -2901,7 +2937,7 @@ body { background: var(--surface); }
   --term-rule: rgba(30, 33, 23, 0.1);
   --tk-key: #00756A;     /* keys, tags, list markers */
   --tk-str: #8A5A2B;     /* strings */
-  --tk-num: #C2412F;     /* numbers, literals */
+  --tk-num: var(--red-700);     /* numbers, literals */
   --tk-head: #1E2117;    /* headings */
   --tk-punct: #5B6A70;
   --tk-builtin: #7A5C00;
@@ -2926,7 +2962,7 @@ body { background: var(--surface); }
     --term-rule: rgba(255, 255, 255, 0.08);
     --tk-key: #5FE3C8;
     --tk-str: #F2D06B;
-    --tk-num: #FF9A85;
+    --tk-num: var(--red-300);
     --tk-head: #FFFFFF;
     --tk-punct: #A3AEB2;
     --tk-builtin: #A6EBDF;
@@ -4137,7 +4173,7 @@ a.card.docs-card > * { margin-top: 0; }
 .ai-persona .ai-robo { width: clamp(120px, 22vw, 200px); height: auto; }
 .ai-persona figcaption { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ai-status { display: inline-block; padding: .2rem .7rem; border-radius: 999px; font-size: .8rem; font-weight: 700; letter-spacing: .02em; background: color-mix(in srgb, var(--teal-bright) 10%, transparent); color: var(--teal-deep); }
-.ai-soon { background: color-mix(in srgb, var(--coral) 14%, transparent); color: var(--coral-shade); }
+.ai-soon { background: color-mix(in srgb, var(--coral) 14%, transparent); color: var(--danger-text); }
 .ai-code-grid { display: grid; gap: var(--space-4); }
 @media (min-width: 860px) { .ai-code-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
 .ai-note { margin-top: var(--space-3); }
@@ -4146,7 +4182,6 @@ a.card.docs-card > * { margin-top: 0; }
 .ai-ways h3 a { color: inherit; }
 @media (prefers-color-scheme: dark) {
   .ai-status { color: var(--teal-bright); }
-  .ai-soon { color: color-mix(in srgb, var(--coral) 72%, var(--white)); }
 }
 
 /* home-skip:end */
@@ -5056,10 +5091,7 @@ img[role="button"] { cursor: pointer; }
 }
 /* Clipboard failure messages need readable red text in both color schemes. */
 :root {
-  --copy-failure-text: color-mix(in srgb, var(--coral-shade) 90%, var(--ink));
-}
-@media (prefers-color-scheme: dark) {
-  :root { --copy-failure-text: color-mix(in srgb, var(--coral) 72%, var(--white)); }
+  --copy-failure-text: var(--danger-text);
 }
 .copy.is-copy-failed,
 .term-copy.is-copy-failed,

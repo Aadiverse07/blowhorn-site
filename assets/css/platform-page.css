@@ -32,10 +32,10 @@
 .pp-crumbs [aria-current] { color: var(--ink); }
 /* The one reviewer annotation (contract.reviewerNote). An annotation, never a
    caption: mono type, the alternate (coral) colour and its explicit mark in a box,
-   with an even dashed edge on every side (DESIGN.md Cards rule 1). Coral shade on
-   the light page and coral on the dark one both hold AA for this size. */
+   with an even dashed edge on every side (DESIGN.md Cards rule 1). The danger text
+   step (red-700 on light, red-400 on dark) holds AA for this size. */
 .pp-annot {
-  --annot: var(--coral-shade);
+  --annot: var(--danger-text);
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -49,7 +49,6 @@
 .pp-annot .pp-annot-mark { color: var(--annot); font-weight: 600; }
 .pp-annot-mark { padding: 0 var(--space-1); border: var(--stroke-hairline) solid var(--annot); border-radius: 2px; }
 @media (prefers-color-scheme: dark) {
-  .pp-annot { --annot: var(--coral); }
   .pp {
     --pp-blue: #7CAEFF;
     --pp-green: #4ADE80;
@@ -359,7 +358,7 @@
 
 /* The planned tag sits beside the diagram, on the dry fire only. */
 .pp-planned-tag { display: none; margin: 0 0 var(--space-3); font-weight: 600; }
-.pp-local .pp-planned-tag { color: var(--coral); }
+.pp-local .pp-planned-tag { color: var(--red-400); }
 .pp-local[data-scene="dry-fire"] [data-scene-planned="dry-fire"] { display: block; }
 
 /* The fan. Each profile is one spoke: a line from the relay outward at its own
@@ -461,9 +460,9 @@
   display: inline-block;
   margin-right: var(--space-2);
   padding: 0 var(--space-1);
-  border: var(--stroke-hairline) solid var(--coral);
+  border: var(--stroke-hairline) solid var(--red-400);
   border-radius: 2px;
-  color: var(--coral);
+  color: var(--red-400);
 }
 .pp-local .pp-more { margin-top: 0; }
 .pp-boundary { margin-top: var(--space-8); max-width: 42rem; }
