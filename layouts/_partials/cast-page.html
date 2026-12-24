@@ -71,6 +71,7 @@
         <section class="agent-section" aria-labelledby="compare-title">
           <div class="section-head"><h2 id="compare-title" class="h2">Compare product by product</h2></div>
           {{ partial "versus-grid.html" (dict "pages" .) }}
+          <p class="ui muted">Not your shortlist? <a href="{{ (site.GetPage "/compare").RelPermalink }}">See every comparison</a>.</p>
         </section>
         {{- end }}
 
@@ -83,6 +84,7 @@
               {{ partial "bubble.html" (dict "text" (printf "\"%s\"" .) "lead" "You say: " "variant" "mint" "tail" "left") }}
             </li>
           </ul>
+          <p class="ui muted">New to agent-driven posting? <a href="{{ (site.GetPage "/agents").RelPermalink }}">Wire up your agent</a>.</p>
         </section>
         {{- end }}
 
@@ -107,6 +109,7 @@
             <a class="button button-secondary" href="{{ $pg.RelPermalink }}">{{ .label }}</a>
             {{- end }}
           </p>
+          <p class="ui muted">Or browse <a href="{{ (site.GetPage "/resources").RelPermalink }}">Resources</a> for articles and videos, and start with the <a href="{{ (site.GetPage "/docs").RelPermalink }}">Docs</a> when you are ready to set up.</p>
         </section>
 
         {{- if gt (len $section.Pages) 1 }}
