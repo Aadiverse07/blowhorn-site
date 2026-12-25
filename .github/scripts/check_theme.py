@@ -367,7 +367,7 @@ def check_platform_soon_copy(root: Path) -> list[str]:
             for s in SENTENCE_SPLIT_RE.split(body)
             if PLATFORM_LABEL_RE.search(s) and names_platform(s)
         ]
-        rel = path.relative_to(root)
+        rel = path.relative_to(root).as_posix()
         problems += [
             f"{rel} calls a listed platform coming soon: {hit[:160]!r}" for hit in found
         ]
