@@ -121,26 +121,31 @@ export function d1Db(db) {
         .bind(new Date().toISOString(), token)
         .run();
     },
-    async insertSupportMessage(row) {
-      const res = await db
-        .prepare(
-          'INSERT INTO support_messages (name, email, subject, message, details, created_at, source_page, reason, contact_preference, diagnostics_reference, case_number, creation_proof) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)',
-        )
-        .bind(row.name, row.email, row.subject, row.message, row.details, row.created_at, row.source_page, row.reason, row.contact_preference, row.diagnostics_reference, row.case_number, row.creation_proof)
-        .run();
-      return res.meta && typeof res.meta.last_row_id === 'number' ? res.meta.last_row_id : null;
-    },
-    async insertSupportMessageOnce(row) {
-      // Reserve the submission and its case in one SQL operation. A separate
-      // lookup followed by an insert would race a concurrent retry.
-      const inserted = await db.prepare(
-        'INSERT INTO support_messages (name, email, subject, message, details, created_at, source_page, reason, contact_preference, diagnostics_reference, case_number, creation_proof, submission_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)'
-          + ' ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING RETURNING id',
-      ).bind(row.name, row.email, row.subject, row.message, row.details, row.created_at, row.source_page, row.reason, row.contact_preference, row.diagnostics_reference, row.case_number, row.creation_proof, row.submission_id).first();
-      if (inserted) return { created: true, row: { ...row, id: inserted.id } };
-      const existing = await db.prepare('SELECT * FROM support_messages WHERE submission_id = ?1').bind(row.submission_id).first();
-      if (!existing) throw new Error('Support submission could not be read back');
-      return { created: false, row: existing };
+    async reserveSupportMessage(row, { ip, window, limit }) {
+      // D1 batches commit both statements atomically. Insert only while the
+      // hourly bucket has capacity, and charge it only if that insert changed
+      // a row. Concurrent retries and new cases share the same capacity check.
+      const [reservation] = await db.batch([
+        db.prepare(
+          'INSERT INTO support_messages (name, email, subject, message, details, created_at, source_page, reason, contact_preference, diagnostics_reference, case_number, creation_proof, submission_id)'
+            + ' SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13'
+            + ' WHERE COALESCE((SELECT count FROM rate_limits WHERE ip = ?14 AND window = ?15), 0) < ?16'
+            + ' ON CONFLICT (submission_id) WHERE submission_id IS NOT NULL DO NOTHING RETURNING id',
+        ).bind(row.name, row.email, row.subject, row.message, row.details, row.created_at, row.source_page, row.reason, row.contact_preference, row.diagnostics_reference, row.case_number, row.creation_proof, row.submission_id, ip, window, limit),
+        db.prepare(
+          'INSERT INTO rate_limits (ip, window, count) SELECT ?1, ?2, 1 WHERE changes() = 1'
+            + ' ON CONFLICT (ip, window) DO UPDATE SET count = count + 1',
+        ).bind(ip, window),
+      ]);
+      const inserted = reservation.results[0];
+      if (inserted) return { status: 'created', id: inserted.id };
+      if (row.submission_id) {
+        // A previous submission is still retrievable even when the new-case
+        // budget is exhausted. The handler compares the normalized payload.
+        const existing = await db.prepare('SELECT * FROM support_messages WHERE submission_id = ?1').bind(row.submission_id).first();
+        if (existing) return { status: 'replay', row: existing };
+      }
+      return { status: 'rate_limited' };
     },
     async markSupportForwarded(id, at = new Date().toISOString()) {
       await db
@@ -844,20 +849,15 @@ export function createHandler(db, options = {}) {
       }
       const validSupport = validateSupport(supportFields);
       if (validSupport.error) return fail(request, 400, validSupport.error, validSupport.sourcePage || supportFields.source_page);
-      const minute = Math.floor(Date.now() / 60000);
-      // Keyed apart from the per-minute rows. The window is the hour's last minute,
-      // so the scheduled prune keeps the count until the hour is over.
-      const sent = await db.rateHit(`support:${clientIp(request)}`, minute - (minute % 60) + 59);
-      if (sent > SUPPORT_LIMIT_PER_HOUR) {
-        return fail(request, 429, 'Too many support messages. Try again in an hour.', validSupport.sourcePage);
-      }
+      const now = Date.now();
+      const minute = Math.floor(now / 60000);
       const row = {
         name: validSupport.name,
         email: validSupport.email,
         subject: validSupport.subject,
         message: validSupport.message,
         details: validSupport.details,
-        created_at: new Date().toISOString(),
+        created_at: new Date(now).toISOString(),
         source_page: validSupport.sourcePage,
         reason: validSupport.reason,
         contact_preference: validSupport.contactPreference,
@@ -866,27 +866,31 @@ export function createHandler(db, options = {}) {
         creation_proof: randomCreationProof(),
         submission_id: validSupport.submissionId || null,
       };
-      let supportId = null;
+      let supportId;
       try {
-        if (row.submission_id) {
-          const reservation = await db.insertSupportMessageOnce(row);
-          if (!reservation.created) {
-            if (!sameSupportSubmission(reservation.row, row)) {
-              return fail(request, 409, 'This submission ID belongs to a different support message.', validSupport.sourcePage);
-            }
-            // The original request owns the first forward. If it was interrupted,
-            // cron will replay its existing case and creation proof.
-            return supportSuccess(request, reservation.row.case_number);
-          }
-          supportId = reservation.row.id;
-        } else {
-          supportId = await db.insertSupportMessage(row);
+        const reservation = await db.reserveSupportMessage(row, {
+          ip: `support:${clientIp(request)}`,
+          // The hour's last minute keeps the bucket alive through cron prunes.
+          window: minute - (minute % 60) + 59,
+          limit: SUPPORT_LIMIT_PER_HOUR,
+        });
+        if (reservation.status === 'rate_limited') {
+          return fail(request, 429, 'Too many support messages. Try again in an hour.', validSupport.sourcePage);
         }
+        if (reservation.status === 'replay') {
+          if (!sameSupportSubmission(reservation.row, row)) {
+            return fail(request, 409, 'This submission ID belongs to a different support message.', validSupport.sourcePage);
+          }
+          // The original request owns the first forward. If it was interrupted,
+          // cron will replay its existing case and creation proof.
+          return supportSuccess(request, reservation.row.case_number);
+        }
+        supportId = reservation.id;
       } catch {
         return fail(request, 500, 'Something went wrong.', validSupport.sourcePage);
       }
       const forwarded = await forwardSupport(forward, row);
-      if (forwarded.attempted && supportId !== null) {
+      if (forwarded.attempted) {
         try {
           if (forwarded.ok) await db.markSupportForwarded(supportId);
           else await recordFailure(db, { id: supportId, forward_attempts: 0 }, forwarded.status, Date.now());

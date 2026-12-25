@@ -24,8 +24,11 @@ address. The checks that come first are unchanged: body size, the honeypot
 (a filled `website` field sends nothing), validation and the per-IP rate
 limit. There is no Turnstile in this Worker today.
 
-`/api/support` also allows 5 messages per address in each clock hour, because
-every message becomes a Cloud case. Past that it answers 429 and stores nothing.
+`/api/support` also allows 5 new cases per address in each clock hour. Once
+that budget is used, new submissions receive 429 and store nothing. An
+identical retry of an existing submission still succeeds without spending
+another hourly slot. All requests continue to count toward the per-minute
+limit.
 
 The send never fails or slows the signup. The visitor gets the same 200 JSON
 or 303 redirect whether the email is sent, fails, throws or is skipped. It
@@ -128,11 +131,14 @@ proof. 0006 adds the retry bookkeeping (`forward_attempts`,
 `forward_last_status`, `next_forward_at`). Empty identity stays empty,
 never a placeholder email.
 
-0009 adds a unique index on the optional submission ID. The Worker inserts
-the record atomically before forwarding; a concurrent replay reads the
-original case and returns success. If the original request fails after
-insertion, the scheduled retry forwards that same case and creation proof.
-Existing rows and clients that omit the ID keep their existing behavior.
+0009 adds a unique index on the optional submission ID. A D1 batch inserts
+the case only when the hourly bucket has capacity and increments the bucket
+only when a new record was inserted. Both writes commit together. A concurrent
+replay reads the original case and returns success, even when the quota is
+full. Reusing the ID with different content returns 409 without charging the
+hourly bucket. If the original request fails after insertion, the scheduled
+retry forwards that same case and creation proof. Clients that omit the ID
+still create a new case and consume a slot for each accepted submission.
 
 The website generates an ID before sending the form, temporarily disables
 the submit button, and remembers the pending ID and a SHA-256 fingerprint
