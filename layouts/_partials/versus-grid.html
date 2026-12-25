@@ -41,7 +41,7 @@
     {{- end -}}
   {{- end -}}
 {{- end -}}
-<ul class="agent-grid">
+<ul class="agent-grid versus-grid">
   {{- range $i, $pg := $pages }}
   <li>
     <a class="agent-tile {{ partial "card-variant.html" (dict "i" $i "grid" "agent-grid" "n" (len $pages)) }}" href="{{ .RelPermalink }}">
