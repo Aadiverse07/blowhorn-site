@@ -1056,6 +1056,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .plat-deck-stage {
   position: relative;
+  container-type: inline-size;
   overflow-x: clip;
   touch-action: pan-y;
   -webkit-user-select: none;
@@ -1069,7 +1070,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   justify-self: center;
   width: var(--deck-card-w);
   z-index: calc(10 - var(--a));
-  transform: translateX(calc(var(--o) * var(--deck-step) + var(--deck-drag, 0px))) scale(calc(1 - var(--a) * 0.12));
+  transform: translateX(calc(var(--x, calc(var(--o) * var(--deck-step))) + var(--deck-drag, 0px))) scale(calc(1 - var(--a) * 0.12));
   transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.5s ease;
   cursor: pointer;
 }
@@ -1092,6 +1093,17 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .plat-deck-card:where(:not([data-o="0"]):not([data-o="-1"]):not([data-o="1"]):not([data-o="-2"]):not([data-o="2"]))[data-o^="-"] { --o: -3; }
 .plat-deck.is-dragging .plat-deck-card { transition: none; }
+/* From 820px up, the cards two steps out stop at the stage's edge, so their
+   logos are not cut off when the stage is narrower than the fan. 50cqw is
+   half the stage's width (the stage is the container) and 38% half the
+   card's width once scaled to 0.76; the card keeps 4px from the edge. Their
+   logos move to the outer edge too, as the neighbors' do. */
+@media (min-width: 820px) {
+  .plat-deck-card[data-o="2"] { --x: min(calc(2 * var(--deck-step)), calc(50cqw - 38% - 4px)); }
+  .plat-deck-card[data-o="-2"] { --x: max(calc(-2 * var(--deck-step)), calc(38% + 4px - 50cqw)); }
+  .plat-deck-card[data-o="2"] .plat-deck-head .logo-tile { transform: translateX(calc(100cqw + var(--deck-pad) - 4px - 100%)); }
+  .plat-deck-card[data-o="-2"] .plat-deck-head .logo-tile { transform: translateX(calc(4px - var(--deck-pad))); }
+}
 /* Side cards keep an opaque face and their logo; only the detail fades,
    so the reader sees where to go next without reading two lists at once. */
 .plat-deck-card:not([data-o="0"]) .plat-deck-via,
