@@ -3307,6 +3307,8 @@ a.card.docs-card > * { margin-top: 0; }
 .prose.prose-fluid { max-width: none; }
 .prose-fluid > :is(p, ul, ol, dl, blockquote, h2, h3, h4, h5, h6, .section-index) { max-width: var(--text-measure); }
 .agent-cta p { margin-inline: auto; }
+/* The button row is a paragraph too, but it is not running text. */
+.agent-cta p.actions { max-width: none; }
 
 /* Inline copy for runnable `blowhorn ...` commands in prose (assets/js/code-card.js) */
 .code-copy-inline {
