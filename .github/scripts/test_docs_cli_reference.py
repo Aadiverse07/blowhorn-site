@@ -10,6 +10,7 @@ Run with `make test-scripts` (CI runs it too).
 """
 
 import os
+import shutil
 import subprocess
 import tempfile
 import textwrap
@@ -79,9 +80,16 @@ class DmgSyncDocs(unittest.TestCase):
         self.bin = tempfile.TemporaryDirectory()
         self.calls = Path(self.bin.name, "calls")
         gh = Path(self.bin.name, "gh")
-        gh.write_text(f'#!/bin/sh\necho "$@" >> "{self.calls}"\n')
+        gh.write_text(f'#!/bin/sh\necho "$@" >> "{self.calls.as_posix()}"\n')
         gh.chmod(0o755)
-        self.env = {"PATH": f"{self.bin.name}:{os.environ['PATH']}", "GH_TOKEN": "test"}
+        path_parts = [self.bin.name]
+        if os.name == "nt":
+            # Keep make and the bash it spawns on the same MSYS2 runtime so env vars (VERSION, DRAFT) propagate.
+            make_bin = shutil.which("make")
+            if make_bin:
+                path_parts.append(str(Path(make_bin).parent))
+        path_parts.append(os.environ["PATH"])
+        self.env = {"PATH": os.pathsep.join(path_parts), "GH_TOKEN": "test"}
 
     def tearDown(self):
         self.bin.cleanup()
