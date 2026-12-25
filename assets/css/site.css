@@ -565,7 +565,7 @@ body.docs { --measure: var(--measure-docs); }
 }
 .mm-trigger:hover,
 .mm-top:hover,
-.mm-top[aria-current="page"],
+.mm-top[aria-current],
 .mm-item.is-open > .mm-trigger { color: var(--link); background: var(--glass-sheen); }
 .mm-chev {
   width: 7px;
