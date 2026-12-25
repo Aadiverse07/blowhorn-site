@@ -3086,7 +3086,9 @@ body { background: var(--surface); }
 .agent-section .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .agent-section > .section-head + .body-lg { margin-top: var(--intro-gap); }
 .agent-section > .body-lg + .agent-prompts,
-.agent-section > :not(.section-head) + .actions { margin-top: var(--grid-gap); }
+.agent-section > :not(.section-head) + .actions,
+.agent-section > .agent-grid + p.muted,
+.agent-section > .agent-prompts + p.muted { margin-top: var(--grid-gap); }
 .agent-cta .actions { justify-content: center; }
 @media (max-width: 639px) { .agent-section .actions { justify-content: center; } }
 /* Related-page labels come from data and can outrun a 320px screen: let
