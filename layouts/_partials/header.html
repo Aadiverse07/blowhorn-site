@@ -7,14 +7,27 @@
   Enter or Space opens a group, Escape closes it, a mouse can also hover.
   Without the script, hover and keyboard focus still open each panel, and on
   small screens the groups are listed open. */ -}}
+{{- $here := .RelPermalink -}}
 {{- $useCases := hugo.Data.use_cases.use_cases -}}
 {{- $solutions := hugo.Data.solutions.solutions -}}
 {{- $compare := site.GetPage "/compare" -}}
 {{- $agents := site.GetPage "/agents" -}}
 {{- $tells := hugo.Data.tells -}}
 {{- $tellsURL := partial "tells-link.html" (dict "placement" "nav") -}}
+{{- $integrationsURL := "integrations/" | relURL -}}
+{{- $pricingURL := "pricing/" | relURL -}}
+{{- $cliURL := "ai/blowhorn-axi/" | relURL -}}
+{{- $mcpURL := "ai/mcp/" | relURL -}}
+{{- $docsURL := (site.GetPage "/docs").RelPermalink -}}
+{{- $videosURL := (site.GetPage "/resources/videos").RelPermalink -}}
+{{- $articlesURL := (site.GetPage "/resources/articles").RelPermalink -}}
+{{- $fieldManualURL := (site.GetPage "/field-manual").RelPermalink -}}
+{{- $helpURL := (site.GetPage "/docs/reference/support").RelPermalink -}}
+{{- $supportURL := (site.GetPage "/support").RelPermalink -}}
+{{- $majorURL := (site.GetPage "/major").RelPermalink -}}
+{{- $brandURL := (site.GetPage "/brand").RelPermalink -}}
 {{- define "_partials/mm-link.html" -}}
-<li><a class="mm-link" href="{{ .href }}"><span class="mm-link-title">{{ .title }}</span>{{ with .desc }}<span class="mm-link-desc">{{ . }}</span>{{ end }}</a></li>
+<li><a class="mm-link" href="{{ .href }}"{{ with .current }} aria-current="{{ . }}"{{ end }}><span class="mm-link-title">{{ .title }}</span>{{ with .desc }}<span class="mm-link-desc">{{ . }}</span>{{ end }}</a></li>
 {{- end -}}
 <header class="site-header">
       <div class="wrap">
@@ -47,13 +60,13 @@
                     <span class="mm-card-desc">Your queue from any browser, at cloud.blowhorn.ai</span>
                     <span class="mm-card-arrow" aria-hidden="true"></span>
                   </a></li>
-                  <li><a class="mm-card card-dispatch" href="{{ "ai/blowhorn-axi/" | relURL }}">
+                  <li><a class="mm-card card-dispatch" href="{{ $cliURL }}"{{ if hasPrefix $here $cliURL }} aria-current="{{ if eq $here $cliURL }}page{{ else }}true{{ end }}"{{ end }}>
                     {{ partial "interface-art.html" "cli" }}
                     <span class="mm-card-title">Command line</span>
                     <span class="mm-card-desc">Every action as a command: for you, scripts and agents</span>
                     <span class="mm-card-arrow" aria-hidden="true"></span>
                   </a></li>
-                  <li><a class="mm-card card-field" href="{{ "ai/mcp/" | relURL }}">
+                  <li><a class="mm-card card-field" href="{{ $mcpURL }}"{{ if hasPrefix $here $mcpURL }} aria-current="{{ if eq $here $mcpURL }}page{{ else }}true{{ end }}"{{ end }}>
                     {{ partial "interface-art.html" "mcp" }}
                     <span class="mm-card-title">MCP server</span>
                     <span class="mm-card-desc">Plug Blowhorn into Claude and other AI assistants</span>
@@ -69,7 +82,8 @@
                   <p class="mm-group-title"><a href="{{ "for/" | relURL }}">By role</a></p>
                   <ul class="mm-links">
                     {{- range sort hugo.Data.roles.roles "weight" }}
-                    {{- partial "mm-link.html" (dict "href" (printf "for/%s/" .slug | relURL) "title" .name) }}
+                    {{- $u := printf "for/%s/" .slug | relURL }}
+                    {{- partial "mm-link.html" (dict "href" $u "title" .name "current" (cond (eq $here $u) "page" "")) }}
                     {{- end }}
                   </ul>
                 </div>
@@ -77,7 +91,8 @@
                   <p class="mm-group-title"><a href="{{ "use-cases/" | relURL }}">By use case</a></p>
                   <ul class="mm-links">
                     {{- range sort $useCases "weight" }}
-                    {{- partial "mm-link.html" (dict "href" (printf "use-cases/%s/" .slug | relURL) "title" .name) }}
+                    {{- $u := printf "use-cases/%s/" .slug | relURL }}
+                    {{- partial "mm-link.html" (dict "href" $u "title" .name "current" (cond (eq $here $u) "page" "")) }}
                     {{- end }}
                   </ul>
                 </div>
@@ -85,45 +100,46 @@
                   <p class="mm-group-title"><a href="{{ "solutions/" | relURL }}">By category</a></p>
                   <ul class="mm-links">
                     {{- range sort $solutions "weight" }}
-                    {{- partial "mm-link.html" (dict "href" (printf "solutions/%s/" .slug | relURL) "title" .name) }}
+                    {{- $u := printf "solutions/%s/" .slug | relURL }}
+                    {{- partial "mm-link.html" (dict "href" $u "title" .name "current" (cond (eq $here $u) "page" "")) }}
                     {{- end }}
                   </ul>
                 </div>
                 <div class="mm-group">
                   <p class="mm-group-title"><a href="{{ "ai/" | relURL }}">AI native</a></p>
                   <ul class="mm-links">
-                    {{- partial "mm-link.html" (dict "href" $agents.RelPermalink "title" "Agentic AI marketing" "desc" "Let your AI agent run the launch") }}
+                    {{- partial "mm-link.html" (dict "href" $agents.RelPermalink "title" "Agentic AI marketing" "desc" "Let your AI agent run the launch" "current" (cond (eq $here $agents.RelPermalink) "page" "")) }}
                   </ul>
                 </div>
                 <div class="mm-group">
                   <p class="mm-group-title">Works with</p>
                   <ul class="mm-links mm-compact">
                     {{- range $agents.Pages.ByWeight }}
-                    {{- partial "mm-link.html" (dict "href" .RelPermalink "title" .Params.tool) }}
+                    {{- partial "mm-link.html" (dict "href" .RelPermalink "title" .Params.tool "current" (cond (eq $here .RelPermalink) "page" "")) }}
                     {{- end }}
                   </ul>
                 </div>
               </div>
             </li>
-            <li class="mm-item"><a class="mm-top" href="{{ "integrations/" | relURL }}">Integrations</a></li>
-            <li class="mm-item"><a class="mm-top" href="{{ $compare.RelPermalink }}">Compare</a></li>
+            <li class="mm-item"><a class="mm-top" href="{{ $integrationsURL }}"{{ if hasPrefix $here $integrationsURL }} aria-current="{{ if eq $here $integrationsURL }}page{{ else }}true{{ end }}"{{ end }}>Integrations</a></li>
+            <li class="mm-item"><a class="mm-top" href="{{ $compare.RelPermalink }}"{{ if hasPrefix $here $compare.RelPermalink }} aria-current="{{ if eq $here $compare.RelPermalink }}page{{ else }}true{{ end }}"{{ end }}>Compare</a></li>
             <li class="mm-item">
               <button type="button" class="mm-trigger" aria-expanded="false" aria-controls="mm-resources">Resources<span class="mm-chev" aria-hidden="true"></span></button>
               <div class="mm-panel mm-panel-links" id="mm-resources">
                 <ul class="mm-links mm-cols-3">
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/docs").RelPermalink "title" "Docs" "desc" "Set up, how-to guides and reference") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/resources/videos").RelPermalink "title" "Videos" "desc" "Short films and walkthroughs") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/resources/articles").RelPermalink "title" "Articles" "desc" "Product intelligence and tips") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/field-manual").RelPermalink "title" "Field Manual" "desc" "What each feed rewards and punishes") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/docs/reference/support").RelPermalink "title" "Get help" "desc" "Support and troubleshooting") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/support").RelPermalink "title" "Support" "desc" "Contact the team, or start with the docs") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/major").RelPermalink "title" "Meet Major" "desc" "Our mascot and his troops") }}
-                  {{- partial "mm-link.html" (dict "href" (site.GetPage "/brand").RelPermalink "title" "Brand" "desc" "Logo, colors and the brand kit") }}
+                  {{- partial "mm-link.html" (dict "href" $docsURL "title" "Docs" "desc" "Set up, how-to guides and reference" "current" (cond (eq $here $docsURL) "page" (cond (and (hasPrefix $here $docsURL) (ne $here $helpURL)) "true" ""))) }}
+                  {{- partial "mm-link.html" (dict "href" $videosURL "title" "Videos" "desc" "Short films and walkthroughs" "current" (cond (eq $here $videosURL) "page" (cond (hasPrefix $here $videosURL) "true" ""))) }}
+                  {{- partial "mm-link.html" (dict "href" $articlesURL "title" "Articles" "desc" "Product intelligence and tips" "current" (cond (eq $here $articlesURL) "page" (cond (hasPrefix $here $articlesURL) "true" ""))) }}
+                  {{- partial "mm-link.html" (dict "href" $fieldManualURL "title" "Field Manual" "desc" "What each feed rewards and punishes" "current" (cond (eq $here $fieldManualURL) "page" (cond (hasPrefix $here $fieldManualURL) "true" ""))) }}
+                  {{- partial "mm-link.html" (dict "href" $helpURL "title" "Get help" "desc" "Support and troubleshooting" "current" (cond (eq $here $helpURL) "page" "")) }}
+                  {{- partial "mm-link.html" (dict "href" $supportURL "title" "Support" "desc" "Contact the team, or start with the docs" "current" (cond (eq $here $supportURL) "page" "")) }}
+                  {{- partial "mm-link.html" (dict "href" $majorURL "title" "Meet Major" "desc" "Our mascot and his troops" "current" (cond (eq $here $majorURL) "page" "")) }}
+                  {{- partial "mm-link.html" (dict "href" $brandURL "title" "Brand" "desc" "Logo, colors and the brand kit" "current" (cond (eq $here $brandURL) "page" "")) }}
                   {{- partial "mm-link.html" (dict "href" $tellsURL "title" $tells.nav.label "desc" "Free check: what sites can see about your browser") }}
                 </ul>
               </div>
             </li>
-            <li class="mm-item"><a class="mm-top" href="{{ "pricing/" | relURL }}">Pricing</a></li>
+            <li class="mm-item"><a class="mm-top" href="{{ $pricingURL }}"{{ if hasPrefix $here $pricingURL }} aria-current="{{ if eq $here $pricingURL }}page{{ else }}true{{ end }}"{{ end }}>Pricing</a></li>
             <li class="mm-item mm-item-download">{{ partial "download-button.html" (dict "kind" "secondary" "class" "mm-download") }}</li>
           </ul>
         </nav>
