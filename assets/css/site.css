@@ -1415,7 +1415,13 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
   margin: 0;
   padding: var(--space-3) var(--space-4);
   font-size: 16px; line-height: 24px;
+  /* Same colour as .bubble-fill, set on the text's own box so contrast
+     checkers read the mint fill, not the page behind it. */
+  background: var(--bubble-fill);
+  border-radius: var(--bubble-radius);
 }
+/* Links inside agent page text are underlined, so colour is not the only cue. */
+.agent-section p:not(.actions) a { text-decoration: underline; text-underline-offset: 2px; }
 @media (prefers-color-scheme: dark) {
   .agent-prompts .bubble { --bubble-lift: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4)); }
 }
