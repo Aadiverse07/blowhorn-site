@@ -565,6 +565,7 @@ body.docs { --measure: var(--measure-docs); }
 }
 .mm-trigger:hover,
 .mm-top:hover,
+.mm-top[aria-current="page"],
 .mm-item.is-open > .mm-trigger { color: var(--link); background: var(--glass-sheen); }
 .mm-chev {
   width: 7px;
@@ -638,9 +639,11 @@ body.docs { --measure: var(--measure-docs); }
   color: var(--ink);
 }
 .mm-link:hover,
-.mm-link:focus-visible { background: var(--glass-sheen); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-rim); }
+.mm-link:focus-visible,
+.mm-link[aria-current="page"] { background: var(--glass-sheen); color: var(--ink); box-shadow: inset 0 0 0 1px var(--glass-rim); }
 .mm-link-title { font-size: 14px; line-height: 20px; font-weight: 600; }
-.mm-link:hover .mm-link-title { color: var(--link); }
+.mm-link:hover .mm-link-title,
+.mm-link[aria-current="page"] .mm-link-title { color: var(--link); }
 .mm-link-desc { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 .mm-compact .mm-link { padding-block: 6px; }
 
@@ -665,7 +668,8 @@ body.docs { --measure: var(--measure-docs); }
   .mm-panel .card-field { --card-bg: var(--surface-tint); --card-chip: var(--surface); }
 }
 .mm-card-title { grid-row: 2; grid-column: 1; font-size: 15px; line-height: 21px; font-weight: 700; padding-right: var(--space-6); }
-.mm-card:hover .mm-card-title { color: var(--link); }
+.mm-card:hover .mm-card-title,
+.mm-card[aria-current="page"] .mm-card-title { color: var(--link); }
 .mm-card-desc { font-size: 13px; line-height: 18px; color: var(--ink-muted); }
 /* Chrome logo on the Browser extension card: same asset and drop-shadow
    treatment as .download-icon on /download/, sized for the miniature art. */
@@ -1004,6 +1008,7 @@ body.docs { --measure: var(--measure-docs); }
   .mm-trigger:hover,
   .mm-top:hover,
   .mm-item.is-open > .mm-trigger { background: transparent; }
+  .mm-top[aria-current="page"] { background: transparent; color: var(--link); }
   .mm-panel,
   .mm-panel-wide {
     position: static;
@@ -1023,6 +1028,12 @@ body.docs { --measure: var(--measure-docs); }
   .mm-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mm-link { margin-inline: 0; padding-inline: 0; min-height: 44px; align-content: center; }
   .mm-link:hover, .mm-link:focus-visible { box-shadow: none; background: transparent; }
+  .mm-link[aria-current="page"] {
+    padding-inline: var(--space-3);
+    background: var(--glass-sheen);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--glass-rim);
+  }
 }
 @media (min-width: 600px) and (max-width: 1079px) {
   .mm-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
