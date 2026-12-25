@@ -121,7 +121,7 @@
                 </div>
               </div>
             </li>
-            <li class="mm-item"><a class="mm-top" href="{{ $integrationsURL }}"{{ if hasPrefix $here $integrationsURL }} aria-current="page"{{ end }}>Integrations</a></li>
+            <li class="mm-item"><a class="mm-top" href="{{ $integrationsURL }}"{{ if hasPrefix $here $integrationsURL }} aria-current="{{ if eq $here $integrationsURL }}page{{ else }}true{{ end }}"{{ end }}>Integrations</a></li>
             <li class="mm-item"><a class="mm-top" href="{{ $compare.RelPermalink }}"{{ if hasPrefix $here $compare.RelPermalink }} aria-current="page"{{ end }}>Compare</a></li>
             <li class="mm-item">
               <button type="button" class="mm-trigger" aria-expanded="false" aria-controls="mm-resources">Resources<span class="mm-chev" aria-hidden="true"></span></button>
