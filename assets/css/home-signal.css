@@ -121,58 +121,9 @@
    script in layouts/_partials/machines-rotation-head.html picks one and
    the [data-machines-only] CSS there shows only it. Panels are black like
    the cast scenes, so the art blends in. See docs/machines-variants.md. */
-/* Battalion Map head: the heading is centered, and the "How it works" label
-   sits above it so that its last letter ends exactly where the heading's
-   text starts (issue #1224). The head is a three-column grid: the middle
-   column is exactly as wide as the heading (max-content, never wider than
-   the head), the two outer columns share the rest, so the heading stays
-   centered. The label lives in the left outer column, right-aligned, so its
-   right edge is the heading's left edge. Outer tracks are minmax(0, 1fr), so
-   the label never changes the track sizes; it overflows leftward into the
-   free space instead. The negative margin cancels the trailing letter-spacing
-   so the visible "S" (not its spacing) meets the heading edge. */
-html[data-machines="battalion-map"] #how .section-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr);
-  margin-inline: auto;
-  text-align: center;
-}
-html[data-machines="battalion-map"] #how .section-head > .label {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: end;
-  margin-right: -0.14em;
-  white-space: nowrap;
-  text-align: right;
-}
-html[data-machines="battalion-map"] #how .section-head > h2 { grid-column: 2; grid-row: 2; }
-html[data-machines="battalion-map"] #how .section-head > .body-lg {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  justify-self: center;
-  margin-inline: auto;
-}
-/* On phones the heading is nearly as wide as the screen, so there is no room
-   to its left for the label (it would run off the screen). At 36rem and below
-   the label sits directly above the first letter of the heading instead; above
-   it, the label stays inside the page gutter (16px at 576px, wider after). */
-@media (max-width: 36rem) {
-  html[data-machines="battalion-map"] #how .section-head > .label {
-    grid-column: 2;
-    justify-self: start;
-    margin-right: 0;
-    text-align: left;
-  }
-  /* Below about 365px the heading no longer fits on one line. Wrapped lines
-     are centered, so the first line would start right of the label. Keep the
-     heading on one line, shrinking it a little on the narrowest phones
-     (32px down to about 27px at 320px), so the label always meets its first
-     letter. */
-  html[data-machines="battalion-map"] #how .section-head > h2 {
-    font-size: min(2rem, calc((100vw - 2.1rem) / 10.5));
-    white-space: nowrap;
-  }
-}
+html[data-machines="battalion-map"] #how .section-head { margin-inline: auto; text-align: center; }
+html[data-machines="battalion-map"] #how .section-head > .label,
+html[data-machines="battalion-map"] #how .section-head .body-lg { margin-inline: auto; }
 .machines-card {
   border-radius: 14px;
   padding: var(--card-pad);
