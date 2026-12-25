@@ -483,6 +483,21 @@ test('scheduled cleanup prunes expired buckets while preserving active and futur
   assert.equal(db.hits.get(`192.0.2.1|${currentWindow + 1}`), 3);
 });
 
+test('scheduled cleanup keeps the support count until its hour ends', async (t) => {
+  const hourStart = Date.UTC(2026, 11, 25, 10);
+  t.mock.timers.enable({ apis: ['Date'], now: hourStart });
+  const db = fakeDb();
+  const handle = createHandler(db);
+  const send = () => handle(post('/api/support', supportBody(), { 'cf-connecting-ip': '203.0.113.9' }));
+  for (let i = 0; i < 5; i += 1) await send();
+  t.mock.timers.setTime(hourStart + 45 * 60000);
+  await createScheduledHandler(db)({ scheduledTime: Date.now() });
+  assert.equal((await send()).status, 429);
+  t.mock.timers.setTime(hourStart + 60 * 60000);
+  await createScheduledHandler(db)({ scheduledTime: Date.now() });
+  assert.equal((await send()).status, 200);
+});
+
 test('scheduled cleanup falls back to clock when event scheduledTime is missing or invalid', async () => {
   const db = fakeDb();
   const simulatedNow = 120000000; // window 2000
@@ -1076,15 +1091,14 @@ test('the forward sends the full name as typed', async () => {
   assert.equal(db.supportRows[0].forwarded_at, null);
 });
 
-test('support shares the per-IP rate limit', async () => {
+test('support allows five messages an hour from one address', async () => {
   const db = fakeDb();
   const handle = createHandler(db);
-  let last;
-  for (let i = 0; i < 31; i += 1) {
-    last = await handle(post('/api/support', supportBody(), { 'cf-connecting-ip': '203.0.113.9' }));
-  }
-  assert.equal(last.status, 429);
-  assert.equal(db.supportRows.length, 30);
+  const send = (ip) => handle(post('/api/support', supportBody(), { 'cf-connecting-ip': ip }));
+  for (let i = 0; i < 5; i += 1) assert.equal((await send('203.0.113.9')).status, 200);
+  assert.equal((await send('203.0.113.9')).status, 429);
+  assert.equal(db.supportRows.length, 5);
+  assert.equal((await send('203.0.113.10')).status, 200);
 });
 
 
