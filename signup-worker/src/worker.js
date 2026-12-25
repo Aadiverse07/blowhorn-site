@@ -27,6 +27,8 @@ export const THANKS_URL = `${SITE_ORIGIN}/coming-soon/thanks/`;
 export const SUPPORT_THANKS_URL = `${SITE_ORIGIN}/support/thanks/`;
 
 const RATE_LIMIT_PER_MINUTE = 30;
+// Each support message becomes a Cloud case, so it has a tighter hourly budget.
+const SUPPORT_LIMIT_PER_HOUR = 5;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TOPIC_RE = /^[a-z0-9-]{1,40}$/;
 const TOKEN_RE = /^[A-Za-z0-9_-]+$/;
@@ -842,6 +844,13 @@ export function createHandler(db, options = {}) {
       }
       const validSupport = validateSupport(supportFields);
       if (validSupport.error) return fail(request, 400, validSupport.error, validSupport.sourcePage || supportFields.source_page);
+      const minute = Math.floor(Date.now() / 60000);
+      // Keyed apart from the per-minute rows. The window is the hour's last minute,
+      // so the scheduled prune keeps the count until the hour is over.
+      const sent = await db.rateHit(`support:${clientIp(request)}`, minute - (minute % 60) + 59);
+      if (sent > SUPPORT_LIMIT_PER_HOUR) {
+        return fail(request, 429, 'Too many support messages. Try again in an hour.', validSupport.sourcePage);
+      }
       const row = {
         name: validSupport.name,
         email: validSupport.email,

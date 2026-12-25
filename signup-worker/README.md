@@ -24,6 +24,9 @@ address. The checks that come first are unchanged: body size, the honeypot
 (a filled `website` field sends nothing), validation and the per-IP rate
 limit. There is no Turnstile in this Worker today.
 
+`/api/support` also allows 5 messages per address in each clock hour, because
+every message becomes a Cloud case. Past that it answers 429 and stores nothing.
+
 The send never fails or slows the signup. The visitor gets the same 200 JSON
 or 303 redirect whether the email is sent, fails, throws or is skipped. It
 runs under `ctx.waitUntil` (awaited inline only when there is no `ctx`, as
