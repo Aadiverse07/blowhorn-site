@@ -122,6 +122,7 @@
    the [data-machines-only] CSS there shows only it. Panels are black like
    the cast scenes, so the art blends in. See docs/machines-variants.md. */
 html[data-machines="battalion-map"] #how .section-head { margin-inline: auto; text-align: center; }
+html[data-machines="battalion-map"] #how .section-head > .label,
 html[data-machines="battalion-map"] #how .section-head .body-lg { margin-inline: auto; }
 .machines-card {
   border-radius: 14px;
