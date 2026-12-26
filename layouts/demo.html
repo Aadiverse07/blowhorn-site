@@ -71,23 +71,23 @@
             </li>
             {{- end }}
           </ul>
-          <form class="section-body" data-demo-form>
-            <p>
-              <label for="demo-custom-text">Write your own post</label><br>
+          <form class="section-body demo-form" data-demo-form>
+            <p class="demo-form-field">
+              <label for="demo-custom-text">Write your own post</label>
               <textarea id="demo-custom-text" rows="3" maxlength="280" placeholder="Say it once, and let the queue carry it."></textarea>
             </p>
-            <p>
-              <label for="demo-custom-platform">Platform</label><br>
-              <select id="demo-custom-platform">
+            <p class="demo-form-field">
+              <label for="demo-custom-platform">Platform</label>
+              <span class="support-select"><select id="demo-custom-platform">
                 <option>LinkedIn</option>
                 <option>X</option>
                 <option>Bluesky</option>
                 <option>Reddit</option>
                 <option>Hacker News</option>
                 <option>Slack</option>
-              </select>
+              </select></span>
             </p>
-            <p><button type="submit" class="button button-secondary">Add to queue</button></p>
+            <p class="demo-form-actions"><button type="submit" class="button button-secondary">Add to queue</button></p>
           </form>
           <div class="card card-plain section-body">
             <h3 class="h3">Your queue</h3>

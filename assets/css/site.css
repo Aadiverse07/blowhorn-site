@@ -4950,6 +4950,27 @@ img[role="button"] { cursor: pointer; }
   pointer-events: none;
 }
 
+/* Demo page: the "write your own post" form. */
+.demo-form { display: grid; gap: var(--stack-gap); max-width: 44rem; }
+.demo-form-field { margin: 0; display: grid; gap: var(--space-2); }
+.demo-form-field label { color: var(--ink); font-weight: 500; }
+.demo-form textarea,
+.demo-form select {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--glass-field);
+  color: var(--ink);
+  font: 500 15px/22px var(--font-sans);
+}
+.demo-form select { min-height: 48px; padding-right: var(--space-8); }
+.demo-form textarea { resize: vertical; }
+.demo-form textarea::placeholder { color: var(--ink-muted); }
+.demo-form textarea:focus-visible,
+.demo-form select:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.demo-form-actions { margin: 0; }
+
 /* Pagefind Cmd/Ctrl+K search modal (#922, #942) */
 .pagefind-modal[hidden] { display: none; }
 .pagefind-modal {
