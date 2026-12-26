@@ -15,6 +15,39 @@ def resolve_command(name: str, *, path: str | None = None) -> str:
     return shutil.which(name, path=path) or name
 
 
+def resolve_bash() -> str:
+    """Resolve bash explicitly, preferring Git Bash over Windows WSL stub launchers."""
+    if not _is_windows():
+        return shutil.which("bash") or "bash"
+    candidates: list[Path] = []
+    git_bin = shutil.which("git")
+    if git_bin:
+        git_root = Path(git_bin).resolve().parents[1]
+        # Prefer usr/bin/bash.exe over bin/bash.exe: Git's bin/bash.exe wrapper
+        # prepends /usr/bin to PATH, which shadows test stubs like `sleep`.
+        candidates.extend([git_root / "usr" / "bin" / "bash.exe", git_root / "bin" / "bash.exe"])
+    candidates.extend([
+        Path(r"C:\Program Files\Git\usr\bin\bash.exe"),
+        Path(r"C:\Program Files\Git\bin\bash.exe"),
+        Path(r"C:\Program Files (x86)\Git\usr\bin\bash.exe"),
+        Path(r"C:\Program Files (x86)\Git\bin\bash.exe"),
+    ])
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not entry:
+            continue
+        found = shutil.which("bash", path=entry)
+        if not found:
+            continue
+        lower = found.lower().replace("/", "\\")
+        if any(s in lower for s in ("\\windows\\system32\\", "\\windows\\syswow64\\", "\\windowsapps\\")):
+            continue
+        return found
+    return shutil.which("bash") or "bash"
+
+
 def command_argv(name: str, *args: str, path: str | None = None) -> list[str]:
     """Build argv for *name* + *args*, bypassing cmd.exe for write_python_stub wrappers.
 
@@ -50,11 +83,11 @@ def script_command(path: str | Path) -> list[str]:
         if "python" in shebang:
             return [sys.executable, str(script)]
         if "bash" in shebang or shebang.rstrip().endswith("/sh") or " sh" in shebang:
-            return [resolve_command("bash"), str(script)]
+            return [resolve_bash(), str(script)]
     if script.suffix.lower() == ".py":
         return [sys.executable, str(script)]
     if script.suffix.lower() == ".sh":
-        return [resolve_command("bash"), str(script)]
+        return [resolve_bash(), str(script)]
     return [str(script)]
 
 

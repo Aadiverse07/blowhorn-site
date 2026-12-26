@@ -13,11 +13,15 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from command_utils import resolve_bash
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "publish-dmg" / "release.sh"
@@ -56,7 +60,7 @@ case "$sub" in
         fi
         prev="$arg"
       done
-      payload="$(python3 -c '
+      payload="$("${PYTHON_BIN:-python3}" -c '
 import json, os
 from pathlib import Path
 state = Path(os.environ["GH_STUB_STATE"])
@@ -91,7 +95,7 @@ print(json.dumps({"isDraft": draft, "assets": assets}))
     fi
     mkdir -p "$STATE"
     echo true >"$STATE/draft"
-    python3 -c '
+    "${PYTHON_BIN:-python3}" -c '
 import hashlib, json, os, sys
 from pathlib import Path
 state = Path(os.environ["GH_STUB_STATE"])
@@ -126,6 +130,7 @@ esac
 """
 
 
+@unittest.skipUnless(shutil.which("jq"), "release.sh requires jq")
 class ReleaseShTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -143,9 +148,15 @@ class ReleaseShTest(unittest.TestCase):
         dist.mkdir()
         (dist / DMG).write_text("dmg")
         (dist / "SHA256SUMS.txt").write_text(f"deadbeef  {DMG}\n")
+        self.bash = resolve_bash()
+        path_parts = [str(bindir)]
+        if os.name == "nt":
+            path_parts.append(str(Path(self.bash).parent))
+        path_parts.append(os.environ["PATH"])
         self.env = {
             **os.environ,
-            "PATH": f"{bindir}:{os.environ['PATH']}",
+            "PATH": os.pathsep.join(path_parts),
+            "PYTHON_BIN": Path(sys.executable).as_posix(),
             "GH_TOKEN": "test-token",
             "GH_REPO": "blowhorn-ai/blowhorn-site",
             "VERSION": VERSION,
@@ -167,7 +178,7 @@ class ReleaseShTest(unittest.TestCase):
     def run_script(self, **env):
         merged = {**self.env, **env}
         return subprocess.run(
-            ["bash", str(SCRIPT)],
+            [self.bash, str(SCRIPT)],
             cwd=self.root,
             env=merged,
             capture_output=True,

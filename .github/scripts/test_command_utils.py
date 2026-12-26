@@ -63,7 +63,7 @@ class CommandUtilsTest(unittest.TestCase):
             sh_script = root / "run.sh"
             sh_script.write_text("#!/usr/bin/env bash\necho hi\n", encoding="utf-8")
             with mock.patch("command_utils._is_windows", return_value=True), mock.patch(
-                "command_utils.resolve_command", return_value="bash.exe"
+                "command_utils.resolve_bash", return_value="bash.exe"
             ):
                 self.assertEqual(command_utils.script_command(py_script)[0], command_utils.sys.executable)
                 self.assertEqual(command_utils.script_command(sh_script), ["bash.exe", str(sh_script)])
