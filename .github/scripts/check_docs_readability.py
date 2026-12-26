@@ -172,18 +172,18 @@ def check(found: dict[str, dict[str, list]], baseline: dict[str, dict[str, int]]
             now, base = len(result[kind]), allowed.get(kind, 0)
             if now > base:
                 failures.append(
-                    f"{DOCS}/{page}: {now} over-limit {kind} (baseline {base}):"
+                    f"{DOCS.as_posix()}/{page}: {now} over-limit {kind} (baseline {base}):"
                 )
                 for line, words, first in result[kind]:
                     failures.append(f"    line {line}: {words} words: {first} ...")
             elif now < base:
                 notes.append(
-                    f"{DOCS}/{page}: {now} over-limit {kind}, baseline {base}; "
+                    f"{DOCS.as_posix()}/{page}: {now} over-limit {kind}, baseline {base}; "
                     "the baseline can shrink (run with --update)"
                 )
     for page in baseline:
         if page not in found:
-            notes.append(f"{DOCS}/{page}: page is gone; its baseline entry can be removed (run with --update)")
+            notes.append(f"{DOCS.as_posix()}/{page}: page is gone; its baseline entry can be removed (run with --update)")
     return failures, notes
 
 
