@@ -70,6 +70,31 @@ class CheckDiff(unittest.TestCase):
         failures = check.check_diff(diff_for("content/page.md", f"Wait{NAMED_ENTITY}what?"))
         self.assertEqual(len(failures), 1)
 
+    def test_em_dash_after_a_unicode_line_separator_is_flagged(self):
+        # splitlines() treats these as line breaks, but git does not: the added
+        # line is still one line, so the em dash after the break must be seen.
+        for name, sep in (
+            ("line separator", "\u2028"),
+            ("paragraph separator", "\u2029"),
+            ("next line", "\u0085"),
+            ("form feed", "\x0c"),
+            ("vertical tab", "\x0b"),
+            ("file separator", "\x1c"),
+            ("carriage return", "\r"),
+        ):
+            with self.subTest(separator=name):
+                failures = check.check_diff(
+                    diff_for("content/page.md", "Clean", f"pasted{sep}text\u2014what?", "Also clean")
+                )
+                self.assertEqual(len(failures), 1)
+                self.assertTrue(failures[0].startswith("content/page.md:2: "))
+
+    def test_line_numbers_stay_correct_after_a_unicode_line_separator(self):
+        diff = diff_for("content/page.md", "pasted\u2028text", "Wait\u2014what?")
+        failures = check.check_diff(diff)
+        self.assertEqual(len(failures), 1)
+        self.assertTrue(failures[0].startswith("content/page.md:2: "))
+
     def test_removed_and_context_content_pass(self):
         diff = "\n".join(
             [
