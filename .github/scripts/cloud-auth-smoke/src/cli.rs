@@ -390,12 +390,21 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Mutex, MutexGuard};
     use std::time::Instant;
 
     const AUTHORIZE: &str = r#"{"authorize_url": "https://cloud.example.invalid/login?source=abc", "event": "authorize", "intent": "sign-in"}"#;
 
+    /// One fake engine at a time. A script cannot be executed while any process
+    /// still holds it open for writing, and a child forked by another test
+    /// inherits that open handle until it execs, so overlapping tests
+    /// intermittently failed with "Text file busy" (ETXTBSY). The lock stays
+    /// held until the `Fake` is dropped, so a test must not create a second
+    /// fake while it still holds the first.
+    static ENGINE_LOCK: Mutex<()> = Mutex::new(());
+
     /// A fake engine root, removed when dropped.
-    struct Fake(PathBuf);
+    struct Fake(PathBuf, #[allow(dead_code)] MutexGuard<'static, ()>);
 
     impl Drop for Fake {
         fn drop(&mut self) {
@@ -403,12 +412,13 @@ mod tests {
         }
     }
 
-    fn root() -> PathBuf {
+    fn root() -> (PathBuf, MutexGuard<'static, ()>) {
         static N: AtomicUsize = AtomicUsize::new(0);
+        let guard = ENGINE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let n = N.fetch_add(1, Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!("bh-smoke-fake-{}-{n}", std::process::id()));
         fs::create_dir_all(root.join("bin")).unwrap();
-        root
+        (root, guard)
     }
 
     fn script(path: &Path, body: &str) {
@@ -418,23 +428,23 @@ mod tests {
 
     /// A 3.0 engine whose bin/blowhorn runs `body`.
     fn rust_engine(body: &str) -> Fake {
-        let root = root();
+        let (root, guard) = root();
         script(&root.join("bin/blowhorn"), body);
         fs::write(
             root.join("RUST_ENGINE"),
             "A Blowhorn engine with no Python\n",
         )
         .unwrap();
-        Fake(root)
+        Fake(root, guard)
     }
 
     /// A 2.x engine: bin/python drops the engine/blowhorn.py argument, then runs `body`.
     fn python_engine(body: &str) -> Fake {
-        let root = root();
+        let (root, guard) = root();
         fs::create_dir_all(root.join("engine")).unwrap();
         fs::write(root.join("engine/blowhorn.py"), "").unwrap();
         script(&root.join("bin/python"), &format!("shift\n{body}"));
-        Fake(root)
+        Fake(root, guard)
     }
 
     /// An engine that answers `auth login --help` with `help` and runs `body` otherwise.
@@ -450,16 +460,18 @@ mod tests {
 
     #[test]
     fn argv_runs_the_engine_each_release_ships() {
-        let py = python_engine("exit 0");
-        let cli = Cli::new(&py.0, None).unwrap();
-        let want = vec![
-            py.0.join("bin/python").into_os_string(),
-            py.0.join("engine/blowhorn.py").into_os_string(),
-        ];
-        assert_eq!(
-            cli.argv(&["auth", "status"]),
-            [want, os(&["auth", "status"])].concat()
-        );
+        {
+            let py = python_engine("exit 0");
+            let cli = Cli::new(&py.0, None).unwrap();
+            let want = vec![
+                py.0.join("bin/python").into_os_string(),
+                py.0.join("engine/blowhorn.py").into_os_string(),
+            ];
+            assert_eq!(
+                cli.argv(&["auth", "status"]),
+                [want, os(&["auth", "status"])].concat()
+            );
+        }
 
         let rust = rust_engine("exit 0");
         let cli = Cli::new(&rust.0, None).unwrap();
