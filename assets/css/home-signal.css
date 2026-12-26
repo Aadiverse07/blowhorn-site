@@ -44,6 +44,7 @@
 .section-head-center .body-lg { margin-inline: auto; }
 .hero-actions-center { justify-content: center; }
 
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .demo-flag,
 .slot-label {
   display: inline-block;
@@ -59,8 +60,10 @@
 .demo-flag-row { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-bottom: var(--space-4); }
 
 .hero-visual { position: relative; margin-top: var(--space-16); max-width: 1240px; }
+/* home-skip:end */
 .hero-demo { display: grid; gap: var(--space-8); }
 
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .demo-compose {
   display: grid;
   gap: var(--space-4);
@@ -115,6 +118,7 @@
   cursor: not-allowed;
   box-shadow: none;
 }
+/* home-skip:end */
 
 /* How it works: the machines designs (Muster, Battalion Map, One Thunder,
    Call to Arms) rotate by the time rule in data/machines.json; the head
@@ -751,6 +755,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
   font: 400 13px/18px var(--font-sans);
   text-align: left;
 }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .app-bar {
   height: 34px;
   display: flex;
@@ -794,6 +799,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
 .app-acct { display: flex; align-items: center; gap: 9px; padding: 8px 4px 0; }
 .app-acct b { display: block; font-size: 13px; }
 .app-acct small { color: var(--app-muted, #9AA8A4); font-size: 13px; }
+/* home-skip:end */
 .app .avatar {
   width: 30px; height: 30px; border-radius: 50%;
   display: inline-grid; place-items: center;
@@ -811,6 +817,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
   color: var(--app-ink, #E9EFED);
   border-radius: 5px; padding: 2px 7px;
 }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .app-list { border-right: 1px solid var(--app-line, #26302D); padding: 14px 10px; display: flex; flex-direction: column; gap: 6px; }
 .app-listhead { display: flex; justify-content: space-between; align-items: center; padding: 0 4px; }
 .app-listhead b { font: 700 17px var(--font-display); }
@@ -835,6 +842,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
 .arow .arow-time { grid-area: time; font: 400 13px var(--font-mono); color: var(--app-muted, #9AA8A4); }
 .arow-sub { grid-area: sub; color: var(--app-muted, #9AA8A4); font-size: 13px; }
 .arow .pill { grid-area: pill; justify-self: end; }
+/* home-skip:end */
 .hero-demo .tag {
   font: 500 13px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase;
   color: var(--app-muted, #9AA8A4); background: var(--app-control, #22302C);
@@ -853,6 +861,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
 .hero-demo .pill.is-pending .pill-dot { animation: pill-blink 0.9s infinite; }
 .hero-demo .pill.is-queued { color: var(--app-muted, #9AA8A4); background: transparent; border-color: var(--app-line, #26302D); }
 @keyframes pill-blink { 50% { opacity: .25; } }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .app-detail { padding: 14px 22px 22px; min-width: 0; }
 .app-crumbs { display: flex; justify-content: space-between; color: var(--app-muted, #9AA8A4); font-size: 13px; margin-bottom: 14px; }
 .app-kind { display: flex; gap: 8px; margin: 0 0 8px; }
@@ -908,6 +917,7 @@ html.hero-film-locked, html.hero-film-locked body { overflow: hidden; }
   margin-bottom: var(--space-8);
 }
 .plat-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* home-skip:end */
 .plat-tab,
 .plat-action {
   display: inline-flex;
@@ -1007,6 +1017,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   justify-content: center;
   padding-block: var(--space-12);
 }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .constellation-count { text-align: center; z-index: 1; }
 .constellation-num {
   display: block;
@@ -1019,6 +1030,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .constellation-label { display: block; font: 500 14px var(--font-sans); color: var(--ink-muted); margin: var(--space-2) 0; }
 .constellation-ctl { z-index: 1; margin-top: var(--space-4); }
+/* home-skip:end */
 /* Action chips: one per activity, colored by its action group from the
    registry (home/platform-deck.html). Brand tokens only: broadcast is
    teal, rally is yellow, ranks is charcoal, recon is the teal tint. The
@@ -1211,6 +1223,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .constellation.is-paused .constellation-item .logo-tile {
   animation-play-state: paused;
 }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .constellation-item {
   position: absolute;
   left: 50%;
@@ -1235,6 +1248,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .constellation-item:nth-child(9) { --n: 8; }
 .constellation-item:nth-child(10) { --n: 9; }
 .constellation-item:nth-child(11) { --n: 10; }
+/* home-skip:end */
 @keyframes constellation-spin { to { transform: rotate(360deg); } }
 
 .wave-grid { display: grid; gap: var(--space-8); align-items: center; }
@@ -1316,6 +1330,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .action-group { margin-top: var(--head-gap); }
 .action-group .h3 { margin-bottom: var(--space-2); }
+/* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
 .integration-card { list-style: none; }
 .integration-card .h3 { margin-top: var(--space-4); color: var(--ink); }
 .integration-card-main {
@@ -1351,6 +1366,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   color: var(--ink-wordmark);
 }
 .integrations-page.is-action-enhanced [data-action-group] { display: none; }
+/* home-skip:end */
 
 @media (max-width: 860px) {
   .pricing-signal { padding: var(--space-8); }
@@ -1360,6 +1376,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 /* On a narrow screen the orbit clips; show the same wrapping map reduced-motion uses. */
 @media (max-width: 639px) {
   .constellation { min-height: 0; padding-block: var(--space-6); }
+  /* home-skip:start - not used by the home page; brand-css.html omits it there (issue #1370) */
   .constellation-orbit {
     position: static;
     display: flex;
@@ -1376,6 +1393,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   }
   .constellation-item .logo-tile { animation: none; }
   .constellation-ctl { display: none; }
+  /* home-skip:end */
 }
 
 @media (prefers-reduced-motion: reduce) {
