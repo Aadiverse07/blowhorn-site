@@ -87,7 +87,10 @@ def added_lines(diff: str) -> list[tuple[str, int, str]]:
     new_line = None
     expect_new_file_header = False
 
-    for line in diff.splitlines():
+    # Split on newlines only. str.splitlines() also breaks at U+2028, U+2029,
+    # U+0085, form feed, vertical tab and a bare carriage return, which would
+    # cut an added line in two and hide the text after the break from the check.
+    for line in diff.split("\n"):
         if line.startswith("diff --git "):
             path = None
             new_line = None
