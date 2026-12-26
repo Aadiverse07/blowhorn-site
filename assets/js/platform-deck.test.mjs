@@ -128,11 +128,11 @@ test("stepsForDrag ignores a tap and moves one card per step dragged", () => {
   assert.equal(api.stepsForDrag(-420, 200), 2);
 });
 
-test("shouldAutoplay needs the deck in view, the tab visible, no hover, no press, no hold and no interaction", () => {
+test("shouldAutoplay needs the deck in view, the tab visible, no press, no card focus and no pause", () => {
   const { api } = loadPage({ reduce: true });
-  const base = { inView: true, tabHidden: false, hovered: false, pressed: false, held: false, stopped: false };
+  const base = { inView: true, tabHidden: false, pressed: false, focused: false, paused: false };
   assert.equal(api.shouldAutoplay(base), true);
-  for (const k of ["tabHidden", "hovered", "pressed", "held", "stopped"]) {
+  for (const k of ["tabHidden", "pressed", "focused", "paused"]) {
     assert.equal(api.shouldAutoplay({ ...base, [k]: true }), false, k);
   }
   assert.equal(api.shouldAutoplay({ ...base, inView: false }), false);
@@ -171,18 +171,29 @@ test("autoplay waits for the deck to be in view, then advances one card at a tim
   assert.equal(page.cards[0].link.getAttribute("tabindex"), "-1");
 });
 
-test("the first interaction stops autoplay for good, until Play motion", () => {
+test("autoplay loops through every card and keeps going", () => {
   const page = loadPage();
   page.scrollIntoView();
+  for (let step = 1; step <= 20; step++) {
+    page.runTimers();
+    assert.equal(page.focused(), step % 8);
+  }
+  assert.equal(page.pendingTimers(), 1);
+});
+
+test("hover and browsing by hand leave autoplay running", () => {
+  const page = loadPage();
+  page.scrollIntoView();
+  page.deck.fire("pointerenter", { pointerType: "mouse" });
   page.next.fire("click");
-  assert.equal(page.focused(), 1);
-  assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
-  assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
-  assert.equal(page.status.textContent, "2 of 8: x");
-  page.pause.fire("click");
+  page.prev.fire("click");
+  page.deck.fire("keydown", { key: "ArrowRight" });
+  page.stage.fire("click", { target: page.cards[3] });
+  assert.equal(page.focused(), 3);
   assert.equal(page.pause.getAttribute("aria-pressed"), "false");
   assert.equal(page.pendingTimers(), 1);
+  page.runTimers();
+  assert.equal(page.focused(), 4);
 });
 
 test("arrow keys browse and wrap; a key from inside a card moves focus to the new card", () => {
@@ -210,23 +221,31 @@ test("a click on a side card brings it to focus; a drag moves by whole cards", (
   assert.equal(page.stage.style.props["--deck-drag"], undefined);
 });
 
-test("Pause motion pressed from outside the deck stays paused when the pointer leaves", () => {
+test("Pause motion stops autoplay until Play motion, with the pointer still over the deck", () => {
   const page = loadPage();
   page.scrollIntoView();
-  assert.equal(page.pendingTimers(), 1);
-  // A mouse press on the button: the pointer enters the deck, the button
-  // takes focus, then the click lands.
   page.deck.fire("pointerenter", { pointerType: "mouse" });
-  page.deck.fire("focusin", { target: page.pause });
   page.pause.fire("click");
-  page.deck.fire("pointerleave");
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
   assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
   assert.equal(page.pendingTimers(), 0);
-  // A second press plays again.
-  page.deck.fire("focusin", { target: page.pause });
+  page.next.fire("click");
+  assert.equal(page.pendingTimers(), 0);
   page.pause.fire("click");
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
+  assert.equal(page.pause.getAttribute("aria-label"), "Pause motion");
+  assert.equal(page.pendingTimers(), 1);
+  page.runTimers();
+  assert.equal(page.focused(), 2);
+});
+
+test("keyboard focus on a card holds rotation until focus leaves", () => {
+  const page = loadPage();
+  page.scrollIntoView();
+  page.deck.fire("focusin", { target: page.cards[0].link });
+  assert.equal(page.pendingTimers(), 0);
+  page.deck.fire("focusout");
+  assert.equal(page.pendingTimers(), 1);
+  page.cards[0].link.matches = () => false; // focus from a mouse click
+  page.deck.fire("focusin", { target: page.cards[0].link });
   assert.equal(page.pendingTimers(), 1);
 });
 
@@ -281,7 +300,7 @@ test("turning reduced motion on live releases every card and stops autoplay; tur
 
   // Tab to the third card's link in the static grid, then turn reduced
   // motion off: that card comes to the front, its link stays reachable, and
-  // autoplay stays stopped while focus is there.
+  // autoplay holds while focus is there.
   page.setActiveElement(page.cards[2].link);
   page.deck.fire("focusin", { target: page.cards[2].link });
   page.setReducedMotion(false);
@@ -294,11 +313,10 @@ test("turning reduced motion on live releases every card and stops autoplay; tur
     assert.equal(card.link.getAttribute("tabindex"), "-1");
   });
   assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
-  assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
+  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
 
-  // Play resumes autoplay from that card.
-  page.pause.fire("click");
+  // Autoplay resumes from that card once focus leaves.
+  page.deck.fire("focusout");
   assert.equal(page.pendingTimers(), 1);
   page.runTimers();
   assert.equal(page.focused(), 3);
@@ -313,30 +331,26 @@ test("turning reduced motion off with focus outside the deck restores the coverf
   assert.equal(page.pendingTimers(), 1);
 });
 
-test("a page scroll that starts on the deck leaves autoplay running; a tap stops it", () => {
+test("a press holds autoplay only until it ends", () => {
   const page = loadPage();
   page.scrollIntoView();
-  page.stage.fire("pointerdown", { pointerId: 1, clientX: 200, clientY: 400, button: 0 });
-  // Held while pressed, in case this is a tap or a drag.
-  assert.equal(page.pendingTimers(), 0);
-  page.stage.fire("pointermove", { pointerId: 1, clientX: 208, clientY: 340 });
-  page.stage.fire("pointercancel", { pointerId: 1 });
-  assert.equal(page.pendingTimers(), 1);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
-  page.stage.fire("pointerdown", { pointerId: 2, clientX: 200, clientY: 400, button: 0 });
-  page.stage.fire("pointerup", { pointerId: 2 });
-  assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  for (const end of ["pointercancel", "pointerup"]) {
+    page.stage.fire("pointerdown", { pointerId: 1, clientX: 200, clientY: 400, button: 0 });
+    assert.equal(page.pendingTimers(), 0, end);
+    page.stage.fire(end, { pointerId: 1 });
+    assert.equal(page.pendingTimers(), 1, end);
+  }
 });
 
-test("a horizontal drag stops autoplay as soon as it moves the deck", () => {
+test("a horizontal drag holds autoplay only while it lasts", () => {
   const page = loadPage();
   page.scrollIntoView();
   page.stage.fire("pointerdown", { pointerId: 1, clientX: 400, clientY: 300, button: 0 });
   page.stage.fire("pointermove", { pointerId: 1, clientX: 380, clientY: 302 });
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
-  page.stage.fire("pointercancel", { pointerId: 1 });
   assert.equal(page.pendingTimers(), 0);
+  page.stage.fire("pointercancel", { pointerId: 1 });
+  assert.equal(page.pendingTimers(), 1);
+  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
 });
 
 test("a press released outside the deck lets autoplay go again", () => {
