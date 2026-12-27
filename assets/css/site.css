@@ -2808,6 +2808,7 @@ body { background: var(--surface); }
   text-align: center;
 }
 .download-cta .section-head { margin-inline: auto; }
+.download-cta .section-head .label { margin-inline: auto; }
 /* home-skip:end */
 .download-cta-icon { width: 64px; height: 64px; filter: drop-shadow(0 10px 18px rgba(30, 33, 23, 0.22)); }
 
