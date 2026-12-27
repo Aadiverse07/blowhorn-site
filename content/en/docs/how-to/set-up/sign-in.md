@@ -20,8 +20,8 @@ blowhorn auth login
 ```
 
 The command opens [Blowhorn](https://cloud.blowhorn.ai) in your browser. Sign in there, or create an
-account with the page's Sign up link (`blowhorn auth login --sign-up` opens
-the sign-up page directly). There is no page asking you to allow the app:
+account with the page's Sign up link (`blowhorn auth login --signup` opens
+the signup page directly). There is no page asking you to allow the app:
 once you sign in, or confirm your email after signing up, the browser comes
 back to Blowhorn and the command:
 

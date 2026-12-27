@@ -86,6 +86,8 @@ def is_external(ref: str) -> bool:
 
 def resolve(root: Path, source: Path, ref: str) -> Path:
     path = unquote(urlparse(ref).path)
+    if "\x00" in path:
+        raise ValueError("embedded null byte in path")
     base = root if path.startswith("/") else source.parent
     target = (base / path.lstrip("/")).resolve() if path else source.resolve()
     if target.is_dir():
@@ -122,15 +124,15 @@ def main(root: Path) -> int:
                 target = resolve(root, source, ref)
             except ValueError:
                 # A decoded %00 is a null byte, which no file path can hold.
-                missing.append(f"{source.relative_to(root)}: {ref} (not a valid path)")
+                missing.append(f"{source.relative_to(root).as_posix()}: {ref} (not a valid path)")
                 continue
             if not target.exists():
-                missing.append(f"{source.relative_to(root)}: {ref}")
+                missing.append(f"{source.relative_to(root).as_posix()}: {ref}")
             elif root not in target.parents and target != root:
-                missing.append(f"{source.relative_to(root)}: {ref} (outside the site root)")
+                missing.append(f"{source.relative_to(root).as_posix()}: {ref} (outside the site root)")
     for page in pages:
         for ref in check_aria_labelledby(page):
-            dangling_aria.append(f"{page.relative_to(root)}: aria-labelledby=\"{ref}\"")
+            dangling_aria.append(f"{page.relative_to(root).as_posix()}: aria-labelledby=\"{ref}\"")
     for item in missing:
         print(f"missing local reference: {item}", file=sys.stderr)
     for item in dangling_aria:

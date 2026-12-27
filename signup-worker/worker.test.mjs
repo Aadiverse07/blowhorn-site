@@ -22,6 +22,8 @@ import worker, {
   safeHtml,
   pageResponse,
   MAX_BODY_BYTES,
+  MAX_SUPPORT_BODY_BYTES,
+  UNSUBSCRIBED_RETENTION_MS,
   CLOUD_EMAIL_CONTRACT,
   confirmationTemplate,
   parseRetryAfter,
@@ -65,6 +67,14 @@ function fakeDb() {
         }
       }
     },
+    async pruneUnsubscribedSignups(cutoffIso) {
+      for (const [k, row] of rows) {
+        if (row.unsubscribed_at && row.unsubscribed_at <= cutoffIso) {
+          rows.delete(k);
+          byToken.delete(row.token);
+        }
+      }
+    },
     async getByToken(token) {
       return byToken.get(token) || null;
     },
@@ -73,19 +83,25 @@ function fakeDb() {
       if (row) row.unsubscribed_at = '2026-10-27T00:00:00.000Z';
     },
     supportRows: [],
-    async insertSupportMessage(row) {
+    async reserveSupportMessage(row, { ip, window, limit }) {
+      const existing = row.submission_id && this.supportRows.find((item) => item.submission_id === row.submission_id);
+      if (existing) return { status: 'replay', row: existing };
+      const bucket = `${ip}|${window}`;
+      const count = hits.get(bucket) || 0;
+      if (count >= limit) return { status: 'rate_limited' };
       const full = { ...row, id: this.supportRows.length + 1, forwarded_at: null };
       this.supportRows.push(full);
-      return full.id;
+      hits.set(bucket, count + 1);
+      return { status: 'created', id: full.id };
     },
     async markSupportForwarded(id) {
       const row = this.supportRows.find((r) => r.id === id);
       if (row) row.forwarded_at = '2026-11-20T00:00:00.000Z';
     },
-    async recordSupportForwardFailure(id, status, nextAt) {
+    async recordSupportForwardFailure(id, status, nextAt, countFailure = true) {
       const row = this.supportRows.find((r) => r.id === id);
       if (row) {
-        row.forward_attempts = (row.forward_attempts || 0) + 1;
+        if (countFailure) row.forward_attempts = (row.forward_attempts || 0) + 1;
         row.forward_last_status = status;
         row.next_forward_at = nextAt;
       }
@@ -473,6 +489,21 @@ test('scheduled cleanup prunes expired buckets while preserving active and futur
   assert.equal(db.hits.get(`192.0.2.1|${currentWindow + 1}`), 3);
 });
 
+test('scheduled cleanup keeps the support count until its hour ends', async (t) => {
+  const hourStart = Date.UTC(2026, 11, 25, 10);
+  t.mock.timers.enable({ apis: ['Date'], now: hourStart });
+  const db = fakeDb();
+  const handle = createHandler(db);
+  const send = () => handle(post('/api/support', supportBody(), { 'cf-connecting-ip': '203.0.113.9' }));
+  for (let i = 0; i < 5; i += 1) await send();
+  t.mock.timers.setTime(hourStart + 45 * 60000);
+  await createScheduledHandler(db)({ scheduledTime: Date.now() });
+  assert.equal((await send()).status, 429);
+  t.mock.timers.setTime(hourStart + 60 * 60000);
+  await createScheduledHandler(db)({ scheduledTime: Date.now() });
+  assert.equal((await send()).status, 200);
+});
+
 test('scheduled cleanup falls back to clock when event scheduledTime is missing or invalid', async () => {
   const db = fakeDb();
   const simulatedNow = 120000000; // window 2000
@@ -490,14 +521,14 @@ test('scheduled cleanup falls back to clock when event scheduledTime is missing 
 });
 
 test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS_DB', async () => {
-  let prunedCutoff = null;
+  const prunedCutoffs = [];
   const mockD1 = {
     prepare(sql) {
       return {
         bind(cutoff) {
           return {
             async run() {
-              prunedCutoff = cutoff;
+              prunedCutoffs.push(cutoff);
               return { success: true };
             },
           };
@@ -510,7 +541,10 @@ test('worker.scheduled delegates to createScheduledHandler and binds env.SIGNUPS
   const scheduledTime = 180000000; // window 3000
   await worker.scheduled({ scheduledTime }, env);
 
-  assert.equal(prunedCutoff, 3000);
+  assert.deepEqual(prunedCutoffs, [
+    3000,
+    new Date(scheduledTime - UNSUBSCRIBED_RETENTION_MS).toISOString(),
+  ]);
 });
 
 test('scheduled cleanup failure does not compromise normal request handling', async () => {
@@ -532,6 +566,92 @@ test('scheduled cleanup failure does not compromise normal request handling', as
   const res = await handle(post('/api/subscribe', { email: 'user@example.com' }));
   assert.equal(res.status, 200);
   assert.deepEqual(await res.json(), { ok: true });
+});
+
+test('scheduled cleanup deletes signups unsubscribed 90 days ago or more, keeps the rest', async () => {
+  const db = fakeDb();
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const seed = async (email, unsubscribedAt) => {
+    await db.insertSignup({
+      email, kind: 'newsletter', topic: null, remark: null,
+      token: `tok-${email}`, created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+    });
+    const row = await db.getSignup(email, 'newsletter', null);
+    row.unsubscribed_at = unsubscribedAt;
+  };
+  await seed('long-gone@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS - 86400000).toISOString());
+  await seed('exactly-90@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS).toISOString());
+  await seed('recent@example.com', new Date(now - UNSUBSCRIBED_RETENTION_MS + 86400000).toISOString());
+  await seed('active@example.com', null);
+
+  await createScheduledHandler(db, () => now)({ scheduledTime: now });
+
+  assert.equal(await db.getSignup('long-gone@example.com', 'newsletter', null), null);
+  assert.equal(await db.getSignup('exactly-90@example.com', 'newsletter', null), null);
+  assert.ok(await db.getSignup('recent@example.com', 'newsletter', null));
+  assert.ok(await db.getSignup('active@example.com', 'newsletter', null));
+  assert.equal(await db.getByToken('tok-long-gone@example.com'), null);
+});
+
+test('each scheduled prune runs even when the other fails', async () => {
+  const now = Date.parse('2026-12-09T00:00:00.000Z');
+  const old = new Date(now - UNSUBSCRIBED_RETENTION_MS - 1000).toISOString();
+
+  const rateFails = fakeDb();
+  await rateFails.insertSignup({
+    email: 'gone@example.com', kind: 'newsletter', topic: null, remark: null,
+    token: 'tok-gone', created_at: '2026-01-01T00:00:00.000Z', source_page: null,
+  });
+  (await rateFails.getSignup('gone@example.com', 'newsletter', null)).unsubscribed_at = old;
+  rateFails.pruneRateLimits = async () => { throw new Error('rate prune down'); };
+  await assert.rejects(
+    createScheduledHandler(rateFails, () => now)({ scheduledTime: now }),
+    /rate prune down/,
+  );
+  assert.equal(await rateFails.getSignup('gone@example.com', 'newsletter', null), null,
+    'the unsubscribed prune still ran');
+
+  const signupFails = fakeDb();
+  signupFails.hits.set('192.0.2.3|1', 3);
+  signupFails.pruneUnsubscribedSignups = async () => { throw new Error('signup prune down'); };
+  await assert.rejects(
+    createScheduledHandler(signupFails, () => now)({ scheduledTime: now }),
+    /signup prune down/,
+  );
+  assert.equal(signupFails.hits.has('192.0.2.3|1'), false, 'the rate-limit prune still ran');
+});
+
+test('real SQLite: d1Db pruneUnsubscribedSignups deletes only rows past the cutoff', async () => {
+  const sqlite = new DatabaseSync(':memory:');
+  const here = dirname(fileURLToPath(import.meta.url));
+  sqlite.exec(readFileSync(join(here, 'migrations', '0001_init.sql'), 'utf8'));
+  const d1Shim = {
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      return {
+        bind(...params) {
+          return {
+            first() { return stmt.get(...params) || null; },
+            run() { stmt.run(...params); return { success: true }; },
+            all() { return { results: stmt.all(...params) }; },
+          };
+        },
+      };
+    },
+  };
+  const db = d1Db(d1Shim);
+  const insert = sqlite.prepare(
+    'INSERT INTO signups (email, kind, topic, remark, token, created_at, source_page, unsubscribed_at) VALUES (?, ?, NULL, \'\', ?, ?, \'\', ?)',
+  );
+  insert.run('old@example.com', 'newsletter', 'tok-old', '2026-01-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z');
+  insert.run('edge@example.com', 'newsletter', 'tok-edge', '2026-01-01T00:00:00.000Z', '2026-09-10T00:00:00.000Z');
+  insert.run('fresh@example.com', 'newsletter', 'tok-fresh', '2026-01-01T00:00:00.000Z', '2026-09-11T00:00:00.000Z');
+  insert.run('active@example.com', 'newsletter', 'tok-active', '2026-01-01T00:00:00.000Z', null);
+
+  await db.pruneUnsubscribedSignups('2026-09-10T00:00:00.000Z');
+
+  const remaining = sqlite.prepare('SELECT email FROM signups ORDER BY email').all().map((r) => r.email);
+  assert.deepEqual(remaining, ['active@example.com', 'fresh@example.com']);
 });
 
 test('real SQLite schema: migrations apply, window index is used, and d1Db pruning preserves active bucket', async () => {
@@ -977,15 +1097,14 @@ test('the forward sends the full name as typed', async () => {
   assert.equal(db.supportRows[0].forwarded_at, null);
 });
 
-test('support shares the per-IP rate limit', async () => {
+test('support allows five messages an hour from one address', async () => {
   const db = fakeDb();
   const handle = createHandler(db);
-  let last;
-  for (let i = 0; i < 31; i += 1) {
-    last = await handle(post('/api/support', supportBody(), { 'cf-connecting-ip': '203.0.113.9' }));
-  }
-  assert.equal(last.status, 429);
-  assert.equal(db.supportRows.length, 30);
+  const send = (ip) => handle(post('/api/support', supportBody(), { 'cf-connecting-ip': ip }));
+  for (let i = 0; i < 5; i += 1) assert.equal((await send('203.0.113.9')).status, 200);
+  assert.equal((await send('203.0.113.9')).status, 429);
+  assert.equal(db.supportRows.length, 5);
+  assert.equal((await send('203.0.113.10')).status, 200);
 });
 
 
@@ -1079,13 +1198,16 @@ test('support migration preserves existing rows and adapter stores anonymous met
   assert.equal(old.reason, 'feedback');
   sqlite.exec(readFileSync(join(here, 'migrations/0005_support_case_proof.sql'), 'utf8'));
   assert.equal(sqlite.prepare('SELECT creation_proof FROM support_messages WHERE id=1').get().creation_proof, null);
-  const adapter = d1Db({ prepare(sql) { return { bind(...params) { return {
-    run() { const result = sqlite.prepare(sql).run(...params); return { meta: { last_row_id: Number(result.lastInsertRowid) } }; },
-  }; } }; } });
-  const id = await adapter.insertSupportMessage({ name: '', email: '', subject: 'Feedback', message: 'Hello',
+  for (const migration of [...ALL_MIGRATIONS.slice(0, 2), ...ALL_MIGRATIONS.slice(5)]) {
+    sqlite.exec(readFileSync(join(here, 'migrations', migration), 'utf8'));
+  }
+  const adapter = d1Db(sqliteBinding(sqlite));
+  const reservation = await adapter.reserveSupportMessage({ name: '', email: '', subject: 'Feedback', message: 'Hello',
     details: '', created_at: '2026-11-23', source_page: '/support/', reason: 'feedback',
     contact_preference: 'anonymous', diagnostics_reference: 'local-123', case_number: crypto.randomUUID(),
-    creation_proof: 'a'.repeat(64) });
+    creation_proof: 'a'.repeat(64), submission_id: null }, { ip: 'support:203.0.113.9', window: 59, limit: 5 });
+  assert.equal(reservation.status, 'created');
+  const id = reservation.id;
   await adapter.markSupportForwarded(id);
   const row = sqlite.prepare('SELECT * FROM support_messages WHERE id=?').get(id);
   assert.equal(row.name, '');
@@ -1125,17 +1247,7 @@ test('the deployed entry point forwards a support message with the runtime fetch
   // Workers throws "Illegal invocation" when fetch is called with any `this`
   // other than the global scope, e.g. as `forward.fetchImpl(...)`. Node does
   // not, so the stub enforces the runtime's rule.
-  const sqlite = new DatabaseSync(':memory:');
-  const here = dirname(fileURLToPath(import.meta.url));
-  for (const m of ['0001_init.sql', '0002_rate_limits_window_idx.sql', '0003_support_messages.sql',
-    '0004_support_preferences.sql', '0005_support_case_proof.sql']) {
-    sqlite.exec(readFileSync(join(here, 'migrations', m), 'utf8'));
-  }
-  const SIGNUPS_DB = { prepare(sql) { const stmt = sqlite.prepare(sql); return { bind(...params) { return {
-    first() { return stmt.get(...params) || null; },
-    all() { return { results: stmt.all(...params) }; },
-    run() { const r = stmt.run(...params); return { success: true, meta: { last_row_id: Number(r.lastInsertRowid) } }; },
-  }; } }; } };
+  const { sqlite, binding: SIGNUPS_DB } = sqliteD1();
   const calls = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = function fetch(url, init) {
@@ -1165,17 +1277,38 @@ test('the deployed entry point forwards a support message with the runtime fetch
 // every migration applied.
 
 const ALL_MIGRATIONS = ['0001_init.sql', '0002_rate_limits_window_idx.sql', '0003_support_messages.sql',
-  '0004_support_preferences.sql', '0005_support_case_proof.sql', '0006_support_forward_retry.sql'];
+  '0004_support_preferences.sql', '0005_support_case_proof.sql', '0006_support_forward_retry.sql',
+  '0007_signups_email_kind_idx.sql', '0008_signups_unsubscribed_idx.sql', '0009_support_submission_id.sql'];
+
+function sqliteBinding(sqlite) {
+  return {
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      return { bind(...params) { return {
+        first() { return stmt.get(...params) || null; },
+        all() { return { results: stmt.all(...params) }; },
+        run() { const r = stmt.run(...params); return { success: true, meta: { last_row_id: Number(r.lastInsertRowid) } }; },
+      }; } };
+    },
+    batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const results = statements.map((statement) => statement.all());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
+  };
+}
 
 function sqliteD1() {
   const sqlite = new DatabaseSync(':memory:');
   const here = dirname(fileURLToPath(import.meta.url));
   for (const m of ALL_MIGRATIONS) sqlite.exec(readFileSync(join(here, 'migrations', m), 'utf8'));
-  const binding = { prepare(sql) { const stmt = sqlite.prepare(sql); return { bind(...params) { return {
-    first() { return stmt.get(...params) || null; },
-    all() { return { results: stmt.all(...params) }; },
-    run() { const r = stmt.run(...params); return { success: true, meta: { last_row_id: Number(r.lastInsertRowid) } }; },
-  }; } }; } };
+  const binding = sqliteBinding(sqlite);
   return { sqlite, binding, db: d1Db(binding) };
 }
 
@@ -1197,7 +1330,7 @@ function getRow(sqlite, id) {
   return { ...sqlite.prepare('SELECT * FROM support_messages WHERE id = ?').get(id) };
 }
 
-function recordingForward(statusFor = () => 201) {
+function recordingForward(statusFor = () => 201, headers = {}) {
   const calls = [];
   return {
     calls,
@@ -1208,12 +1341,308 @@ function recordingForward(statusFor = () => 201) {
       calls.push({ url, headers: init.headers, rawBody: init.body, body });
       const status = statusFor(body, calls.length);
       if (status instanceof Error) throw status;
-      return { ok: status >= 200 && status < 300, status };
+      return new Response(null, { status, headers });
     },
   };
 }
 
 const NOW = Date.parse('2026-11-25T03:00:00.000Z');
+
+test('the submission ID migration preserves historical support records', () => {
+  const sqlite = new DatabaseSync(':memory:');
+  try {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const migration of ALL_MIGRATIONS.slice(0, -1)) {
+      sqlite.exec(readFileSync(join(here, 'migrations', migration), 'utf8'));
+    }
+    const id = insertRow(sqlite, { forwarded_at: '2026-11-24T01:00:00.000Z' });
+    const previous = getRow(sqlite, id);
+    sqlite.exec(readFileSync(join(here, 'migrations', '0009_support_submission_id.sql'), 'utf8'));
+    assert.deepEqual(getRow(sqlite, id), { ...previous, submission_id: null });
+    insertRow(sqlite);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages WHERE submission_id IS NULL').get().count, 2);
+  } finally { sqlite.close(); }
+});
+
+test('retrying a keyed support request returns the existing case and only forwards once', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    const first = await handle(post('/api/support', body));
+    const original = await first.json();
+    const replay = await handle(post('/api/support', body));
+    assert.equal(first.status, 200);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), original);
+    assert.equal(original.caseId, forward.calls[0].body.caseId);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('identical retries leave capacity for four more cases and work at the hourly limit', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    const send = (value) => handle(post('/api/support', value, { 'cf-connecting-ip': '203.0.113.9' }));
+    const first = await send(body);
+    assert.equal(first.status, 200);
+    const original = await first.json();
+    for (let i = 0; i < 5; i += 1) {
+      const replay = await send(body);
+      assert.equal(replay.status, 200);
+      assert.deepEqual(await replay.json(), original);
+    }
+    assert.equal(sqlite.prepare('SELECT count FROM rate_limits WHERE ip = ?').get('support:203.0.113.9').count, 1);
+    for (let i = 0; i < 4; i += 1) {
+      assert.equal((await send(supportBody({ submission_id: crypto.randomUUID() }))).status, 200);
+    }
+    const replay = await send(body);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), original);
+    assert.equal((await send({ ...body, message: 'Different content' })).status, 409);
+    assert.equal((await send(supportBody({ submission_id: crypto.randomUUID() }))).status, 429);
+    assert.equal(sqlite.prepare('SELECT count FROM rate_limits WHERE ip = ?').get('support:203.0.113.9').count, 5);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 5);
+    assert.equal(forward.calls.length, 5);
+  } finally { sqlite.close(); }
+});
+
+test('concurrent new support cases and retries cannot overspend the last hourly slot', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const send = (value) => handle(post('/api/support', value, { 'cf-connecting-ip': '203.0.113.10' }));
+    const existing = supportBody({ submission_id: crypto.randomUUID() });
+    const original = await (await send(existing)).json();
+    for (let i = 0; i < 3; i += 1) {
+      assert.equal((await send(supportBody())).status, 200);
+    }
+    const candidates = [supportBody({ submission_id: crypto.randomUUID() }), supportBody({ submission_id: crypto.randomUUID() })];
+    const requests = [send(candidates[0]), send(existing), send(candidates[1]), send(candidates[0]), send(existing), send(candidates[1])];
+    const responses = await Promise.all(requests);
+    assert.equal(responses[1].status, 200);
+    assert.equal(responses[4].status, 200);
+    assert.deepEqual(await responses[1].json(), original);
+    assert.deepEqual(await responses[4].json(), original);
+    const pairStatuses = [[responses[0].status, responses[3].status], [responses[2].status, responses[5].status]];
+    assert.deepEqual(pairStatuses.sort((a, b) => a[0] - b[0]), [[200, 200], [429, 429]]);
+    assert.equal(sqlite.prepare('SELECT count FROM rate_limits WHERE ip = ?').get('support:203.0.113.10').count, 5);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 5);
+    assert.equal(forward.calls.length, 5);
+  } finally { sqlite.close(); }
+});
+
+test('a form replay from the previous hour does not spend the new hourly budget', async (t) => {
+  const hourStart = Date.UTC(2026, 11, 25, 10);
+  t.mock.timers.enable({ apis: ['Date'], now: hourStart });
+  const { sqlite, db } = sqliteD1();
+  try {
+    const handle = createHandler(db);
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    assert.equal((await handle(formPost('/api/support', body))).status, 303);
+    t.mock.timers.setTime(hourStart + 60 * 60000);
+    await createScheduledHandler(db)({ scheduledTime: Date.now() });
+    assert.equal((await handle(formPost('/api/support', body))).status, 303);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM rate_limits WHERE ip = ?').get('support:unknown').count, 0);
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal((await handle(formPost('/api/support', supportBody()))).status, 303);
+    }
+    assert.equal((await handle(formPost('/api/support', body))).status, 303);
+    assert.equal((await handle(formPost('/api/support', supportBody()))).status, 429);
+  } finally { sqlite.close(); }
+});
+
+test('support replays still count toward the general per-minute request limit', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 25, 10) });
+  const { sqlite, db } = sqliteD1();
+  try {
+    const handle = createHandler(db);
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    for (let i = 0; i < 30; i += 1) {
+      assert.equal((await handle(post('/api/support', body))).status, 200);
+    }
+    assert.equal((await handle(post('/api/support', body))).status, 429);
+    assert.equal(sqlite.prepare('SELECT count FROM rate_limits WHERE ip = ?').get('support:unknown').count, 1);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+  } finally { sqlite.close(); }
+});
+
+test('a failed hourly charge rolls back the new case reservation', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    sqlite.exec("CREATE TRIGGER fail_hourly_charge BEFORE INSERT ON rate_limits WHEN NEW.ip LIKE 'support:%' BEGIN SELECT RAISE(ABORT, 'test failure'); END");
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    assert.equal((await handle(post('/api/support', body))).status, 500);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 0);
+    assert.equal(forward.calls.length, 0);
+    sqlite.exec('DROP TRIGGER fail_hourly_charge');
+    assert.equal((await handle(post('/api/support', body))).status, 200);
+    assert.equal(sqlite.prepare('SELECT count FROM rate_limits WHERE ip = ?').get('support:unknown').count, 1);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('concurrent browser form retries reserve one row before any Cloud response', async () => {
+  const { sqlite, db } = sqliteD1();
+  const body = supportBody({ submission_id: crypto.randomUUID() });
+  let release;
+  let notifyStarted;
+  const started = new Promise((resolve) => { notifyStarted = resolve; });
+  const held = new Promise((resolve) => { release = resolve; });
+  let sends = 0;
+  const forward = { url: 'https://cloud.example.test/api/support/cases', clientKey: 'website-key',
+    fetchImpl: async () => { sends += 1; notifyStarted(); await held; return { status: 201 }; } };
+  const handle = createHandler(db, { forward });
+  const first = handle(formPost('/api/support', body));
+  try {
+    await started;
+    const replay = await handle(formPost('/api/support', body));
+    assert.equal(replay.status, 303);
+    assert.equal(replay.headers.get('location'), 'https://blowhorn.ai/support/thanks/');
+    assert.equal(sends, 1);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+  } finally {
+    release();
+    const response = await first;
+    sqlite.close();
+    assert.equal(response.status, 303);
+  }
+});
+
+test('reusing a submission ID with changed content is rejected; a new ID permits a new case', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    assert.equal((await handle(post('/api/support', body))).status, 200);
+    const conflict = await handle(post('/api/support', { ...body, message: 'A different message' }));
+    assert.equal(conflict.status, 409);
+    assert.equal(sqlite.prepare('SELECT message FROM support_messages').get().message, body.message);
+    assert.equal(forward.calls.length, 1);
+    assert.equal((await handle(post('/api/support', { ...body, submission_id: crypto.randomUUID() }))).status, 200);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 2);
+    assert.equal(new Set(forward.calls.map((call) => call.body.caseId)).size, 2);
+  } finally { sqlite.close(); }
+});
+
+test('a lost response after Cloud accepts a keyed submission is retried with the same case and proof', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward((_, attempt) => attempt === 1 ? new Error('lost response') : 200);
+    const handle = createHandler(db, { forward });
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    const first = await (await handle(post('/api/support', body))).json();
+    const stored = sqlite.prepare('SELECT * FROM support_messages').get();
+    assert.equal(stored.forwarded_at, null);
+    const replay = await (await handle(post('/api/support', body))).json();
+    assert.deepEqual(replay, first);
+    assert.equal(forward.calls.length, 1);
+    const retry = await retryUnforwardedSupport(db, forward, Date.parse(stored.next_forward_at) + 1);
+    assert.deepEqual(retry, { selected: 1, forwarded: 1, failed: 0, deferred: 0 });
+    assert.equal(forward.calls[1].rawBody, forward.calls[0].rawBody);
+    assert.equal(forward.calls[1].headers['x-support-creation-proof'], forward.calls[0].headers['x-support-creation-proof']);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.ok(sqlite.prepare('SELECT forwarded_at FROM support_messages').get().forwarded_at);
+  } finally { sqlite.close(); }
+});
+
+test('submission IDs are validated across JSON and form requests, while legacy submissions still work', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const handle = createHandler(db);
+    for (const testId of ['not-a-uuid', 'x'.repeat(200), ['invalid']]) {
+      assert.equal((await handle(post('/api/support', supportBody({ submission_id: testId })))).status, 400);
+    }
+    assert.equal((await handle(formPost('/api/support', supportBody({ submission_id: 'invalid' })))).status, 400);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 0);
+    const form = new FormData();
+    const body = supportBody({ submission_id: crypto.randomUUID() });
+    for (const [key, value] of Object.entries(body)) form.append(key, String(value));
+    assert.equal((await handle(new Request('https://api.blowhorn.ai/api/support', { method: 'POST', body: form }))).status, 303);
+    assert.equal((await handle(formPost('/api/support', body))).status, 303);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.equal((await handle(formPost('/api/support', supportBody({ submission_id: '' })))).status, 303);
+    assert.equal((await handle(post('/api/support', supportBody()))).status, 200);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages WHERE submission_id IS NULL').get().count, 2);
+  } finally { sqlite.close(); }
+});
+
+test('a URL-encoded support submission accepts both text fields at their character limits', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const body = {
+      reason: 'issue', contact_preference: 'reply', name: '\u540d'.repeat(100),
+      email: 'a'.repeat(242) + '@example.com', message: '\u969c'.repeat(5000),
+      details: '\u8a3a'.repeat(5000), diagnostics_reference: '\u53c2'.repeat(500),
+      source_page: '/' + '\u754c'.repeat(499), submission_id: crypto.randomUUID(), website: '',
+    };
+    assert.ok(new URLSearchParams(body).toString().length > MAX_BODY_BYTES);
+    const res = await handle(formPost('/api/support', body));
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), 'https://blowhorn.ai/support/thanks/');
+    const row = sqlite.prepare('SELECT * FROM support_messages').get();
+    assert.equal(row.message, body.message);
+    assert.equal(row.details, body.details);
+    assert.equal(row.diagnostics_reference, body.diagnostics_reference);
+    assert.equal(row.submission_id, body.submission_id);
+    assert.ok(row.forwarded_at);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('support accepts multiline browser text at the textarea limits after CRLF encoding', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const forward = recordingForward();
+    const handle = createHandler(db, { forward });
+    const message = 'x\n'.repeat(2499) + 'xx';
+    const details = 'y\n'.repeat(2499) + 'yy';
+    const submissionId = crypto.randomUUID();
+    const body = supportBody({ message, details, submission_id: submissionId });
+    const encoded = {
+      ...body, message: message.replace(/\n/g, '\r\n'), details: details.replace(/\n/g, '\r\n'),
+    };
+    assert.equal(message.length, 5000);
+    assert.equal(details.length, 5000);
+    assert.ok(new URLSearchParams(encoded).toString().length > MAX_BODY_BYTES);
+    assert.equal((await handle(formPost('/api/support', encoded))).status, 303);
+    assert.equal((await handle(post('/api/support', body))).status, 200);
+    const row = sqlite.prepare('SELECT * FROM support_messages').get();
+    assert.equal(row.message, message);
+    assert.equal(row.details, details);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM support_messages').get().count, 1);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('the larger support body limit still rejects overlong fields and oversized requests', async () => {
+  const db = fakeDb();
+  const handle = createHandler(db);
+  const invalidMessage = await handle(formPost('/api/support', supportBody({ message: '\u969c'.repeat(5001) })));
+  assert.equal(invalidMessage.status, 400);
+  const invalidDetails = await handle(formPost('/api/support', supportBody({ details: '\u8a3a'.repeat(5001) })));
+  assert.equal(invalidDetails.status, 400);
+
+  const declaredOversize = await handle(post('/api/support', supportBody(), {
+    'content-length': String(MAX_SUPPORT_BODY_BYTES + 1),
+  }));
+  assert.equal(declaredOversize.status, 413);
+  const oversizedBody = supportBody({ message: 'x'.repeat(MAX_SUPPORT_BODY_BYTES + 1) });
+  assert.equal((await handle(post('/api/support', oversizedBody))).status, 413);
+  assert.equal((await handle(formPost('/api/support', oversizedBody))).status, 413);
+  assert.equal(db.supportRows.length, 0);
+});
 
 test('a failed request-path forward is replayed by the cron with the identical case, proof and payload', async () => {
   const { sqlite, binding } = sqliteD1();
@@ -1251,7 +1680,7 @@ test('pre-contract rows without a case number or proof are never sent or modifie
   const before = [getRow(sqlite, noCase), getRow(sqlite, noProof)];
   const forward = recordingForward();
   const summary = await retryUnforwardedSupport(db, forward, NOW);
-  assert.deepEqual(summary, { selected: 0, forwarded: 0, failed: 0 });
+  assert.deepEqual(summary, { selected: 0, forwarded: 0, failed: 0, deferred: 0 });
   assert.equal(forward.calls.length, 0);
   assert.deepEqual([getRow(sqlite, noCase), getRow(sqlite, noProof)], before);
   sqlite.close();
@@ -1277,7 +1706,7 @@ test('forwarded_at is set only on 201 or 200; failures back off and count attemp
   const statuses = { 1: 201, 2: 200, 3: 500 };
   const forward = recordingForward((body, n) => statuses[n] ?? new TypeError('network down'));
   const summary = await retryUnforwardedSupport(db, forward, NOW);
-  assert.deepEqual(summary, { selected: 4, forwarded: 2, failed: 2 });
+  assert.deepEqual(summary, { selected: 4, forwarded: 2, failed: 2, deferred: 0 });
   assert.equal(getRow(sqlite, created).forwarded_at, new Date(NOW).toISOString());
   assert.equal(getRow(sqlite, replayed).forwarded_at, new Date(NOW).toISOString());
   const err = getRow(sqlite, serverError);
@@ -1290,6 +1719,63 @@ test('forwarded_at is set only on 201 or 200; failures back off and count attemp
   assert.equal(threw.forward_attempts, 1);
   assert.equal(threw.forward_last_status, 0, 'a thrown fetch records status 0');
   sqlite.close();
+});
+
+test('the first forward keeps a rate-limited case pending without counting a failure', async () => {
+  const { sqlite, db } = sqliteD1();
+  try {
+    const after = new Date(Math.ceil(Date.now() / 1000) * 1000 + 60 * 60 * 1000);
+    const forward = recordingForward(() => 429, { 'retry-after': after.toUTCString() });
+    const response = await createHandler(db, { forward })(post('/api/support', supportBody()));
+    assert.equal(response.status, 200);
+    const row = sqlite.prepare('SELECT * FROM support_messages').get();
+    assert.equal(row.forwarded_at, null);
+    assert.equal(row.forward_attempts, 0);
+    assert.equal(row.forward_last_status, 429);
+    // Whole-second rounding never makes the worker retry before the HTTP date.
+    assert.ok(Date.parse(row.next_forward_at) >= +after && Date.parse(row.next_forward_at) < +after + 1000);
+    assert.equal(forward.calls.length, 1);
+  } finally { sqlite.close(); }
+});
+
+test('a 429 defers the affected case without consuming a retry and stops that batch', async () => {
+  const cases = [
+    ['1800', 1_800_000],
+    ['Wed, 25 Nov 2026 03:30:02 GMT', 1_800_000],
+    ['Wednesday, 25-Nov-26 03:30:02 GMT', 1_800_000],
+    ['Wed Nov 25 03:30:02 2026', 1_800_000],
+    ['Tue Dec  1 03:00:02 2026', 6 * 24 * 60 * 60 * 1000],
+    [null, SUPPORT_RETRY_BASE_MS],
+    ['later', SUPPORT_RETRY_BASE_MS],
+    ['2026-11-25T03:30:02.000Z', SUPPORT_RETRY_BASE_MS],
+    ['Tue, 31 Nov 2026 03:30:02 GMT', SUPPORT_RETRY_BASE_MS],
+    ['9'.repeat(400), SUPPORT_RETRY_BASE_MS],
+  ];
+  for (const [header, waitMs] of cases) {
+    const { sqlite, db } = sqliteD1();
+    try {
+      const id = insertRow(sqlite, { forward_attempts: SUPPORT_RETRY_MAX_ATTEMPTS - 1 });
+      const next = insertRow(sqlite);
+      const nextBefore = getRow(sqlite, next);
+      const answeredAt = NOW + 2000;
+      const forward = recordingForward(() => 429, header === null ? {} : { 'retry-after': header });
+      const summary = await retryUnforwardedSupport(db, forward, NOW, () => answeredAt);
+      assert.deepEqual(summary, { selected: 2, forwarded: 0, failed: 0, deferred: 1 });
+      assert.equal(forward.calls.length, 1);
+      assert.deepEqual(getRow(sqlite, next), nextBefore);
+      const deferred = getRow(sqlite, id);
+      assert.equal(deferred.forward_attempts, SUPPORT_RETRY_MAX_ATTEMPTS - 1);
+      assert.equal(deferred.forward_last_status, 429);
+      assert.equal(deferred.next_forward_at, new Date(answeredAt + waitMs).toISOString());
+      const early = recordingForward();
+      await retryUnforwardedSupport(db, early, answeredAt + waitMs - 1);
+      assert.deepEqual(early.calls.map((call) => call.body.caseId), [nextBefore.case_number]);
+      const due = recordingForward();
+      await retryUnforwardedSupport(db, due, answeredAt + waitMs);
+      assert.deepEqual(due.calls.map((call) => call.body.caseId), [deferred.case_number]);
+      assert.ok(getRow(sqlite, id).forwarded_at);
+    } finally { sqlite.close(); }
+  }
 });
 
 test('a row is not retried before its backoff elapses, then is retried once due', async () => {

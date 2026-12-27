@@ -24,6 +24,12 @@ address. The checks that come first are unchanged: body size, the honeypot
 (a filled `website` field sends nothing), validation and the per-IP rate
 limit. There is no Turnstile in this Worker today.
 
+`/api/support` also allows 5 new cases per address in each clock hour. Once
+that budget is used, new submissions receive 429 and store nothing. An
+identical retry of an existing submission still succeeds without spending
+another hourly slot. All requests continue to count toward the per-minute
+limit.
+
 The send never fails or slows the signup. The visitor gets the same 200 JSON
 or 303 redirect whether the email is sent, fails, throws or is skipped. It
 runs under `ctx.waitUntil` (awaited inline only when there is no `ctx`, as
@@ -80,6 +86,14 @@ provider's RFC 8058 one-click request (`POST` with
 `List-Unsubscribe=One-Click`, the token only in the query string) marks the
 row unsubscribed and returns 200. Both are covered by tests.
 
+**Retention.** The privacy policy promises that unsubscribed rows are
+deleted after 90 days. The cron trigger (every 15 minutes) enforces it:
+each run deletes signups whose `unsubscribed_at` is at or before 90 days
+ago, alongside the rate-limit prune and the support-forward retry. Each
+prune runs on its own, so one failure never skips the other, and active
+rows are never pruned. The unsubscribe prune uses a partial SQLite index
+on `unsubscribed_at`; active rows are not in the index.
+
 **Release dependency:** the Cloud email route must be live, the templates
 stored there, and a token minted and set as `CLOUD_EMAIL_TOKEN`. Until then
 the Worker skips the send (`skipped_no_token`) and signups behave as before.
@@ -96,16 +110,45 @@ the Worker skips the send (`skipped_no_token`) and signups behave as before.
 - Server-generated `subject` (reason plus a unique UUID case number); any submitted subject is ignored. Optional `details`
   (5,000 characters), `diagnostics_reference` (single line, 500 characters).
   References are unverified text, never fetched. Files are not accepted.
+- Optional `submission_id`: a client-generated UUID v4 for one logical
+  support submission. Reuse it with the same message and contact preference
+  after an interruption. JSON clients receive the same `caseId` on a
+  successful retry; form clients receive the usual 303 redirect. Reusing
+  it with different content returns 409. A new submission gets a new ID.
+
+The support route accepts request bodies up to 112 KiB to accommodate the
+URL encoding of multibyte text and all supported fields at their character
+limits. Other routes retain the 10 KiB limit. Message and diagnostic summary
+line breaks sent as CRLF are normalized to LF before character validation,
+matching the browser's textarea limits. Requests exceeding the body limit
+return HTTP 413, and individual fields exceeding their limits return HTTP 400.
 
 The D1 table `support_messages` is the local record (migrations 0003 to
-0006). The deploy workflow applies migrations before deploying the Worker.
+0006 and 0009). The deploy workflow applies migrations before deploying the Worker.
 0004 adds reason, response preference, diagnostic reference and a unique case
 number; old rows default to feedback/reply. 0005 adds the per-case creation
 proof. 0006 adds the retry bookkeeping (`forward_attempts`,
 `forward_last_status`, `next_forward_at`). Empty identity stays empty,
 never a placeholder email.
 
-Every submission becomes a durable Cloud support case: the Worker POSTs to
+0009 adds a unique index on the optional submission ID. A D1 batch inserts
+the case only when the hourly bucket has capacity and increments the bucket
+only when a new record was inserted. Both writes commit together. A concurrent
+replay reads the original case and returns success, even when the quota is
+full. Reusing the ID with different content returns 409 without charging the
+hourly bucket. If the original request fails after insertion, the scheduled
+retry forwards that same case and creation proof. Clients that omit the ID
+still create a new case and consume a slot for each accepted submission.
+
+The website generates an ID before sending the form, temporarily disables
+the submit button, and remembers the pending ID and a SHA-256 fingerprint
+of the form fields in session storage. An interrupted submission can reuse
+the ID even after a reload in the same tab. Changing a message starts a
+new ID, and visiting the support thanks page clears the pending state.
+Browsers with unavailable storage can still reuse an ID on the same page.
+The plain form remains usable when JavaScript is disabled.
+
+Every accepted logical submission becomes a durable Cloud support case: the Worker POSTs to
 `SUPPORT_CASES_URL` (the cases route) with the website client key in
 `SUPPORT_CASES_CLIENT_KEY` (a wrangler secret, set with
 `wrangler secret put SUPPORT_CASES_CLIENT_KEY`). The case number is the
@@ -135,6 +178,11 @@ the cron trigger (every 15 minutes) retries it:
   neither and are never touched.
 - Each run sends at most 5 rows, oldest first, and skips rows younger than
   two minutes so it never races the request still forwarding them.
+- A Cloud `429` keeps the case pending without counting as a failed attempt.
+  The case is eligible again after `Retry-After` (seconds or HTTP date), or
+  15 minutes if no usable delay was returned. A `429` stops the current cron
+  batch without changing the rows it has not sent. This is a per-case delay,
+  not a change to the website or Cloud rate limits.
 - After failed attempt n (the request path's own try counts as the first)
   the next try waits 15 minutes times 2^(n-1), capped at 24 hours. After 10
   failures the row is left for investigation. A 409 means Cloud holds a
@@ -179,6 +227,11 @@ deploy this worker by hand without running `resolve-d1.sh` first,
 or wrangler will fail on the placeholder.
 
 ## Tests
+
+`python3 signup-worker/test_signup_lookup.py` verifies the signup query uses
+its `(email, kind)` lookup index for both topic shapes in local SQLite, and
+that the two partial uniqueness indexes still reject duplicate rows. The
+lookup index changes query planning only; submitting the form behaves the same.
 
 `node --test signup-worker/worker.test.mjs` (also run by the
 deploy workflow). The tests inject an in-memory fake for the six

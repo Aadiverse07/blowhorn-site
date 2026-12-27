@@ -1,8 +1,64 @@
-{{- /* The brand stylesheet, one bundle for every page: head.html and
-  docs-head.html both call this partial, so the marketing and docs heads can
-  never ship different sheets. It also publishes the unminified card
+{{- /* The shared brand stylesheet: head.html and docs-head.html both call
+  this partial. The home page omits two bundles used only outside the home
+  layout; all other pages keep the full bundle in the same cascade order.
+  This also publishes the unminified card
   variants at a stable URL, /assets/brand/cards.css, so tells.blowhorn.ai can
-  <link> the same file. */ -}}
+  <link> the same file.
+
+  Preload the two faces the first paint needs (display headings and body).
+  They live behind the fingerprinted CSS bundle, so without a preload the
+  browser only discovers @font-face after that sheet downloads - late enough
+  for font-display: swap to restyle .display headlines (notably
+  #platforms-title) and score a layout shift. Same-origin only; crossorigin
+  is required for <link rel=preload as=font>.
+
+  The home page also uses four more faces while loading, so it preloads
+  those too; otherwise each one can hang off the document as a late,
+  high-priority request (#1368). */ -}}
+<link rel="preload" href="{{ "assets/brand/fonts/BricolageGrotesque-Variable.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ "assets/brand/fonts/InstrumentSans-Regular.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{- if .IsHome }}
+{{- range slice "InstrumentSans-Medium" "InstrumentSans-SemiBold" "JetBrainsMono-Medium" }}
+<link rel="preload" href="{{ printf "assets/brand/fonts/%s.woff2" . | relURL }}" as="font" type="font/woff2" crossorigin>
+{{- end }}
+{{- /* Regular is first used far down the page, so it yields to the rest. */ -}}
+<link rel="preload" href="{{ "assets/brand/fonts/JetBrainsMono-Regular.woff2" | relURL }}" as="font" type="font/woff2" crossorigin fetchpriority="low">
+{{- end }}
 {{- (resources.Get "css/cards.css" | resources.Copy "assets/brand/cards.css").Publish }}
-{{- $css := slice (resources.Get "css/site.css") (resources.Get "css/themes.css") (resources.Get "css/home-signal.css") (resources.Get "css/action-matrix.css") (resources.Get "css/resources.css")  (resources.Get "css/cards.css") (resources.Get "css/calm.css") | resources.Concat "css/site.css" | minify | fingerprint }}
+{{- $siteCSS := resources.Get "css/site.css" -}}
+{{- $signalCSS := resources.Get "css/home-signal.css" -}}
+{{- $name := "css/site.css" -}}
+{{- if .IsHome -}}
+  {{- /* The home page leaves out the blocks of site.css and home-signal.css
+    fenced by home-skip:start / home-skip:end: rules no home element or script
+    matches. Every other page keeps them, in place, so the cascade does not
+    change. */ -}}
+  {{- $skip := `(?s)/\* home-skip:start[^*]*\*/.*?/\* home-skip:end \*/` -}}
+  {{- $siteCSS = resources.FromString "css/site-home-src.css" (replaceRE $skip "" $siteCSS.Content) -}}
+  {{- $signalCSS = resources.FromString "css/home-signal-home-src.css" (replaceRE $skip "" $signalCSS.Content) -}}
+  {{- $name = "css/site-home.css" -}}
+{{- end -}}
+{{- $sources := slice $siteCSS (resources.Get "css/themes.css") $signalCSS -}}
+{{- if not .IsHome -}}
+  {{- $sources = $sources | append (resources.Get "css/action-matrix.css") (resources.Get "css/resources.css") -}}
+{{- end -}}
+{{- $sources = $sources | append (resources.Get "css/cards.css") (resources.Get "css/calm.css") -}}
+{{- $css := $sources | resources.Concat $name | minify | fingerprint }}
+{{- if .IsHome }}
+  {{- /* The home page inlines its bundle instead of linking it. The
+    render-blocking audit on #1071 flagged this one sheet (46.9 KiB
+    transferred on 2026-12-11; the home trims since then brought it to
+    about 38 KiB gzipped, but it is still the only request blocking
+    first paint). Inlining the same minified bundle, in the same
+    cascade order, removes that request without changing any rule.
+    The cost is a larger home HTML document and no separate CSS cache
+    entry; GitHub Pages serves both at max-age=600, so the cache
+    lifetime given up is the same ten minutes the HTML already has.
+    Every other page keeps the fingerprinted link, unchanged.
+    The bundle's url(../assets/...) references are relative to /css/;
+    inline they would resolve against the page, so they are rewritten
+    root-relative here. */ -}}
+<style>{{ replace $css.Content "../assets/" "/assets/" | safeCSS }}</style>
+{{- else }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+{{- end }}

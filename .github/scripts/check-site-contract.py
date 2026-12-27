@@ -12,9 +12,13 @@ the old URL, and list that redirect in REDIRECTS.
 Usage: check-site-contract.py BUILD_DIR
 """
 
+import os
+import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 # Published path -> ids that must exist on that page: the section anchors other
 # pages link to, and the sprite symbols and labels the page itself references.
@@ -32,7 +36,9 @@ PAGES = {
         "plat-panel-category", "plat-panel-role", "plat-panel-constellation", "plat-panel-action",
         "action-post", "action-comment", "action-reply", "action-amplify",
         "action-react", "action-follow", "action-unfollow", "action-accept",
-        "action-withdraw", "action-find", "action-analytics",
+        "action-withdraw", "action-find", "action-analytics", "action-star",
+        "action-connect", "action-invite", "action-communities",
+        "action-source", "action-squatters",
     ],
     "integrations/actions/index.html": [
         "main", "matrix-title",
@@ -40,6 +46,8 @@ PAGES = {
         "action-post", "action-comment", "action-reply", "action-amplify",
         "action-react", "action-star", "action-follow", "action-unfollow",
         "action-accept", "action-withdraw", "action-find", "action-analytics",
+        "action-connect", "action-invite", "action-communities",
+        "action-source", "action-squatters",
     ],
     "download/index.html": [
         "main", "glyph-download", "download-title", "download-status",
@@ -379,6 +387,49 @@ def check_redirects(root: Path) -> list:
     return missing
 
 
+def check_llms_content(root: Path, base_url: str = "") -> list:
+    """The full export must contain the same content as its linked Markdown files."""
+    index_path = root / "llms.txt"
+    full_path = root / "llms-full.txt"
+    if not index_path.is_file() or not full_path.is_file():
+        return []  # The file existence check already reports this.
+
+    index = index_path.read_text(encoding="utf-8")
+    full = full_path.read_text(encoding="utf-8")
+    headers = list(re.finditer(
+        r"^-{80}\ntitle: [^\n]*\nurl: (?P<url>[^\n]+)\n"
+        r"(?:[^\n]*\n)*?^-{80}\n", full, re.MULTILINE
+    ))
+    if not headers:
+        return ["/llms-full.txt has no page entries"]
+
+    missing = []
+    exported = set()
+    base_path = unquote(urlsplit(base_url).path).rstrip("/") + "/"
+    for number, header in enumerate(headers):
+        url = header.group("url")
+        path = unquote(urlsplit(url).path)
+        if not path.endswith(".md"):
+            continue  # Taxonomy and feed pages may have no Markdown output.
+        if url in exported:
+            missing.append(f"/llms-full.txt lists {url} more than once")
+        exported.add(url)
+        markdown_path = root / path.removeprefix(base_path).lstrip("/")
+        if not markdown_path.is_file():
+            missing.append(f"/llms-full.txt references missing Markdown: {url}")
+            continue
+        end = headers[number + 1].start() if number + 1 < len(headers) else len(full)
+        body = full[header.end():end].strip()
+        markdown = markdown_path.read_text(encoding="utf-8").strip()
+        if body != markdown:
+            missing.append(f"/llms-full.txt content differs from {url}")
+
+    indexed = set(re.findall(r"^- \[[^\n]*?\]\(([^\s)]+\.md)\)", index, re.MULTILINE))
+    for url in sorted(indexed - exported):
+        missing.append(f"/llms-full.txt omits Markdown listed in /llms.txt: {url}")
+    return missing
+
+
 class IdCollector(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -388,6 +439,44 @@ class IdCollector(HTMLParser):
         for name, value in attrs:
             if name == "id" and value:
                 self.ids.add(value)
+
+
+class DescriptionCollector(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.descriptions = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta" and (attrs.get("name") or "").lower() == "description":
+            self.descriptions.append((attrs.get("content") or "").strip())
+
+
+def check_sitemap_descriptions(root: Path, base_url: str = "") -> list:
+    sitemap = root / "sitemap.xml"
+    if not sitemap.is_file():
+        return []  # The file existence check already reports this.
+    try:
+        entries = ElementTree.parse(sitemap).findall("{*}url/{*}loc")
+    except ElementTree.ParseError as exc:
+        return [f"/sitemap.xml is invalid: {exc}"]
+    if not entries:
+        return ["/sitemap.xml has no page URLs"]
+    prefix = unquote(urlsplit(base_url).path).rstrip("/") + "/"
+    failures = []
+    root = root.resolve()
+    for entry in entries:
+        url_path = unquote(urlsplit(entry.text or "").path)
+        rel = url_path.removeprefix(prefix).lstrip("/")
+        page = root / rel if rel.endswith(".html") else root / rel / "index.html"
+        if not page.resolve().is_relative_to(root) or not page.is_file():
+            failures.append(f"/sitemap.xml lists an unpublished page: {url_path}")
+            continue
+        collector = DescriptionCollector()
+        collector.feed(page.read_text(encoding="utf-8"))
+        if len(collector.descriptions) != 1 or not collector.descriptions[0]:
+            failures.append(f"{url_path} needs exactly one nonempty meta description")
+    return failures
 
 
 def main(root: Path) -> int:
@@ -402,6 +491,8 @@ def main(root: Path) -> int:
         missing += [f"/{page}#{anchor} is gone" for anchor in ids if anchor not in collector.ids]
     missing += check_redirects(root)
     missing += [f"/{name} is not published" for name in FILES if not (root / name).is_file()]
+    missing += check_llms_content(root, os.environ.get("BASE_URL", ""))
+    missing += check_sitemap_descriptions(root, os.environ.get("BASE_URL", ""))
     cname = root / "CNAME"
     if cname.is_file() and cname.read_text(encoding="utf-8").strip() != "blowhorn.ai":
         missing.append("/CNAME does not name blowhorn.ai")

@@ -26,6 +26,7 @@ from unittest import mock
 from pathlib import Path
 
 import check_docs_layout as layout
+from command_utils import write_python_stub
 
 HEADER = '<header class="site-header"><div class="wrap" style="{wrap}">Blowhorn</div></header>'
 
@@ -202,6 +203,7 @@ class CheckDocsLayoutTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("CHROME_BIN", err)
 
+    @unittest.skipUnless(hasattr(os, "killpg"), "os.killpg is POSIX-only")
     def test_stop_chrome_signals_the_whole_process_group(self) -> None:
         # Helpers left writing into the profile raced the temporary
         # directory cleanup ("Directory not empty") in CI, so stopping
@@ -217,17 +219,35 @@ class CheckDocsLayoutTest(unittest.TestCase):
             [mock.call(4242, signal.SIGTERM), mock.call(4242, signal.SIGKILL)],
         )
 
+    def test_stop_chrome_terminates_without_killpg(self) -> None:
+        # On Windows (no os.killpg), stop_chrome must fall back to terminate()
+        # and escalate to kill() if terminate() times out.
+        proc = mock.Mock(pid=4242)
+        proc.poll.return_value = None
+        proc.wait.side_effect = [subprocess.TimeoutExpired("chrome", 20), 0]
+        real_hasattr = hasattr
+
+        def no_killpg(obj, name):
+            if obj is layout.os and name == "killpg":
+                return False
+            return real_hasattr(obj, name)
+
+        with mock.patch.object(layout, "hasattr", side_effect=no_killpg, create=True):
+            layout.stop_chrome(proc)
+        if hasattr(signal, "SIGKILL"):
+            proc.terminate.assert_called_once_with()
+            proc.kill.assert_called_once_with()
+        else:
+            self.assertEqual(proc.terminate.call_count, 2)
+
     def fake_chrome(self, mode: str, slow_steps: int = 0) -> str:
-        script = self.site / f"fake-chrome-{mode}"
-        script.write_text(
+        body = (
             FAKE_CHROME.replace("__MODE__", repr(mode))
             .replace("__SLOW_STEPS__", str(slow_steps))
             .replace("__PROGRESS__", repr(layout.PROGRESS_PATH))
-            .replace("__RESULT__", repr(layout.RESULT_PATH)),
-            encoding="utf-8",
+            .replace("__RESULT__", repr(layout.RESULT_PATH))
         )
-        script.chmod(0o755)
-        return str(script)
+        return str(write_python_stub(self.site, f"fake-chrome-{mode}", body))
 
     def test_chrome_frames_do_not_wait_on_a_display(self) -> None:
         # On a Mac with no active display, headless Chrome's
@@ -236,6 +256,10 @@ class CheckDocsLayoutTest(unittest.TestCase):
         cmd = layout.chrome_command("chrome", "/tmp/profile", "http://127.0.0.1:1/h")
         self.assertIn("--disable-gpu-vsync", cmd)
         self.assertIn("--disable-frame-rate-limit", cmd)
+        # Sequential iframe loads are same-origin navigations; without
+        # reduced motion they opt into cross-document view transitions
+        # and headless Chrome never completes them for the harness.
+        self.assertIn("--force-prefers-reduced-motion", cmd)
         self.assertEqual(cmd[-1], "http://127.0.0.1:1/h")
 
     def test_a_harness_that_never_reports_fails_after_the_stall_limit(self) -> None:
@@ -293,6 +317,25 @@ class CheckDocsLayoutTest(unittest.TestCase):
         self.assertRegex(err, r'at 1440px: key column "Tool" is \d+px for \d+px of content')
         self.assertRegex(err, r'at 768px: key column "Setting" is \d+px for \d+px of content')
         self.assertNotIn("docs nav is open on load", err)
+
+    def test_short_command_that_splits_on_a_legal_page_fails(self) -> None:
+        # Bug: the privacy page split "blowhorn profile set" over two lines
+        # on a phone. A longer path may still wrap there.
+        chrome_or_skip(self)
+        page = self.site / "legal" / "privacy" / "index.html"
+        page.parent.mkdir(parents=True)
+        page.write_text(
+            '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Privacy</title></head>'
+            '<body><main class="page"><div class="prose" style="width: 120px"><ul><li>Written there by the '
+            "<code>blowhorn profile set</code> command, with state under "
+            "<code>~/Library/Application Support/Blowhorn/</code>.</li></ul></div></main></body></html>",
+            encoding="utf-8",
+        )
+        self.assertEqual(layout.legal_pages(self.site), ["/legal/privacy/index.html"])
+        code, err = run([str(self.site), "--page", "legal/privacy/index.html"])
+        self.assertEqual(code, 1, err)
+        self.assertIn('at 320px: short inline code wraps: "blowhorn profile set"', err)
+        self.assertNotIn("Application Support", err)
 
 
 if __name__ == "__main__":

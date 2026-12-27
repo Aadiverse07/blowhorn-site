@@ -45,6 +45,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "encrypted-log"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from command_utils import command_argv  # noqa: E402
 import encrypted_log  # noqa: E402
 
 ANSI =re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -111,15 +113,15 @@ class Step:
     argv: tuple[str, ...]
     cwd: str = "."
     timeout_s: int = 600
-    counts: str = ""  # "pytest" or "vitest": parse that runner's summary
+    counts: str = ""  # Parse the selected runner's summary.
+    required_passes: tuple[str, ...] = ()
 
 
 def rust_steps() -> list[Step]:
     """The Rust engine's own gates, as the product's make targets name them.
 
-    `make engine-playwright-imports` is the Playwright import boundary the product's own CI runs
-    in its rust job (cargo xtask playwright-imports); this file names the target, never the
-    script behind it, so the gate cannot drift from the product again.
+    The Playwright import boundary (`make engine-playwright-imports`) guarded the Python engine's
+    imports and went away with it, so the product's own rust job runs only the test suite now.
     `make cli-rust-tests CONTRACT_ENGINES=rust` is the Rust engine tests in the product
     checkout, matching the product's own ci.yml: the contract suite runs against the Rust
     engine only. CONTRACT_ENGINES=rust is passed explicitly so a product commit from before
@@ -127,7 +129,6 @@ def rust_steps() -> list[Step]:
     Live Google Chrome tests in that suite skip when Chrome is not installed.
     """
     return [
-        Step("playwright import boundary", ("make", "engine-playwright-imports"), timeout_s=900),
         Step("test suite", ("make", "cli-rust-tests", "CONTRACT_ENGINES=rust"), timeout_s=3300, counts="cargo"),
     ]
 
@@ -150,6 +151,30 @@ def windows_steps() -> list[Step]:
             cwd="engine/rust",
             timeout_s=2400,
             counts="cargo",
+        ),
+    ]
+
+
+CHROME_START_TESTS = (
+    "launch::tests::a_start_environment_is_spelled_as_open_takes_it",
+    "launch::tests::the_command_line_opens_chrome_in_the_background_and_waits_on_it",
+)
+
+
+def windows_chrome_start_steps() -> list[Step]:
+    """Run exactly the two Chrome launch argv fixtures, without opening a browser."""
+    return [
+        windows_steps()[0],
+        *(
+            Step(
+                "Chrome launch fixture",
+                ("cargo", "test", "--locked", "-p", "blowhorn-chrome-start", "--lib", test, "--", "--exact"),
+                cwd="engine/rust",
+                timeout_s=1200,
+                counts="cargo",
+                required_passes=(test,),
+            )
+            for test in CHROME_START_TESTS
         ),
     ]
 
@@ -351,7 +376,8 @@ def run_steps(steps: list[Step], product: Path, log: Path, out=sys.stdout, *,
             sink.flush()
             before = sink.tell()
             try:
-                status = subprocess.run(step.argv, cwd=product / step.cwd, env=env, stdin=subprocess.DEVNULL,
+                argv = command_argv(step.argv[0], *step.argv[1:], path=env.get("PATH"))
+                status = subprocess.run(argv, cwd=product / step.cwd, env=env, stdin=subprocess.DEVNULL,
                                         stdout=sink, stderr=subprocess.STDOUT, timeout=step.timeout_s).returncode
                 verdict = "ok" if status == 0 else f"failed (exit {status})"
             except subprocess.TimeoutExpired:
@@ -366,6 +392,13 @@ def run_steps(steps: list[Step], product: Path, log: Path, out=sys.stdout, *,
                     counts = COUNTERS[step.counts](read.read().decode("utf-8", "replace"))
                 if counts:
                     line += f" [{counts}]"
+            if status == 0 and step.required_passes:
+                with log.open("rb") as read:
+                    read.seek(before)
+                    lines = set(ANSI.sub("", read.read().decode("utf-8", "replace")).splitlines())
+                if any(f"test {test} ... ok" not in lines for test in step.required_passes):
+                    status = 1
+                    line = f"{step.label}: failed (required fixture did not report a pass)"
             print(line, file=out, flush=True)
             if status != 0 and step.counts in FAILED_IDS:
                 with log.open("rb") as read:
@@ -384,15 +417,18 @@ def run_steps(steps: list[Step], product: Path, log: Path, out=sys.stdout, *,
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("suite", choices=("desktop", "rust", "windows"))
+    parser.add_argument("--chrome-start-only", action="store_true", help="run only the fixed Windows Chrome launch fixtures")
     parser.add_argument("--product", required=True, type=Path, help="the product repository checkout")
     parser.add_argument("--log", required=True, type=Path, help="private log file, never printed")
     parser.add_argument("--encrypted-dir", type=Path,
                         help="on a failure, write the log's age ciphertext here (the workflow uploads it)")
     args = parser.parse_args(argv)
+    if args.chrome_start_only and args.suite != "windows":
+        parser.error("--chrome-start-only is only valid with the windows suite")
     if args.suite == "desktop":
         steps = desktop_steps()
     elif args.suite == "windows":
-        steps = windows_steps()
+        steps = windows_chrome_start_steps() if args.chrome_start_only else windows_steps()
     else:
         steps = rust_steps()
     return run_steps(steps, args.product, args.log, suite=args.suite, encrypted_dir=args.encrypted_dir)

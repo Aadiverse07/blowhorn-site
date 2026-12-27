@@ -9,7 +9,7 @@ check-schemas validates with ajv) through layouts/platform-page.html.
 JSON Schema cannot express:
 
 - each record's platform is a supported row of data/integrations.json with a
-  data/platforms/<id>.yaml, and its route is /preview/platforms/<id>/;
+  registry platform the site lists, and its route is /preview/platforms/<id>/;
 - each activity type names an action that YAML lists, ids are unique and no two
   types share an action; every action the YAML lists has a
   data/action_examples.json entry;
@@ -73,7 +73,7 @@ import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-from check_action_examples import yaml_action_ids
+import registry_data
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = Path(__file__).resolve().parent / "platform_page_harness.js"
@@ -99,23 +99,18 @@ def load_json(root: Path, rel: str) -> dict:
     return json.loads((root / rel).read_text(encoding="utf-8"))
 
 
-def yaml_actions(root: Path, platform_id: str) -> list[dict] | None:
-    """The action rows of data/platforms/<id>.yaml: id (from the shared
-    yaml_action_ids), and the text of its behavior and limits, empty when it
-    lists none (each is one line in these files)."""
-    path = root / "data" / "platforms" / f"{platform_id}.yaml"
-    if not path.is_file():
+def shipped_actions(root: Path, slug: str) -> list[dict] | None:
+    """The actions a shipped registry platform ships, with the text of each
+    one's behavior (its summary when it has none) and limits; None for a
+    platform that is not shipped."""
+    platform = registry_data.platforms(root).get(slug)
+    if platform is None or platform["availability"] != "shipped":
         return None
-    rows: dict[str, dict] = {}
-    current = ""
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if line.startswith("  - id:"):
-            current = line.split("id:", 1)[1].strip()
-            rows[current] = {"behavior": "", "limits": ""}
-        elif current and line.startswith(("    limits:", "    behavior:")):
-            key, _, value = line.strip().partition(":")
-            rows[current][key] = value.strip()
-    return [{"id": i, **rows.get(i, {"behavior": "", "limits": ""})} for i in yaml_action_ids(platform_id, root)]
+    return [
+        {"id": op["id"], "behavior": op.get("behavior") or op["summary"], "limits": op.get("limits", "")}
+        for op in platform["operations"]
+        if op["status"] == "shipped"
+    ]
 
 
 def squash(text: str) -> str:
@@ -166,7 +161,7 @@ def check_quote(root: Path, where: str, quote: str, href: str, shown: str = "") 
         return [f"{where}: source {href!r} is not a page under content/en/"]
     out: list[str] = []
     if not any(squash(quote) in t for t in source_texts(path)):
-        out.append(f"{where}: {path.relative_to(root)} does not say {quote!r}")
+        out.append(f"{where}: {path.relative_to(root).as_posix()} does not say {quote!r}")
     missing = sorted(set(NUMBER_RE.findall(shown)) - set(NUMBER_RE.findall(quote)))
     if missing:
         out.append(f"{where}: shows {missing}, which the quote from {href} does not give")
@@ -282,7 +277,7 @@ def check_source(root: Path) -> list[str]:
         problems.append("data/platform_pages.json carries an em dash; use a hyphen")
     data = json.loads(raw)
     integrations = {p["id"]: p for p in load_json(root, "data/integrations.json")["platforms"]}
-    vocab = {a["id"] for a in load_json(root, "data/actions.json")["actions"]}
+    vocab = set(registry_data.vocabulary(root))
 
     seen_platforms: set[str] = set()
     for rec in data.get("pages", []):
@@ -295,11 +290,9 @@ def check_source(root: Path) -> list[str]:
         if row is None:
             problems.append(f"{where}: {pid!r} is not in data/integrations.json")
             continue
-        if row.get("status") != "supported":
-            problems.append(f"{where}: {pid!r} is {row.get('status')!r}; only a supported platform gets a page")
-        actions = yaml_actions(root, pid)
+        actions = shipped_actions(root, pid)
         if actions is None:
-            problems.append(f"{where}: data/platforms/{pid}.yaml is missing")
+            problems.append(f"{where}: {pid!r} is not a shipped registry platform; only a shipped platform gets a page")
             continue
         listed = [a["id"] for a in actions]
         if rec.get("route") != f"/preview/platforms/{pid}/":
@@ -312,9 +305,9 @@ def check_source(root: Path) -> list[str]:
                 problems.append(f"{where}: activity id {act['id']!r} repeats")
             type_ids.append(act["id"])
             if act["action"] not in vocab:
-                problems.append(f"{where}: activity {act['id']!r} names {act['action']!r}, not in data/actions.json")
+                problems.append(f"{where}: activity {act['id']!r} names {act['action']!r}, not a registry action")
             elif act["action"] not in listed:
-                problems.append(f"{where}: activity {act['id']!r} names {act['action']!r}, which data/platforms/{pid}.yaml does not list")
+                problems.append(f"{where}: activity {act['id']!r} names {act['action']!r}, which {pid!r} does not ship")
             if act["action"] in bound:
                 problems.append(f"{where}: two activities bind action {act['action']!r}")
             bound.append(act["action"])
@@ -328,11 +321,11 @@ def check_source(root: Path) -> list[str]:
             if act is not None:
                 row = next((a for a in actions if a["id"] == act), None)
                 if row is None:
-                    problems.append(f"{where}: local scene {sc['id']!r} names {act!r}, which data/platforms/{pid}.yaml does not list")
+                    problems.append(f"{where}: local scene {sc['id']!r} names {act!r}, which {pid!r} does not ship")
                 else:
                     joined = {"description": row["behavior"], "limits": row["limits"]}.get(sc.get("join"), "")
                     if not joined:
-                        problems.append(f"{where}: local scene {sc['id']!r} joins {sc.get('join')!r} from {act!r}, which the YAML leaves empty")
+                        problems.append(f"{where}: local scene {sc['id']!r} joins {sc.get('join')!r} from {act!r}, which the registry leaves empty")
             elif sc["id"] == "dry-fire" and not sc.get("sourced"):
                 problems.append(f"{where}: local scene 'dry-fire' must quote the public dry-fire page it describes")
             if sc.get("link") and (not sc["link"]["href"].startswith("/") or "blowhorn-ai/blowhorn" in sc["link"]["href"]):
@@ -378,7 +371,7 @@ def check_source(root: Path) -> list[str]:
             problems.append(f"{where}: content/en/preview-platform-{pid}.md is missing")
             continue
         fm = front_matter(page)
-        rel = page.relative_to(root)
+        rel = page.relative_to(root).as_posix()
         want = {
             "layout": "platform-page",
             "platform": pid,
@@ -395,7 +388,7 @@ def check_source(root: Path) -> list[str]:
     for page in platform_pages(root):
         pid = front_matter(page).get("platform", "")
         if pid not in seen_platforms:
-            problems.append(f"{page.relative_to(root)} uses layout platform-page for {pid!r}, which has no record")
+            problems.append(f"{page.relative_to(root).as_posix()} uses layout platform-page for {pid!r}, which has no record")
 
     hugo = (root / "hugo.toml").read_text(encoding="utf-8")
     if f'"{LLMS_EXCLUDE}"' not in hugo:
@@ -675,14 +668,15 @@ def check_local_built(main: dict, rec: dict, root: Path, build_dir: Path, page: 
     if len(rig) != 1 or rig[0]["attrs"].get("aria-hidden") != "true":
         problems.append("the diagram must be decorative (aria-hidden) and present once")
     full = " ".join(text(stage).split())
-    yaml = {a["id"]: a for a in yaml_actions(root, rec["platform"]) or []}
-    if rec.get("local") and yaml_reach(root, rec["platform"]) not in full:
-        problems.append(f"the reach line does not read the platform YAML's reach {yaml_reach(root, rec['platform'])!r}")
+    facts = {a["id"]: a for a in shipped_actions(root, rec["platform"]) or []}
+    reach = registry_data.platforms(root)[rec["platform"]]["reach"]
+    if rec.get("local") and reach not in full:
+        problems.append(f"the reach line does not read the registry's reach {reach!r}")
     for sc in local["scenes"]:
         if sc.get("action") is not None:
-            want = {"description": yaml[sc["action"]]["behavior"], "limits": yaml[sc["action"]]["limits"]}[sc["join"]]
+            want = {"description": facts[sc["action"]]["behavior"], "limits": facts[sc["action"]]["limits"]}[sc["join"]]
             if want not in full:
-                problems.append(f"scene {sc['id']!r} does not show the YAML's {sc['join']} for {sc['action']!r}: {want!r}")
+                problems.append(f"scene {sc['id']!r} does not show the registry's {sc['join']} for {sc['action']!r}: {want!r}")
     if local["boundary"]["text"] not in full or not any(e["attrs"].get("href", "").endswith(local["boundary"]["source"].lstrip("/")) or e["attrs"].get("href", "").endswith(local["boundary"]["source"]) for e in walk(stage)):
         problems.append("the session boundary sentence is missing or does not link its source")
     dry = next((sc for sc in local["scenes"] if sc["id"] == "dry-fire"), None)
@@ -706,30 +700,23 @@ def check_local_built(main: dict, rec: dict, root: Path, build_dir: Path, page: 
     return problems
 
 
-def yaml_reach(root: Path, platform_id: str) -> str:
-    """The reach line of data/platforms/<id>.yaml."""
-    for line in (root / "data" / "platforms" / f"{platform_id}.yaml").read_text(encoding="utf-8").splitlines():
-        if line.startswith("reach:"):
-            return line.split(":", 1)[1].strip()
-    return ""
-
-
 def check_built(build_dir: Path, root: Path) -> list[str]:
     problems: list[str] = []
     data = load_json(root, "data/platform_pages.json")
-    vocab = {a["id"]: a for a in load_json(root, "data/actions.json")["actions"]}
     examples = load_json(root, "data/action_examples.json")["examples"]
     indexes = [build_dir / "sitemap.xml", build_dir / "llms.txt", build_dir / "llms-full.txt",
                *sorted(build_dir.glob("offline-search-index*.json"))]
     pages_html = sorted(build_dir.rglob("*.html"))
 
-    # The download page's extension card is the one install path the site offers.
+    # The download page's extension step is the one install path the site offers. There it is
+    # step 2, a secondary button (step 1's Download is that page's primary); a platform page
+    # has no app step, so the same link is its primary. Only the link must match.
     download = built_file(build_dir, "/download/")
     if download.is_file():
         dl = parse(download).main
-        offered = [e["attrs"].get("href", "") for e in walk(dl) if "button-primary" in classes(e)] if dl else []
+        offered = [e["attrs"].get("href", "") for e in walk(dl) if "button" in classes(e)] if dl else []
         if EXTENSION_HREF not in offered:
-            problems.append(f"/download/ no longer offers {EXTENSION_HREF} as a primary button; the platform pages' call to action must follow it")
+            problems.append(f"/download/ no longer offers {EXTENSION_HREF} as a button; the platform pages' call to action must follow it")
 
     for rec in data["pages"]:
         route = rec["route"]
@@ -753,7 +740,7 @@ def check_built(build_dir: Path, root: Path) -> list[str]:
                 continue
             body = other.read_text(encoding="utf-8")
             if links_to(body, route):
-                problems.append(f"{label} is linked from {other.relative_to(build_dir)}")
+                problems.append(f"{label} is linked from {other.relative_to(build_dir).as_posix()}")
 
         body = text(main)
         if EM_DASH in body:
@@ -812,8 +799,9 @@ def check_built(build_dir: Path, root: Path) -> list[str]:
         # The matrix: visible, every action, every cell from the canonical data.
         if any(e["tag"] == "details" for e in walk(main)):
             problems.append(f"{label}: a <details> on the page; the action matrix is visible at load")
-        actions = yaml_actions(root, rec["platform"]) or []
+        actions = shipped_actions(root, rec["platform"]) or []
         ids = [a["id"] for a in actions]
+        names = {op["id"]: op["name"] for op in registry_data.platforms(root)[rec["platform"]]["operations"]}
         mx = rec["matrix"]
         tables = find(main, "data-pp-matrix")
         if len(tables) != 1 or tables[0]["tag"] != "table" or "hidden" in tables[0]["attrs"]:
@@ -839,15 +827,15 @@ def check_built(build_dir: Path, root: Path) -> list[str]:
                     return " ".join("".join(
                         x if isinstance(x, str) else ("" if "pp-col-label" in classes(x) else text(x))
                         for x in c["children"]).split())
-                want_does = a["behavior"] or vocab.get(a["id"], {}).get("description", "")
+                want_does = a["behavior"]
                 cli = cli_of.get(a["id"], {})
                 want = {
                     "does": want_does,
                     "limits": a["limits"] or mx["none"],
                     "cli": cli.get("command") if cli.get("status") == "available" else cli.get("notes"),
                 }
-                if name is None or text(name).strip() != vocab.get(a["id"], {}).get("name"):
-                    problems.append(f"{label}: matrix row {a['id']!r} is not named {vocab.get(a['id'], {}).get('name')!r}")
+                if name is None or text(name).strip() != names[a["id"]]:
+                    problems.append(f"{label}: matrix row {a['id']!r} is not named {names[a['id']]!r}")
                 for key, value in want.items():
                     if cell(key) != value:
                         problems.append(f"{label}: matrix {a['id']!r} {key} reads {cell(key)!r}, want {value!r}")

@@ -22,6 +22,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from command_utils import resolve_bash
+
 import yaml
 
 HERE = Path(__file__).resolve().parent
@@ -56,8 +58,9 @@ class SyncDocsWorkflowTest(unittest.TestCase):
 
     def test_trigger_script_dispatches_site_checks(self):
         self.assertTrue(SCRIPT.is_file())
-        mode = os.stat(SCRIPT).st_mode
-        self.assertTrue(mode & stat.S_IXUSR, "script must be executable")
+        if os.name != "nt":
+            mode = os.stat(SCRIPT).st_mode
+            self.assertTrue(mode & stat.S_IXUSR, "script must be executable")
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("gh workflow run site.yml --ref", text)
 
@@ -90,8 +93,9 @@ class SyncDocsWorkflowTest(unittest.TestCase):
 
     def test_merge_script_waits_for_checks_then_merges_and_deploys(self):
         self.assertTrue(MERGE_SCRIPT.is_file())
-        mode = os.stat(MERGE_SCRIPT).st_mode
-        self.assertTrue(mode & stat.S_IXUSR, "script must be executable")
+        if os.name != "nt":
+            mode = os.stat(MERGE_SCRIPT).st_mode
+            self.assertTrue(mode & stat.S_IXUSR, "script must be executable")
         text = MERGE_SCRIPT.read_text(encoding="utf-8")
         # The dispatched site run is the only gate: the script must wait
         # for that check by name (an instant check like DCO registering
@@ -119,22 +123,23 @@ class SyncDocsWorkflowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             log = tmp / "gh.log"
+            log_posix = log.as_posix()
             gh = tmp / "gh"
             gh.write_text(
                 "#!/usr/bin/env bash\n"
-                f'echo "$*" >> "{log}"\n'
+                f'echo "$*" >> "{log_posix}"\n'
                 'case "$1 $2" in\n'
                 '  "pr view")\n'
                 '    case "$*" in\n'
                 '      *mergeable*)\n'
-                f'        n=$(grep -c "mergeable" "{log}")\n'
+                f'        n=$(grep -c "mergeable" "{log_posix}")\n'
                 f"{mergeable_script}\n"
                 '        ;;\n'
                 '      *) echo "7 OPEN abc123" ;;\n'
                 '    esac ;;\n'
                 '  "run list") echo "99 completed success" ;;\n'
                 '  "pr checks")\n'
-                f'    n=$(grep -c "^pr checks" "{log}")\n'
+                f'    n=$(grep -c "^pr checks" "{log_posix}")\n'
                 f"{checks_script}\n"
                 "    ;;\n"
                 "esac\n",
@@ -144,10 +149,15 @@ class SyncDocsWorkflowTest(unittest.TestCase):
             sleep.write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
             for fake in (gh, sleep):
                 fake.chmod(0o755)
-            env = dict(os.environ, PATH=f"{tmp}:{os.environ['PATH']}")
+            bash = resolve_bash()
+            path_parts = [str(tmp)]
+            if os.name == "nt":
+                path_parts.append(str(Path(bash).parent))
+            path_parts.append(os.environ["PATH"])
+            env = dict(os.environ, PATH=os.pathsep.join(path_parts))
             env["CHECKS_RECHECK_WAIT"] = "0"
             result = subprocess.run(
-                ["bash", str(MERGE_SCRIPT), "docs-sync"],
+                [bash, str(MERGE_SCRIPT), "docs-sync"],
                 env=env, capture_output=True, text=True, timeout=60,
             )
             lines = log.read_text(encoding="utf-8").splitlines()
@@ -272,16 +282,23 @@ class SyncDocsWorkflowTest(unittest.TestCase):
             docs = site / "content" / "en" / "docs"
             docs.mkdir(parents=True)
             (docs / "page.md").write_text("synced\n", encoding="utf-8")
+            (site / "data").mkdir()
+            (site / "data" / "routes.json").write_text("{}\n", encoding="utf-8")
+            bash = resolve_bash()
+            path_parts = [str(bin_dir)]
+            if os.name == "nt":
+                path_parts.append(str(Path(bash).parent))
+            path_parts.append(os.environ["PATH"])
             env = dict(
                 base_env,
-                PATH=f"{bin_dir}:{os.environ['PATH']}",
-                GITHUB_OUTPUT=str(tmp / "github_output"),
+                PATH=os.pathsep.join(path_parts),
+                GITHUB_OUTPUT=(tmp / "github_output").as_posix(),
                 SYNC_REF="desktop-1.0.0",
                 SYNC_BRANCH="docs-sync",
                 OPEN_PR="7",
             )
             result = subprocess.run(
-                ["bash", "-c", steps[0]["run"]], cwd=site, env=env,
+                [bash, "-c", steps[0]["run"]], cwd=site, env=env,
                 capture_output=True, text=True, timeout=60,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

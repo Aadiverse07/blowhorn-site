@@ -30,6 +30,7 @@ import timed_run  # noqa: E402
 import encrypt_failed_dmg  # noqa: E402
 import encrypt_logs  # noqa: E402
 import encrypted_log  # noqa: E402  (encrypt_logs put its folder on sys.path)
+from command_utils import write_python_stub  # noqa: E402
 from test_product_ci_run import _every_file, _fake_age  # noqa: E402
 
 real_popen = timed_run.subprocess.Popen
@@ -223,8 +224,15 @@ class RunBuildTest(unittest.TestCase):
             self.assertNotIn(private, out)
 
     def test_a_hung_build_is_killed_at_its_limit_with_a_clear_message(self):
-        def popen(cmd, cwd, env, stdout, stderr, start_new_session):
-            return real_popen([sys.executable, "-c", "import time; print('==> engine', flush=True); time.sleep(60)"], stdout=stdout, stderr=stderr, start_new_session=start_new_session)
+        def popen(cmd, *args, **kwargs):
+            if cmd and cmd[0] == "taskkill":
+                return real_popen(cmd, *args, **kwargs)
+            return real_popen(
+                [sys.executable, "-c", "import time; print('==> engine', flush=True); time.sleep(60)"],
+                stdout=kwargs.get("stdout"),
+                stderr=kwargs.get("stderr"),
+                start_new_session=kwargs.get("start_new_session", False),
+            )
 
         status, out = self._main(popen, "--timeout-minutes", "0.02")
         self.assertEqual(status, 124)
@@ -460,25 +468,29 @@ class PublicLogAuditTest(unittest.TestCase):
             self.assertLess(select, names.index(later))
         self.assertRegex(steps[select]["env"]["XCODE_APP"], r"^/Applications/Xcode_\d+\.\d+(\.\d+)?\.app$")
 
-    def test_the_product_venv_for_the_onboarding_walk_is_built_before_the_build_and_holds_the_engine_requirements(self):
-        # Oracle: run 47305856423. The signed, notarized DMG passed every gate except the onboarding walk,
-        # whose chrome-profile step imports the engine package through <product>/venv/bin/python; the hosted
-        # image's Python has no PyYAML ("No module named 'yaml'").
-        action = yaml.safe_load((ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml").read_text())
-        steps = action["runs"]["steps"]
-        names = [step.get("name") for step in steps]
-        venv = names.index("Create the product venv for the onboarding walk")
-        self.assertLess(names.index("Set up Python 3.14"), venv)
-        self.assertLess(venv, names.index("Import the temporary signing keychain"))
-        self.assertLess(venv, names.index("Build, sign, notarize and verify (output withheld)"))
-        run = steps[venv]["run"]
-        self.assertIn("python3 -m venv venv", run)
-        self.assertIn("venv/bin/python -m pip install", run)
-        # Oracle: run 47340779494 (onboarding walk: "No module named 'jsonschema'"); requirements-dev.txt includes requirements.txt.
-        self.assertIn("-r engine/requirements-dev.txt", run)
-        self.assertNotIn("secrets.", run)
+    def test_no_workflow_installs_the_deleted_python_engine_requirements(self):
+        # Oracle: run 49227771904. The product deleted its Python engine with engine/requirements-dev.txt,
+        # and the signed build failed in two minutes at "Could not open requirements file". Nothing in the
+        # product reads <product>/venv any more, so no workflow or action builds one or installs product
+        # Python requirements. Covers the build-dmg-mac action, verify-dmg.yml and product-ci.yml's rust job.
+        files = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + sorted((ROOT / ".github" / "actions").glob("*/action.yml"))
+        self.assertIn(ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml", files)
+        for path in files:
+            parsed = yaml.safe_load(path.read_text())
+            if "runs" in parsed:
+                steps = parsed["runs"]["steps"]
+            else:
+                steps = [step for job in parsed["jobs"].values() for step in job.get("steps", [])]
+            for step in steps:
+                run = str(step.get("run", ""))
+                with self.subTest(file=path.name, step=step.get("name")):
+                    self.assertNotIn("requirements-dev.txt", run)
+                    self.assertNotIn("-m venv", run)
+                    self.assertNotIn("BLOWHORN_PARITY_PYTHON", step.get("env") or {})
 
     def test_the_xcode_select_step_exports_developer_dir_or_refuses_by_name(self):
+        # Every bash run here gets /dev/null as stdin: with a socket as stdin and no SHLVL, bash takes itself for a
+        # remote shell and reads the system bashrc, whose output (Ubuntu's sudo hint) would join the step's.
         action = yaml.safe_load((ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml").read_text())
         step = next(s for s in action["runs"]["steps"] if s.get("name") == "Select the Xcode that compiles the app icon")
         with tempfile.TemporaryDirectory() as tmp:
@@ -493,18 +505,18 @@ class PublicLogAuditTest(unittest.TestCase):
             github_env = tmp_path / "github_env"
             github_env.write_text("")
             base = {"PATH": f"{bin_dir}:/usr/bin:/bin", "GITHUB_ENV": str(github_env)}
-            ok = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, capture_output=True, text=True, timeout=30)
+            ok = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertEqual(github_env.read_text(), f"DEVELOPER_DIR={app}/Contents/Developer\n")
             self.assertEqual(ok.stdout, f"build-dmg: Xcode 26.3 from {app}/Contents/Developer selected\n")
             github_env.write_text("")
-            missing = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(tmp_path / "Xcode_9.9.app")}, capture_output=True, text=True, timeout=30)
+            missing = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(tmp_path / "Xcode_9.9.app")}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(missing.returncode, 1)
             self.assertIn("Xcode_9.9.app is not on this runner image", missing.stdout)
             self.assertIn("XCODE_APP in .github/actions/build-dmg-mac/action.yml", missing.stdout)
             self.assertEqual(github_env.read_text(), "")
             fake.write_text("#!/bin/sh\nexit 69\n")
-            unusable = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, capture_output=True, text=True, timeout=30)
+            unusable = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(unusable.returncode, 69)
             self.assertNotIn("selected", unusable.stdout)
             self.assertEqual(github_env.read_text(), "")
@@ -659,6 +671,7 @@ class PublicLogAuditTest(unittest.TestCase):
         teardown = next(step for step in action["runs"]["steps"] if step.get("name") == "Delete the temporary signing keychain")
         self.assertIn("$RUNNER_TEMP/blowhorn-diagnostics", teardown["run"])
 
+    @unittest.skipIf(os.name == "nt", "macOS staging script uses POSIX mkdir -m 700")
     def test_stage_diagnostics_key_writes_a_private_file_and_not_github_env(self):
         script = ROOT / ".github" / "scripts" / "build-dmg" / "stage_diagnostics_key.sh"
         source = script.read_text()
@@ -670,7 +683,7 @@ class PublicLogAuditTest(unittest.TestCase):
                 "BLOWHORN_DIAGNOSTICS_KEY": "cdk_example.secret\n",
                 "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             }
-            result = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, check=False)
+            result = subprocess.run(["bash", str(script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("cdk_example.secret", result.stdout)
             self.assertNotIn("cdk_example.secret", result.stderr)
@@ -680,7 +693,7 @@ class PublicLogAuditTest(unittest.TestCase):
             missing = subprocess.run(
                 ["bash", str(script)],
                 env={"RUNNER_TEMP": tmp, "PATH": env["PATH"]},
-                capture_output=True, text=True, check=False,
+                stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,
             )
             self.assertEqual(missing.returncode, 2)
 
@@ -854,7 +867,7 @@ class EncryptLogsTest(unittest.TestCase):
         self.assertNotIn(KEYCHAIN_PASS.encode(), plain)
         self.assertEqual(plain.count(encrypt_logs.WITHHELD), 2)
         self.assertIn(b"===== build.log =====\n==> package\n" + encrypt_logs.REMOVED +
-                      b"\nrelease-mac: electron-builder failed (exit 1)\n", plain)
+                      b"\nrelease-mac: electron-builder failed (exit 1)\n", plain.replace(b"\r\n", b"\n"))
         self.assertIn("artifact build-dmg-signed-log-attempt2", out)
 
     def test_after_the_import_deletes_the_passphrase_its_logs_are_withheld_and_the_build_log_is_kept(self):
@@ -912,6 +925,7 @@ class EncryptLogsTest(unittest.TestCase):
         self.assertEqual([p.name for p in _every_file(self.logs)], ["build.log"])
         self.assertFalse((self.bin / "age-argv.json").exists())
 
+    @unittest.skipIf(os.name == "nt", "macOS staging script uses POSIX mkdir -m 700")
     def test_what_the_staging_scripts_really_write_is_classified_and_redacted(self):
         # Run the real staging scripts with fake secrets, then plant every
         # secret value in a log: each line holding one must be removed.
@@ -927,7 +941,7 @@ class EncryptLogsTest(unittest.TestCase):
         }
         env = {"RUNNER_TEMP": str(self.root), "PATH": os.environ.get("PATH", "/usr/bin:/bin"), **secrets}
         for script in ("materialize_signing.sh", "stage_diagnostics_key.sh"):
-            done = subprocess.run(["bash", str(scripts / script)], env=env, capture_output=True, text=True, timeout=60)
+            done = subprocess.run(["bash", str(scripts / script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)
         written = {p.relative_to(self.root).as_posix() for p in _every_file(self.root)
                    if p.parent.name in ("blowhorn-signing", "blowhorn-diagnostics")}
@@ -984,7 +998,12 @@ class BuildDmgEncryptedLogWorkflowTest(unittest.TestCase):
         for import_exit in (0, 1):
             with self.subTest(import_exit=import_exit), tempfile.TemporaryDirectory() as tmp:
                 work = Path(tmp)
-                (work / ".github").symlink_to(ROOT / ".github")
+                try:
+                    (work / ".github").symlink_to(ROOT / ".github")
+                except OSError as exc:
+                    if getattr(exc, "winerror", None) == 1314:
+                        self.skipTest(f"symlinks are not permitted on this host: {exc}")
+                    raise
                 fake = work / "product" / "desktop" / "scripts" / "ci-import-signing-keychain.sh"
                 fake.parent.mkdir(parents=True)
                 fake.write_text(f"#!/usr/bin/env bash\nexit {import_exit}\n")
@@ -994,14 +1013,14 @@ class BuildDmgEncryptedLogWorkflowTest(unittest.TestCase):
                 passphrase = signing / "p12-passphrase"
                 passphrase.write_text(PASSPHRASE)
                 (signing / "env.sh").write_text(
-                    f"export SIGNING_P12={signing}/developer-id.p12\n"
-                    f"export SIGNING_PASSPHRASE_FILE={passphrase}\n"
-                    f"export SIGNING_P8={signing}/api-key.p8\n"
-                    f"export SIGNING_KEYCHAIN={signing}/ci-signing.keychain-db\n"
-                    f"export SIGNING_KEYCHAIN_PASSWORD_FILE={signing}/keychain.pass\n")
-                env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "RUNNER_TEMP": str(work / "rt")}
-                done = subprocess.run(["bash", "-c", script], cwd=work, env=env, capture_output=True, text=True,
-                                      timeout=60)
+                    f"export SIGNING_P12={signing.as_posix()}/developer-id.p12\n"
+                    f"export SIGNING_PASSPHRASE_FILE={passphrase.as_posix()}\n"
+                    f"export SIGNING_P8={signing.as_posix()}/api-key.p8\n"
+                    f"export SIGNING_KEYCHAIN={signing.as_posix()}/ci-signing.keychain-db\n"
+                    f"export SIGNING_KEYCHAIN_PASSWORD_FILE={signing.as_posix()}/keychain.pass\n")
+                env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "RUNNER_TEMP": (work / "rt").as_posix()}
+                done = subprocess.run(["bash", "-c", script], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                                      capture_output=True, text=True, timeout=60)
                 self.assertNotIn(PASSPHRASE, done.stdout + done.stderr)
                 if import_exit == 0:
                     self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
@@ -1055,7 +1074,7 @@ class BuildDmgFetchLogTest(unittest.TestCase):
         self.key.write_text("AGE-SECRET-KEY-FAKE")
         self.workdir = root / "work"
         self.workdir.mkdir()
-        (self.bin / "gh").write_text(f"""#!{sys.executable}
+        write_python_stub(self.bin, "gh", f"""#!{sys.executable}
 import sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -1064,14 +1083,12 @@ folder = Path(args[args.index("-D") + 1]) / "build-dmg-signed-log-attempt1"
 folder.mkdir(parents=True)
 (folder / "signed.log.age").write_text("CIPHER hunter2")
 """)
-        (self.bin / "age").write_text(f"""#!{sys.executable}
+        write_python_stub(self.bin, "age", f"""#!{sys.executable}
 import sys
 from pathlib import Path
 args = sys.argv[1:]
 Path(args[args.index("--output") + 1]).write_text(Path(args[-1]).read_text().replace("CIPHER", "PLAIN"))
 """)
-        for tool in ("gh", "age"):
-            (self.bin / tool).chmod(0o755)
         self.env = mock.patch.dict(os.environ, {"PATH": os.pathsep.join([str(self.bin), "/usr/bin", "/bin"])})
         self.env.start()
 
@@ -1126,8 +1143,7 @@ class EncryptFailedDmgTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def _age(self, behaviour="encrypt"):
-        script = self.bin / "age"
-        script.write_text(f"""#!{sys.executable}
+        write_python_stub(self.bin, "age", f"""#!{sys.executable}
 import json, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -1142,7 +1158,6 @@ else:
     output.write_bytes(b"age-encryption.org/v1\\n")
     sys.exit(1)
 """)
-        script.chmod(0o755)
 
     def _run(self, version="3.0.2", upload=None):
         out = io.StringIO()
@@ -1165,9 +1180,7 @@ else:
         self.assertNotIn("plain dmg", out)
 
     def _xcrun(self, exit_code):
-        script = self.bin / "xcrun"
-        script.write_text(f"#!{sys.executable}\nimport sys\nsys.exit({exit_code})\n")
-        script.chmod(0o755)
+        write_python_stub(self.bin, "xcrun", f"#!{sys.executable}\nimport sys\nsys.exit({exit_code})\n")
 
     def test_the_public_line_says_the_ticket_state(self):
         (self.release / "Blowhorn-3.0.2-universal.dmg").write_bytes(self.DMG)
@@ -1196,7 +1209,8 @@ else:
             ok, out = self._run()
             self.assertFalse(ok, behaviour)
             self.assertEqual(_every_file(self.upload), [], behaviour)
-        (self.bin / "age").unlink()
+        for p in self.bin.glob("age*"):
+            p.unlink()
         ok, out = self._run()
         self.assertFalse(ok)
         self.assertIn("age is not installed", out)
@@ -1212,7 +1226,12 @@ else:
 
     def test_a_dmg_symlink_is_not_followed(self):
         (self.root / "secret.dmg").write_bytes(b"other")
-        (self.release / "Blowhorn-3.0.2-universal.dmg").symlink_to(self.root / "secret.dmg")
+        try:
+            (self.release / "Blowhorn-3.0.2-universal.dmg").symlink_to(self.root / "secret.dmg")
+        except OSError as exc:
+            if getattr(exc, "winerror", None) == 1314:
+                self.skipTest(f"symlinks are not permitted on this host: {exc}")
+            raise
         self._age()
         ok, _ = self._run()
         self.assertFalse(ok)
@@ -1274,6 +1293,14 @@ class VerifyDmgWorkflowTest(unittest.TestCase):
         self.assertEqual(uploads[0]["if"], "failure()")
         self.assertEqual(uploads[0]["with"]["path"], "${{ runner.temp }}/build-dmg-encrypted/*.age")
         self.assertEqual(uploads[0]["with"]["name"].replace("${{ github.run_attempt }}", "2"), encrypted_log.BUILD_DMG.artifact("adhoc", "2"))
+
+    def test_the_checkout_build_is_a_plain_build_not_the_release_fresh_check(self):
+        # Oracle: run 49240596632. check-host-target-build.mjs --build fails whenever a crate
+        # compiles, since a release runs it after the engine build; this job builds no engine first.
+        run = next(step["run"] for step in self.workflow["jobs"]["verify"]["steps"] if step.get("name") == "Build the checkout's Rust binaries the verify launches against")
+        self.assertIn("-- tools/bin/xtask.sh build-engine --checkout", run)
+        self.assertNotIn("check-host-target-build", run)
+        self.assertNotIn("--host-target", run)
 
     def test_the_verify_runs_privately_and_prints_only_focus_and_timing_lines(self):
         run = next(step["run"] for step in self.workflow["jobs"]["verify"]["steps"] if step.get("name") == "Verify the DMG (output withheld)")

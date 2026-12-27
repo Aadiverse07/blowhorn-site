@@ -13,11 +13,15 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+from command_utils import resolve_bash
 
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "publish-dmg" / "release.sh"
@@ -56,7 +60,7 @@ case "$sub" in
         fi
         prev="$arg"
       done
-      payload="$(python3 -c '
+      payload="$("${PYTHON_BIN:-python3}" -c '
 import json, os
 from pathlib import Path
 state = Path(os.environ["GH_STUB_STATE"])
@@ -91,7 +95,7 @@ print(json.dumps({"isDraft": draft, "assets": assets}))
     fi
     mkdir -p "$STATE"
     echo true >"$STATE/draft"
-    python3 -c '
+    "${PYTHON_BIN:-python3}" -c '
 import hashlib, json, os, sys
 from pathlib import Path
 state = Path(os.environ["GH_STUB_STATE"])
@@ -126,6 +130,7 @@ esac
 """
 
 
+@unittest.skipUnless(shutil.which("jq"), "release.sh requires jq")
 class ReleaseShTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -143,9 +148,15 @@ class ReleaseShTest(unittest.TestCase):
         dist.mkdir()
         (dist / DMG).write_text("dmg")
         (dist / "SHA256SUMS.txt").write_text(f"deadbeef  {DMG}\n")
+        self.bash = resolve_bash()
+        path_parts = [str(bindir)]
+        if os.name == "nt":
+            path_parts.append(str(Path(self.bash).parent))
+        path_parts.append(os.environ["PATH"])
         self.env = {
             **os.environ,
-            "PATH": f"{bindir}:{os.environ['PATH']}",
+            "PATH": os.pathsep.join(path_parts),
+            "PYTHON_BIN": Path(sys.executable).as_posix(),
             "GH_TOKEN": "test-token",
             "GH_REPO": "blowhorn-ai/blowhorn-site",
             "VERSION": VERSION,
@@ -167,7 +178,7 @@ class ReleaseShTest(unittest.TestCase):
     def run_script(self, **env):
         merged = {**self.env, **env}
         return subprocess.run(
-            ["bash", str(SCRIPT)],
+            [self.bash, str(SCRIPT)],
             cwd=self.root,
             env=merged,
             capture_output=True,
@@ -280,6 +291,46 @@ class ReleaseShTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(f"missing {CER}", result.stdout + result.stderr)
         self.assertNotIn("release create", self.gh_log())
+
+    def stage_cli(self, skip=None):
+        cli = self.root / "dist" / "cli"
+        cli.mkdir()
+        for name in (TARBALL, SHAFILE):
+            if name != skip:
+                (cli / name).write_text(f"signed build {name}")
+
+    def test_a_tarball_from_the_signed_build_is_attached_and_published_without_waiting(self):
+        self.stage_cli()
+        # GH_STUB_TARBALL_AFTER_VIEWS stays at 9999: an upload never arrives, so any wait would fail.
+        result = self.run_script(CLI_TARBALL_WAIT="0")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        created = [a["name"] for a in __import__("json").loads((self.state / "assets").read_text())]
+        self.assertEqual(created, [DMG, "SHA256SUMS.txt", TARBALL, SHAFILE])
+        for name in (TARBALL, SHAFILE):
+            self.assertIn(f"cli: {name} on the draft matches", result.stdout)
+        self.assertNotIn("waiting for", result.stdout)
+        log = self.gh_log()
+        self.assertGreater(log.find("--draft=false"), log.find("release view v1.2.3 --json assets\n"))
+        self.assertTrue((self.state / "published").exists())
+
+    def test_a_bad_tarball_digest_on_the_draft_leaves_it_a_draft(self):
+        self.stage_cli()
+        result = self.run_script(GH_STUB_BAD_DIGEST=TARBALL)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"holds {TARBALL}", result.stdout + result.stderr)
+        self.assertFalse((self.state / "published").exists())
+
+    def test_a_partial_cli_tarball_is_refused_before_anything_is_created(self):
+        self.stage_cli(skip=SHAFILE)
+        result = self.run_script()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(f"missing {SHAFILE}", result.stdout + result.stderr)
+        self.assertNotIn("release create", self.gh_log())
+
+    def test_the_wait_timeout_names_the_remedy(self):
+        result = self.run_script(CLI_TARBALL_WAIT="1", CLI_TARBALL_POLL="1")
+        self.assertIn("dmg_run_id", result.stdout + result.stderr)
+        self.assertIn("re-run build-dmg.yml", result.stdout + result.stderr)
 
     def test_a_requested_draft_still_checks_the_windows_digests(self):
         self.stage_windows()

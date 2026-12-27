@@ -47,6 +47,8 @@ include .github/build/Makefile.show-help.mk
 #                      check-theme, check-platform-docs, check-naming,
 #                      check-action-matrix, check-platform-pages,
 #                      check-download-links and check-install-cta (site.yml).
+#   check-docs-readability Source check: fail if a docs page has more over-long
+#                      blocks or sentences than data/docs_readability.json allows.
 #   check-install-cta  Production build, then fail if a page (docs excepted)
 #                      shows more than one teal primary in its main content,
 #                      or an old install label ("Download free", "Get Blowhorn").
@@ -57,7 +59,6 @@ include .github/build/Makefile.show-help.mk
 #                      table, or a docs page carries a hand-written action list.
 #   check-action-matrix Production build, then fail if the site action matrix
 #                      (/integrations/actions/) or the docs all-actions table
-#                      drifts from data/actions.json plus data/platforms/, or
 #                      links to a dead page or anchor.
 #   check-platform-pages Production build, then fail if a platform page drifts
 #                      from data/platform_pages.json, leaks into the sitemap,
@@ -69,7 +70,9 @@ include .github/build/Makefile.show-help.mk
 #                      tokens.json drifted from the product's marketing/brand/
 #                      tokens.json, or .ui, .caption or .label in assets/css/site.css
 #                      drifted from the token sizes. Passes (and checks nothing)
-#                      when no product checkout is present (issue #436).
+#                      when no product checkout is present (issue #436). Always
+#                      fails when DESIGN.md's Foundations tables drifted from the
+#                      site tokens; make design-foundations rewrites them.
 #   api-reference-export
 #                      Write the public API spec from a local OpenAPI file:
 #                      make api-reference-export API_SPEC_SRC=path/to/openapi.yaml
@@ -82,6 +85,9 @@ include .github/build/Makefile.show-help.mk
 #   site-internal-search-check
 #                      Verify the internal build includes Pagefind's UI and
 #                      generated search index.
+#   check-internal-tables
+#                      Open every internal page that holds a table in headless
+#                      Chrome and fail if one lacks a working Maximize button.
 #   site, site-internal
 #                      Live-reload servers for the two builds.
 #   site-internal-deploy
@@ -96,7 +102,15 @@ include .github/build/Makefile.show-help.mk
 #   test-internal-worker
 #                      Unit tests for the internal Worker's Access token check.
 #   test-scripts       Unit tests for the check scripts in .github/scripts/: test-scripts-site
-#                      (site.yml) then test-scripts-workflows (workflow-checks.yml).
+#                      (site.yml), then test-scripts-workflows and test-cloud-auth-smoke
+#                      (workflow-checks.yml).
+#   test-cloud-auth-smoke
+#                      cargo fmt --check, clippy with -D warnings and the unit tests of
+#                      the Cloud auth smoke driver (a Rust crate). Outside CI it is
+#                      skipped with a note when cargo is missing.
+#   cloud-auth-smoke-build
+#                      Release build of the Cloud auth smoke driver, before any
+#                      cloud-auth-smoke.yml step that gets the smoke secrets.
 #   workflow-check     actionlint on this repository's workflows.
 #   pr-guards          Docs-sync pairing and em dash guard for pull requests
 #                      (pr-guards.yml).
@@ -109,7 +123,7 @@ include .github/build/Makefile.show-help.mk
 #   check              site-check, test-scripts and workflow-check.
 #   ci                 setup-ci, then every check site.yml and workflow-checks.yml run.
 #   dmg-check          Sanity-check a disk image: make dmg-check DMG=path/to/file.dmg
-#   dmg-resolve, dmg-windows, dmg-download, dmg-package, dmg-release,
+#   dmg-resolve, dmg-windows, dmg-download, dmg-cli, dmg-package, dmg-release,
 #   dmg-pin-download, dmg-sync-docs
 #                      The steps of publish-dmg.yml (see docs/distribution.md).
 #   dmg-verify         Optional local macOS check of a packaged DMG's
@@ -240,6 +254,10 @@ site-preview-validate:
 site-preview-prune:
 	python3 .github/scripts/site_preview.py prune
 
+## Synchronize the validated production build to gh-pages, preserving PR previews.
+site-publish:
+	python3 .github/scripts/site_publish.py
+
 ## Build blowhorn.ai for production with optional base URL (what CI deploys).
 site-build: check-go check-deps
 	set -e; \
@@ -265,7 +283,7 @@ site-internal-build: check-go check-deps check-blowhorn
 	fi
 
 
-.PHONY: site-internal-search-check site-internal-catalog-check
+.PHONY: site-internal-search-check site-internal-catalog-check check-internal-tables
 ## Fail unless the internal build contains Pagefind's UI and generated search index.
 site-internal-search-check:
 	@test -s public-internal/pagefind/pagefind-ui.js \
@@ -277,6 +295,10 @@ site-internal-search-check:
 ## Fail if the built internal catalog references a marketing-assets file missing from public-internal/: make site-internal-catalog-check (after site-internal-build).
 site-internal-catalog-check:
 	$(PYTHON) .github/scripts/check-internal-catalog.py
+
+## Fail if a table on the built internal site (public-internal/) lacks the Maximize button, or the button does not open it: make check-internal-tables (after site-internal-build; needs Chrome).
+check-internal-tables:
+	python3 .github/scripts/check_internal_tables.py
 
 ## Build and run the site locally with live reload (draft and future content enabled).
 site: check-go check-deps
@@ -357,6 +379,14 @@ validate-html: site-build
 check-docs-headings:
 	python3 .github/scripts/check_docs_headings.py $(or $(HEADINGS_DIR),$(BUILD_DIR))
 
+## Source check, no build: fail if a docs page has more over-long blocks or sentences than its baseline in data/docs_readability.json allows (docs/docs-readability.md).
+check-docs-readability:
+	python3 .github/scripts/check_docs_readability.py
+
+## Fail if a built docs page contains a <del> element (strikethrough is off in hugo.toml; issue #1146).
+check-docs-strikethrough: site-build
+	python3 .github/scripts/check_docs_strikethrough.py $(BUILD_DIR)
+
 ## Build for production, then fail if a page, or a stylesheet or script it loads, requests another host.
 check-third-party: site-build
 	python3 .github/scripts/check-third-party.py $(BUILD_DIR)
@@ -369,15 +399,15 @@ check-security-headers: site-build
 check-urls: site-build
 	python3 .github/scripts/check-site-contract.py $(BUILD_DIR)
 
-## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/actions.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
+## Validate every data file that has a JSON Schema in schemas/ (data/hero.json, data/machines.json, data/home_ai.json, data/pains.json, data/roles.json, data/use_cases.json, data/solutions.json, data/themes.json, data/integrations.json, data/hero_demo.json, data/action_examples.json, data/tells.json, data/support.json, data/docs_events.json, data/activity_feed.examples.json, internal-worker/access.json).
 ## Role, use-case and solution schemas $ref shared line/text/card types; ajv -r loads that file.
 ## data/docs_events.json $refs the docs event payload types in schemas/defs/docs-event.schema.json (ajv -r).
-## check_action_examples.py also requires every supported YAML action to have an example.
-## check_action_matrix.py --source checks action groups, matrix exceptions and platform order.
+## check_action_examples.py also requires every shipped registry action to have an example.
 check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/hero.schema.json -d data/hero.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/machines.schema.json -d data/machines.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/home_ai.schema.json -d data/home_ai.json
+	npx --no-install ajv-cli validate --strict=false -s schemas/pains.schema.json -d data/pains.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/posture.schema.json -d data/posture.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/roles.schema.json -r schemas/defs/cast-page.schema.json -d data/roles.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/use_cases.schema.json -r schemas/defs/cast-page.schema.json -d data/use_cases.json
@@ -386,10 +416,10 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false -s schemas/integrations.schema.json -d data/integrations.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/hero_demo.schema.json -d data/hero_demo.json
 	npx --no-install ajv-cli validate --strict=false -r schemas/event_feed_page.schema.json -s schemas/activity_feed.examples.schema.json -d data/activity_feed.examples.json
-	npx --no-install ajv-cli validate --strict=false -s schemas/actions.schema.json -d data/actions.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/app_links.schema.json -d data/app_links.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/action_examples.schema.json -d data/action_examples.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/tells.schema.json -d data/tells.json
+	npx --no-install ajv-cli validate --strict=false -s schemas/docs_readability.schema.json -d data/docs_readability.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/support.schema.json -d data/support.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/social_links.schema.json -d data/social_links.json
 	npx --no-install ajv-cli validate --strict=false -s schemas/docs_events.schema.json -r schemas/defs/docs-event.schema.json -d data/docs_events.json
@@ -401,7 +431,6 @@ check-schemas:
 	npx --no-install ajv-cli validate --strict=false --spec=draft2020 -s schemas/signup_email.schema.json -r schemas/defs/confirmation-email.schema.json -d signup-worker/email.config.json
 	python3 .github/scripts/check_action_examples.py
 	python3 .github/scripts/check_bookmarklet.py
-	python3 .github/scripts/check_action_matrix.py --source
 	python3 .github/scripts/check_platform_pages.py --source
 
 ## Production build, then fail if / is not the home-page theme (themes.json default plus _index.md front matter), the Reveille preview lost today's look, or a theme-specific content file appeared outside content/en/home-reveille.md.
@@ -412,7 +441,7 @@ check-theme: site-build
 check-platform-docs: site-build
 	python3 .github/scripts/check_platform_docs.py $(BUILD_DIR)
 
-## Production build, then fail if the action matrix page or the docs all-actions table drifts from data/actions.json and data/platforms/, links to a dead page or anchor, or loses its links from / and /integrations/.
+## Production build, then fail if a link in the action matrix page or the docs all-actions table is dead.
 check-action-matrix: site-build
 	python3 .github/scripts/check_action_matrix.py $(BUILD_DIR)
 
@@ -421,7 +450,7 @@ check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
-site-check: check-schemas validate-html check-docs-headings check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
+site-check: check-schemas validate-html check-docs-headings check-docs-readability check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image
 
 ## Production build, then fail if any built page or script links to /releases/latest/download (an axi release can hold Latest; build download URLs from data/download.json).
 check-download-links: site-build
@@ -435,7 +464,7 @@ check-download-page: site-build
 check-install-cta: site-build
 	python3 .github/scripts/check_install_cta.py $(BUILD_DIR)
 
-## Production build, then open every docs page in headless Chrome at real screen sizes from 1440x900 to 320x568 and fail if a page scrolls sideways, code in a table cell wraps, a table is narrower than the content column, a key (first) column is wider than its widest cell, a paragraph has no measure, or (at 1440px) the content column is under 800px or out of line with the header (DESIGN.md "Tables and wide content"); also if the article title starts below the top half of the first screen, the docs nav is open on load or has no "Docs menu" button below 992px, the inline "On this page" is missing below 1280px, or below 992px the opened menu is too tall, hides the current page or does not close on Escape (DESIGN.md "Docs navigation on narrow screens"). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
+## Production build, then open every docs page in headless Chrome at real screen sizes from 1440x900 to 320x568 and fail if a page scrolls sideways, code in a table cell wraps, a table is narrower than the content column, a key (first) column is wider than its widest cell, a paragraph has no measure, or (at 1440px) the content column is under 800px or out of line with the header (DESIGN.md "Tables and wide content"); also if the article title starts below the top half of the first screen, the docs nav is open on load or has no "Docs menu" button below 992px, the inline "On this page" is missing below 1280px, or below 992px the opened menu is too tall, hides the current page or does not close on Escape (DESIGN.md "Docs navigation on narrow screens"). Also fail if a legal page scrolls sideways or splits a short inline command (DESIGN.md "Docs reading"). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
 check-docs-layout: site-build
 	python3 .github/scripts/check_docs_layout.py $(BUILD_DIR)
 
@@ -461,6 +490,13 @@ check-tips:
 ## the check reports by hand.
 check-tokens:
 	python3 .github/scripts/check_brand_tokens.py
+	python3 .github/scripts/check_design_foundations.py
+
+## Rewrite DESIGN.md's Foundations tables (color, type, spacing, radius, stroke,
+## shadow) from static/assets/brand/tokens.json. check-tokens fails until a
+## token change is followed by this.
+design-foundations:
+	python3 .github/scripts/check_design_foundations.py --write
 
 
 ## Production build, then fail if the default 1200x630 Open Graph image is
@@ -495,9 +531,17 @@ check-no-internal: site-build
 test-activity-feed:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/activity-feed.test.mjs
 
+.PHONY: test-home-signal
+test-home-signal: ## Run the hero demo script tests
+	node --test assets/js/home-signal.test.mjs
+
 ## Unit tests for the download page's script: the Windows waitlist form, the setup step for the visitor's system, and the release lookup.
 test-download:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs
+
+## Unit tests for the platform-aware onboarding script on /welcome/.
+test-onboarding:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/onboarding.test.mjs
 
 ## Unit tests for the asset catalog search and grid paging (node:test, no extra dependencies).
 test-asset-catalog:
@@ -511,9 +555,13 @@ test-image-lightbox:
 test-card-deal:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/card-deal.test.mjs
 
-## Unit tests for the home platforms clip highlight: which segment each time maps to, and that the highlight follows the film.
-test-platforms-clip:
-	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platforms-clip.test.mjs
+## Unit tests for the home platform deck: card offsets as the deck loops, drag steps, and when autoplay may run.
+test-platform-deck:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platform-deck.test.mjs
+
+## Unit tests for social-proof rotation pausing while the pointer or focus is inside the carousel.
+test-proof-rotation:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/proof-rotation.test.mjs
 
 ## Unit tests for build-windows.yml's win11 path: how the product's packaging plan splits between win11 and the signing job.
 test-build-windows:
@@ -523,20 +571,28 @@ test-build-windows:
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
+## Unit tests for the resources page category filtering, aria-pressed state and hash deep-linking.
+test-resources:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/resources.test.mjs
+
+## Test Pagefind search modal open/close, focus restoration, focus trap and asset loading.
+test-pagefind-search:
+	node --test assets/js/pagefind-search.test.mjs
+
 ## The check-script tests that read a workflow file, so a workflow change can break them. They run in workflow-checks.yml, with the workflow lint. Any other test_*.py in .github/scripts is a site test and runs in site.yml (a new test defaults to the site).
-WORKFLOW_TESTS ?= test_build_dmg test_build_windows test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
+WORKFLOW_TESTS ?= test_cut_windows test_build_dmg test_build_windows test_windows_update_lab_workflow test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_regenerate_schemas test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
 SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildcard .github/scripts/test_*.py)))))
 
 ## Unit tests for the check scripts that read a workflow file (WORKFLOW_TESTS). What workflow-checks.yml runs after the lint.
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, card deal, platforms clip, internal worker, support and win11 packaging-split tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-asset-catalog test-image-lightbox test-card-deal test-platforms-clip test-support test-build-windows
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
-## Every check-script test: test-scripts-site, then test-scripts-workflows.
-test-scripts: test-scripts-site test-scripts-workflows
+## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
+test-scripts: test-scripts-site test-scripts-workflows test-cloud-auth-smoke
 
 ## Mark a Copilot draft PR ready and approve pending runs for its current head. Requires GH_TOKEN, GITHUB_REPOSITORY and PR_NUMBER.
 copilot-pr-handle:
@@ -553,6 +609,10 @@ pr-emdash:
 
 ## Run both pull request guards (docs-sync pairing and em dash).
 pr-guards: pr-docs-sync pr-emdash
+
+## Fail if a fleet skill is committed under .agents/skills, .claude/skills or .cursor/skills (only skills-lock.json third-party skills may be); fleet skills load from koopverse/firstmate.
+check-skills:
+	python3 .github/scripts/check_skills.py .
 
 ## Lint this repo's GitHub Actions workflows with actionlint.
 workflow-check:
@@ -591,12 +651,13 @@ else
 endif
 
 ## Run every check: site-check, test-scripts and workflow-check.
-check: site-check test-scripts workflow-check
+check: check-skills site-check test-scripts workflow-check
 
 ## Run every CI check in one go: setup-ci, workflow-check, test-scripts and site-check. site.yml runs the site part, workflow-checks.yml the workflow part.
 ci:
 	$(MAKE) setup-ci
 	$(MAKE) workflow-check
+	$(MAKE) check-skills
 	$(MAKE) test-scripts
 	$(MAKE) site-check
 
@@ -609,21 +670,44 @@ dmg-check:
 cloud-auth-smoke-mount:
 	.github/scripts/cloud-auth-smoke/mount.sh
 
+## The Cloud auth smoke driver: a Rust crate whose rust-toolchain.toml pins its toolchain, so cargo runs from its folder.
+CLOUD_AUTH_SMOKE_DIR = .github/scripts/cloud-auth-smoke
+## The release binary cloud-auth-smoke-build makes, relative to CLOUD_AUTH_SMOKE_DIR.
+CLOUD_AUTH_SMOKE_BIN = target/release/cloud-auth-smoke
+
+## Build the Cloud auth smoke driver. cloud-auth-smoke.yml runs it before any step that gets the smoke secrets.
+cloud-auth-smoke-build:
+	cd $(CLOUD_AUTH_SMOKE_DIR) && cargo build --release --locked
+
+## Format check, clippy and unit tests for the Cloud auth smoke driver (no network, no secrets). What workflow-checks.yml runs.
+test-cloud-auth-smoke:
+	@case "$$(uname -s)" in Linux|Darwin) ;; *) echo "skip test-cloud-auth-smoke: the driver uses Unix-only APIs (use WSL); workflow-checks.yml runs it"; exit 0 ;; esac; \
+	if ! command -v cargo >/dev/null 2>&1; then \
+	  if [ -n "$(CI)" ]; then echo "test-cloud-auth-smoke: cargo is not on PATH" >&2; exit 1; fi; \
+	  echo "skip test-cloud-auth-smoke: cargo is not on PATH (workflow-checks.yml runs it)"; exit 0; \
+	fi; \
+	cd $(CLOUD_AUTH_SMOKE_DIR) && cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+
 ## The last release before the cloud.blowhorn.ai default and the sign-out revoke fix:
 ## up to it, those two checks warn instead of failing.
 CLOUD_FIXES_AFTER ?= 1.24.0
 CLOUD_URL ?= https://cloud.blowhorn.ai
 
-## Sign in to Blowhorn Cloud with a release's bundled CLI: make cloud-auth-smoke CHECK=signin|signup|default ENGINE=<.../Contents/Resources/engine>
+## Sign in to Blowhorn Cloud with a release's bundled CLI, played by the Rust driver in CLOUD_AUTH_SMOKE_DIR:
+## make cloud-auth-smoke CHECK=signin|signup|default ENGINE=<.../Contents/Resources/engine>
+## It runs the prebuilt binary and never cargo, which keeps builds out of the steps that get the smoke secrets.
 cloud-auth-smoke:
 	@test -n "$(ENGINE)" || (echo "usage: make cloud-auth-smoke CHECK=signin|signup|default ENGINE=<Blowhorn.app/Contents/Resources/engine>"; exit 1)
-	@predates=0; if [ -n "$(BLOWHORN_VERSION)" ] && \
+	@engine="$$(cd "$(ENGINE)" && pwd)" || exit 1; \
+	predates=0; if [ -n "$(BLOWHORN_VERSION)" ] && \
 	  [ "$$(printf '%s\n%s\n' "$(BLOWHORN_VERSION)" "$(CLOUD_FIXES_AFTER)" | sort -V | tail -1)" = "$(CLOUD_FIXES_AFTER)" ]; then predates=1; fi; \
+	cd $(CLOUD_AUTH_SMOKE_DIR) || exit 1; \
+	test -x $(CLOUD_AUTH_SMOKE_BIN) || { echo "cloud-auth-smoke: no driver at $(CLOUD_AUTH_SMOKE_DIR)/$(CLOUD_AUTH_SMOKE_BIN); run make cloud-auth-smoke-build first" >&2; exit 1; }; \
 	if [ "$(CHECK)" = default ] && [ $$predates = 1 ]; then \
-	  "$(ENGINE)/bin/python" .github/scripts/cloud-auth-smoke/drive.py default --engine "$(ENGINE)" --cloud "$(CLOUD_URL)" || \
+	  ./$(CLOUD_AUTH_SMOKE_BIN) default --engine "$$engine" --cloud "$(CLOUD_URL)" || \
 	  echo "::warning::Blowhorn $(BLOWHORN_VERSION) predates the cloud.blowhorn.ai default; this check fails from the next release"; \
 	else \
-	  BLOWHORN_PREDATES_CLOUD_FIXES=$$predates "$(ENGINE)/bin/python" .github/scripts/cloud-auth-smoke/drive.py $(CHECK) --engine "$(ENGINE)" --cloud "$(CLOUD_URL)" $(if $(SIGNUP_TAG),--signup-tag $(SIGNUP_TAG)); \
+	  BLOWHORN_PREDATES_CLOUD_FIXES=$$predates ./$(CLOUD_AUTH_SMOKE_BIN) $(CHECK) --engine "$$engine" --cloud "$(CLOUD_URL)" $(if $(SIGNUP_TAG),--signup-tag $(SIGNUP_TAG)); \
 	fi
 
 ## Run the private product repository's CI on a checkout of it, printing only step results,
@@ -639,6 +723,12 @@ product-ci:
 	@test -n "$(SUITE)" || (echo "usage: make product-ci SUITE=desktop|rust PRODUCT_DIR=<checkout>"; exit 1)
 	python3 .github/scripts/product-ci/run.py $(SUITE) --product "$(PRODUCT_DIR)" --log "$(PRODUCT_CI_LOG)" \
 		--encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
+
+## Run the fixed Windows Chrome launch fixtures, locally or in windows-product-ci.yml.
+PRODUCT_CI_WINDOWS_PYTHON ?= python3
+product-ci-windows-chrome-start:
+	$(PRODUCT_CI_WINDOWS_PYTHON) .github/scripts/product-ci/run.py windows --chrome-start-only --product "$(PRODUCT_DIR)" \
+		--log "$(or $(RUNNER_TEMP),/tmp)/product-ci/windows.log" --encrypted-dir "$(PRODUCT_CI_ENCRYPTED_DIR)"
 
 ## Download a failed Product CI suite's encrypted log and decrypt it into a new temporary directory
 ## outside the repository; prints the file's path, never its contents. Needs gh, age and the private key:
@@ -668,10 +758,10 @@ build-dmg-log:
 	@python3 .github/scripts/encrypted-log/fetch_log.py --kind build-dmg --name "$(JOB)" --run "$(RUN)" \
 		--key "$(or $(KEY),$(CI_LOG_KEY))" $(if $(ATTEMPT),--attempt "$(ATTEMPT)")
 
-## Sync the user docs from a blowhorn checkout at $(SOURCE_DIR) into $(DOCS_DIR): make docs-sync REF=<tag|branch|sha> (see docs/deploy.md).
+## Sync the user docs and the routes registry projection (data/routes.json) from a blowhorn checkout at $(SOURCE_DIR) into $(DOCS_DIR): make docs-sync REF=<tag|branch|sha> (see docs/deploy.md).
 docs-sync:
 	@test -n "$(REF)" || (echo "usage: make docs-sync REF=<tag|branch|sha of blowhorn> [SOURCE_DIR=path/to/checkout]"; exit 1)
-	python3 .github/scripts/sync-docs.py "$(SOURCE_DIR)" "$(DOCS_DIR)" --ref "$(REF)"
+	python3 .github/scripts/sync-docs.py "$(SOURCE_DIR)" "$(DOCS_DIR)" --ref "$(REF)" --routes-data data/routes.json
 
 ## Regenerate the CLI reference pages in the $(SOURCE_DIR) checkout from its schema and parser (what sync-docs.yml runs before the sync; needs the product's pinned Rust toolchain, or typer and PyYAML for an older ref).
 docs-cli-reference:
@@ -689,6 +779,15 @@ docs-sync-start-checks:
 docs-sync-merge:
 	.github/scripts/sync-docs-merge.sh "$(SYNC_BRANCH)"
 
+.PHONY: desktop-cut-check-draft desktop-cut-parse-tag
+## Validate TAG as a desktop tag and pass the normalized tag and version to GITHUB_OUTPUT.
+desktop-cut-parse-tag:
+	python3 .github/scripts/release-desktop/parse_release.py --desktop-only --tag "$$TAG" --output "$$GITHUB_OUTPUT"
+
+## Check that SITE_TAG is an existing draft in GITHUB_REPOSITORY, before the paired desktop cut.
+desktop-cut-check-draft:
+	python3 .github/scripts/release-desktop/require_draft.py
+
 # publish-dmg.yml steps. Each reads its inputs from the environment, as the
 # workflow sets them; see the script headers in .github/scripts/publish-dmg/.
 
@@ -699,6 +798,10 @@ dmg-resolve:
 ## publish-dmg step 1b: with WINDOWS_RUN_ID, verify that build-windows.yml run (version, desktop-v tag commit, build and smoke, sha256, signer) and stage its installer, .sha256 and Blowhorn-Preview.cer in dist/windows/; without it, do nothing.
 dmg-windows:
 	python3 .github/scripts/publish-dmg/windows.py
+
+## publish-dmg step 2b: with DMG_RUN_ID, verify that build-dmg.yml run (version, desktop-v tag commit, developer-id manifest matching the downloaded DMG, tarball sha256) and stage its CLI tarball and .sha256 in dist/cli/; without it, do nothing.
+dmg-cli:
+	python3 .github/scripts/publish-dmg/dmg_run.py
 
 ## publish-dmg step 2: download DMG_URL to dist/source.dmg over HTTPS (DMG_SOURCE_TOKEN only to GitHub hosts).
 dmg-download:
@@ -772,6 +875,7 @@ clean:
 	check-tips \
 	check-tells \
 	check-tokens \
+	design-foundations \
 	check-api-reference \
 	api-reference-export \
 	check-theme \
@@ -784,6 +888,7 @@ clean:
 	site-preview-metadata \
 	site-preview-validate \
 	site-preview-prune \
+	site-publish \
 	build-production \
 	site-build \
 	site \
@@ -795,6 +900,8 @@ clean:
 	setup-ci \
 	validate-html \
 	check-docs-headings \
+	check-docs-readability \
+	check-docs-strikethrough \
 	check-third-party \
 	check-security-headers \
 	check-urls \
@@ -810,9 +917,14 @@ clean:
 	site-internal-verify \
 	test-internal-worker \
 	test-activity-feed \
+	test-home-signal \
+	test-proof-rotation \
 	test-download \
+	test-onboarding \
 	test-image-lightbox \
 	test-card-deal \
+	test-resources \
+	test-pagefind-search \
 	preview-internal \
 	check-blowhorn \
 	test-scripts \
@@ -828,13 +940,17 @@ clean:
 	dmg-check \
 	cloud-auth-smoke \
 	cloud-auth-smoke-mount \
+	cloud-auth-smoke-build \
+	test-cloud-auth-smoke \
 	product-ci \
+	product-ci-windows-chrome-start \
 	product-ci-log \
 	build-dmg-encrypt-log \
 	build-dmg-log \
 	dmg-resolve \
 	dmg-windows \
 	dmg-download \
+	dmg-cli \
 	dmg-package \
 	dmg-verify \
 	dmg-release \

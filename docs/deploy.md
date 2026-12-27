@@ -41,18 +41,22 @@ lint and the tests of the scripts that read a workflow file run in
    - `make check-security-headers`: every page has its Content-Security-Policy
      and the integrity hashes match ([security-headers.md](security-headers.md));
    - `make check-urls`: every public URL and every anchor the site has
-     published still exists
+     published still exists, and `llms-full.txt` contains the Markdown content
+     of the pages it lists
      ([`check-site-contract.py`](../.github/scripts/check-site-contract.py)).
 4. On `master` only (a push or a manual run), `public/` is uploaded as
    `site-production-build`. Pull request checks do not upload this artifact.
-5. After the checks pass, the `deploy` job downloads that exact build and
-   publishes it to `gh-pages` with `peaceiris/actions-gh-pages`. The job has
-   `contents: write`, sets `CNAME` to `blowhorn.ai`, and adds `.nojekyll`.
-   `keep_files: true` preserves `pr-preview/` when production is updated.
-   Like layer5io/docs, this also retains deleted production files; removing
-   an obsolete published file requires deliberate cleanup on `gh-pages`.
-   If production publishing loses a concurrent `gh-pages` push, rerun `Site`
-   on `master`; unlike retention, the production publisher does not retry.
+5. After the checks pass, the `deploy` job downloads that exact build,
+   [verifies its security files](security-headers.md#securitytxt), and
+   publishes it to `gh-pages` with `make site-publish`
+   ([`.github/scripts/site_publish.py`](../.github/scripts/site_publish.py)).
+   The job has `contents: write`, sets `CNAME` to `blowhorn.ai`, and adds
+   `.nojekyll`. The publisher replaces the production tree with the validated
+   build, including redirects and hidden files, while preserving `pr-preview/`.
+   Obsolete production files are removed in the same commit as the new build.
+   If a concurrent `gh-pages` push wins, the publisher retries from the latest
+   branch tip up to five attempts. A failed publish fails the workflow.
+     Every sitemap page must also render exactly one nonempty meta description.
 
 ### Pull request deployment previews
 
@@ -364,6 +368,10 @@ here, on the public site repository.
    "Blowhorn" (the naming rule `check_naming.py` enforces; fenced code is
    left alone), and each rename is reported as a converter warning. `docs/internal/`, `docs/gtm/` and any path listed in the
    product's `internal-paths.txt` (when it exists: `release/internal-paths.txt` in the product's current layout, else `docs/` or the product root) are never copied.
+   The sync also copies the product's `docs/reference/platforms/routes.json`,
+   the public projection of its routes registry, to `data/routes.json`, which
+   every platform and action page renders from. A ref without the file keeps
+   the site's copy and says so in the sync warnings.
 2. The product is the only source for `content/en/docs/`: the docs
    landing comes from the product's `docs/_index.md` and each section
    landing from that section's `_index.md`. `docs/README.md` is the
@@ -427,6 +435,10 @@ make docs-sync REF=master   # or a tag, branch or SHA
 make check                  # what the sync pull request runs
 ```
 
+The public home page uses a smaller brand stylesheet without the action-matrix
+and resources layouts. Keep those styles in the full bundle for other pages;
+if the home page starts using either layout, include its styles there too.
+
 Before a visual change ships, build for production and serve `public/`, then
 take screenshots at 390, 820 and 1440 px wide in both colour schemes and
 confirm there is no horizontal scroll from 320 to 1440 px. With
@@ -458,7 +470,8 @@ wide content") also shoots the MCP server reference's tool tables at 1440,
 every docs page. A change to the docs sidebar or contents (DESIGN.md "Docs
 navigation on narrow screens") also shoots a docs page top at 768 and 375 px
 and the opened Docs menu at 375 px; the check opens and closes that menu on
-every docs page below 992px.
+every docs page below 992px. The same check opens the legal pages and fails when
+a short command wraps or the page scrolls sideways.
 
 ## Internal section (Hugo segments and module mounts)
 
@@ -493,7 +506,8 @@ That file gives each mount with the reason for it, and
   finance, the asset catalog, messaging, features, engineering and the Browser
   quality page;
 - files the pages read, mounted into `assets/`: the comparison CSVs, the
-  break-even report and its build output, `features.yaml`,
+  break-even report and its build output, the routes registry
+  `platform-capabilities.json` (also the feature index),
   `core-messaging.md` and the Browser quality page's per-run records (the
   `.json` files under `internal/quality/browser-results`); the break-even
   model's XLSX mounts beside the finance page as a download;
@@ -552,8 +566,10 @@ The Every run table fits the column at 1440px without scrolling sideways:
 its three versions share one column, each list in a cell goes one item to a
 line, and a suite or failing test name breaks after an underscore when its
 column is narrower than the name (DESIGN.md "Tables and wide content").
-The build fails when the shortcode gets another argument or finds no record,
-which means the mount or the deploy's sparse checkout of it is missing. The
+The shared mount also contains Tells gate reports, which the shortcode skips
+only when both the file name and producer identify a Tells report. It still
+fails on unsupported browser-result schemas or when no browser records are
+mounted. The
 break-even report is wrapped
 by `marketing/strategy/hugo/finance/report/index.md` (layout `internal-raw`),
 and the finance page lists the XLSX and the generator scripts as downloads.
@@ -562,6 +578,36 @@ The user docs under `content/en/docs/` stay on the committed docs-sync copy
 (`make docs-sync`) rather than a mount of the blowhorn repository's `docs/`: a
 mount would make every public build, including this repository's public CI,
 need a token for the private repository.
+
+### Internal tables
+
+Every table on an internal page has a **Maximize** button, which opens it in a
+dialog over the whole window; the dialog's **Full screen** button fills the
+screen. The public site shows neither.
+
+- `layouts/_partials/cmp-bar.html` is the button. The table render hook
+  (`layouts/_markup/render-table.html`, internal environment only) and the
+  `internal-compare`, `internal-personas`, `internal-segments` and
+  `internal-features` shortcodes put it above their tables, in a
+  `data-cmp-block` around a `data-cmp-region`. Tables that reach the page as
+  Markdown, such as those of `internal-browser-quality` and
+  `internal-markdown`, go through the hook.
+- `layouts/_partials/cmp-tools.html` is the dialog, the tooltip and their
+  styles, once per page, from `layouts/docs/baseof.html`.
+  `layouts/internal-raw.html` adds it and the script to a standalone report,
+  with the tokens the report does not load.
+- `assets/js/cmp-table.js` opens the dialog, and gives a table written as raw
+  HTML (the asset catalog, the break-even report) the same button. The copy in
+  the dialog keeps the page's styles and leaves out rows the page's filters
+  hide.
+
+`make check-internal-tables`, after `make site-internal-build`, presses every
+button in headless Chrome. `test_internal_tables.py` runs the same check in
+CI on an internal build over stand-in content, as the real content is private.
+The deploy runs it on the real build and only warns: an unclosed tag in one
+document can stop that page's scripts, and must not hold back the rest. The
+HTML templates under `/internal/finance/build/` are downloads, not pages, and
+are skipped.
 
 ### Segments and checks
 
@@ -817,13 +863,15 @@ Access check as every static page, so their data changes without a build:
 
 - `/internal/signups/` and `/internal/signups/export`: the `SIGNUPS_DB`
   binding (`blowhorn-signups`), written by the public signup worker.
-- `/fleet/` (moved from `/engineering/fleet/`, which itself moved from `/internal/fleet/`; both old paths now 301 here), plus `data.json`, `workload.csv` and `disk.csv` beside
+- `/fleet/` (moved from `/engineering/fleet/`, which itself moved from `/internal/fleet/`; both old paths now 301 here), plus `data.json`, `workload.csv`, `disk.csv` and `guard.csv` beside
   it (each takes `?days=N`, default 7, at most 90): the `FLEET_DB` binding
   (`blowhorn-fleet-stats`). A zero-token cron on Bastion writes teammate
-  workload every hour and machine disk free every 6 hours into its
+  workload and the disk guard's per-computer report every hour and machine disk free every 3 hours into its
   `snapshots` table (`kind`, `collected_at`, JSON `body`). The teammate workload table defaults to Done 24h descending (highest first, numeric); clicking a column header still sorts, and that choice is kept across refreshes. The collector, its
   schedule and its least-privilege D1 token live in koopverse/firstmate
-  `fleet/fleet-stats/` (koopverse/firstmate#72).
+  `fleet/fleet-stats/` (koopverse/firstmate#72). The Disk guard table reads the `guard`
+  snapshot, which that collector builds from the `fleet-check.json` the guard's `check` writes
+  on Bastion (blowhorn `internal/operator/disk-guard`, kept in step by the version field).
 
 `.github/scripts/resolve-d1.sh` swaps every placeholder `database_id` in
 `wrangler.json` for the real one, creating a database that does not exist yet.

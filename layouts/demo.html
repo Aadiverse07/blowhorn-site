@@ -62,32 +62,43 @@
             <h2 id="queue-title" class="h2">Load the queue</h2>
             <p class="muted">Add a sample post, or write your own. The board below fills as you add.</p>
           </div>
+          {{- $logos := dict
+            "LinkedIn" "assets/platforms/linkedin-in-bug.png"
+            "X" "assets/platforms/x-logo-black.png"
+            "Bluesky" "assets/platforms/bluesky-butterfly-blue.svg"
+            "Reddit" "assets/platforms/reddit-logo.png"
+            "Hacker News" "assets/platforms/hacker-news-y18.svg"
+            "Slack" "assets/platforms/slack-mark.svg"
+          -}}
           <ul class="grid grid-3 section-body">
             {{- range $i, $post := .Params.samples }}
             <li class="card {{ partial "card-variant.html" (dict "i" $i "grid" "grid-3" "n" (len $.Params.samples)) }}">
-              <p class="label">{{ $post.platform }}</p>
+              <p class="label demo-sample-platform">
+                {{- with index $logos $post.platform }}<span class="logo-tile" aria-hidden="true"><img src="{{ . | relURL }}" alt="" width="18" height="18" loading="lazy"></span>{{ end }}
+                <span>{{ $post.platform }}</span>
+              </p>
               <p>{{ $post.text }}</p>
               <p><button type="button" class="button button-secondary" data-demo-add data-demo-platform="{{ $post.platform }}" data-demo-text="{{ $post.text }}">Add to queue</button></p>
             </li>
             {{- end }}
           </ul>
-          <form class="section-body" data-demo-form>
-            <p>
-              <label for="demo-custom-text">Write your own post</label><br>
+          <form class="section-body demo-form" data-demo-form>
+            <p class="demo-form-field">
+              <label for="demo-custom-text">Write your own post</label>
               <textarea id="demo-custom-text" rows="3" maxlength="280" placeholder="Say it once, and let the queue carry it."></textarea>
             </p>
-            <p>
-              <label for="demo-custom-platform">Platform</label><br>
-              <select id="demo-custom-platform">
+            <p class="demo-form-field">
+              <label for="demo-custom-platform">Platform</label>
+              <span class="support-select"><select id="demo-custom-platform">
                 <option>LinkedIn</option>
                 <option>X</option>
                 <option>Bluesky</option>
                 <option>Reddit</option>
                 <option>Hacker News</option>
                 <option>Slack</option>
-              </select>
+              </select></span>
             </p>
-            <p><button type="submit" class="button button-secondary">Add to queue</button></p>
+            <p class="demo-form-actions"><button type="submit" class="button button-secondary">Add to queue</button></p>
           </form>
           <div class="card card-plain section-body">
             <h3 class="h3">Your queue</h3>

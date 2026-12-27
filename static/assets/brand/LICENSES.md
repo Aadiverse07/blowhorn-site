@@ -92,6 +92,7 @@ carry the trademark line below.
 | `tiktok-simple-icons.svg` | ByteDance Ltd. | `icons/tiktok.svg` from Simple Icons (https://simpleicons.org, CC0 1.0), downloaded on 13 October 2026, unmodified. A monochrome rendering of the owner's mark, used until the owner's own file replaces it |
 | `facebook-simple-icons.svg` | Meta Platforms, Inc. | `icons/facebook.svg` from Simple Icons (https://simpleicons.org, CC0 1.0), downloaded on 13 October 2026, unmodified. A monochrome rendering of the owner's mark, used until the owner's own file replaces it |
 | `google-chrome-logo.svg` | Google LLC | `chrome-logo.svg` from https://www.google.com/chrome/static/images/chrome-logo.svg, downloaded on 21 October 2026, unmodified |
+| `apple.svg` | Apple Inc. | Desktop navigation mark from [apple.com](https://www.apple.com/), retrieved on December 17, 2026. The mark is unmodified and identifies the Mac download. |
 
 LinkedIn, X, Reddit, Hacker News, Slack, Bluesky, GitHub, YouTube, Instagram, TikTok, Facebook and Google Chrome are trademarks of
 their respective owners. Blowhorn is not affiliated with or endorsed by any of
@@ -103,7 +104,12 @@ each owner's brand guidelines, and are not licensed for any other use.
 The logo ticker under the home page hero shows the horizontal logos of
 organisations Blowhorn users work at (`data/user_logos.json`). The current
 set of 22 was supplied by the Blowhorn team on 25 October 2026 (dropped in
-the repo as `user-logos/`) and replaced the previous set the same day. The
+the repo as `user-logos/`) and replaced the previous set the same day. On
+24 December 2026 four of them (Ascension, BigCommerce, Designer Shoe
+Warehouse, GameStop) were replaced with Everly Health, The Honey Baked Ham
+Company, PBR and Waystar, each taken from the owner's own website
+(everlywell.com, honeybaked.com, pbr.com, waystar.com) and given the same
+treatment. The
 files are the owners' logos with one uniform treatment applied before
 publishing, so the strip reads as one set: converted to grayscale, each
 canvas or viewBox trimmed to the drawn art (full-canvas background shapes
@@ -119,13 +125,11 @@ re-proportioned; aspect ratios are the owners' own.
 | `airtex.svg` | Airtex |
 | `apptega.webp` | Apptega, Inc. |
 | `aqueduct.png` | Aqueduct |
-| `ascension.svg` | Ascension |
-| `bigcommerce.svg` | BigCommerce |
 | `caritas-argentina.svg` | Caritas Argentina |
 | `clutch.svg` | Clutch |
-| `designer-shoe-warehouse.svg` | Designer Shoe Warehouse |
 | `evercraft.svg` | Evercraft |
-| `gamestop.svg` | GameStop |
+| `everly-health.svg` | Everly Health (the Everlywell wordmark) |
+| `honey-baked-ham.svg` | The Honey Baked Ham Company |
 | `horstmann.svg` | Horstmann |
 | `hydroxydase.svg` | Hydroxydase |
 | `innovacare.svg` | Innovacare |
@@ -135,9 +139,11 @@ re-proportioned; aspect ratios are the owners' own.
 | `nextlevel.webp` | NextLevel |
 | `northwinds.svg` | Northwinds |
 | `opencart.svg` | OpenCart |
+| `pbr.png` | PBR (Professional Bull Riders) |
 | `pediatric-partners.svg` | Pediatric Partners |
 | `rai-sport.svg` | Rai Sport |
 | `university-of-nottingham.svg` | The University of Nottingham |
+| `waystar.png` | Waystar |
 
 The names above are trademarks of their respective owners. Blowhorn is
 not affiliated with or endorsed by any of them. The logos name the

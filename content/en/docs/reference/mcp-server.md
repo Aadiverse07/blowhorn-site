@@ -4,6 +4,12 @@ description: "The hosted MCP server clients connect to, and the desktop app's ow
 weight: 225
 ---
 
+The MCP server lets an AI assistant, such as Claude, ChatGPT or Cursor, work
+with Blowhorn for you. MCP (Model Context Protocol) is the standard way an
+assistant finds and uses another program's tools. Once connected, you can ask
+your assistant what is queued, what went out and what needs you, and have it
+draft posts and plan schedules, all in its own window.
+
 Clients connect to the hosted server at `https://mcp.blowhorn.ai`.
 The steps are in [Connect an AI assistant over
 MCP](/docs/how-to/set-up/connect-mcp-client/). That server reads your
@@ -21,7 +27,7 @@ That process is generated, not hand-written. The app's
 the few [hidden by default](#hidden-tools), named by the operation id
 (`post`, `schedule_trigger_now`, `profile_list`, and so on). A few
 commands are split into two tools, so a distinct form gets its own
-tool: a read-only check, a fleet-wide scope, or a sign-up form. The
+tool: a read-only check, a fleet-wide scope, or a signup form. The
 base tool refuses the split-out argument and names the tool that owns
 it.
 
@@ -57,7 +63,7 @@ the few that are [hidden by default](#hidden-tools) and the few split
 into two tools:
 
 - **Act** - the outward actions: `post`, `comment`, `follow`,
-  `unfollow`, `accept`, `withdraw`, `find`, and `source`, plus the
+  `unfollow`, `accept`, `withdraw`, `find`, `watch`, and `source`, plus the
   connection, invitation, and reconciliation actions.
 - **Manage** - profiles, content, schedules, risk, and config:
   `profile list`, `profile status`, `content list`, `content save`,
@@ -67,11 +73,11 @@ into two tools:
   `chrome profiles`, `chrome map`, `slack send`, and `slack whoami`,
   among others.
 - **Run** - the service, the desktop app, and the store:
-  `service status`, `service tick-now`, `desktop status`, and
+  `service status`, `service start`, `desktop status`, and
   `store`.
-- **Observe** - what happened: `analytics history`,
-  `analytics activity`, `analytics activities`, `diagnostics reports`,
-  and `report`.
+- **Observe** - what happened: `analytics history`, `analytics daily`,
+  `analytics posts`, `analytics activity`, `analytics activities`,
+  `diagnostics reports`, and `report`.
 - **Meta** - the computer itself: `setup` and `upgrade`. `uninstall`
   is hidden by default.
 
@@ -95,6 +101,9 @@ prints the tool list and exits. The npm package
 launcher too, released separately from the app, and is not a server to
 point a client at. Until its next release it starts the server only when
 `~/.local/bin/blowhorn-mcp` exists (the app or `tools/install.sh` writes it).
+On Windows, npm installs this package from blowhorn-mcp's next release; the
+release before it lists only macOS, so npm refuses it there with
+`EBADPLATFORM`.
 
 From a checkout with the Rust engine built (`make engine-rust-build`),
 the checkout's `blowhorn-mcp` launcher runs that binary's `mcp-server`
@@ -105,10 +114,8 @@ engine/rust/target/release/blowhorn mcp-server
 ```
 
 It takes the same options and environment as below. The server exists
-only in that binary: `BLOWHORN_FRONT_DOOR=python`, which hands CLI
-commands to the Python engine, does not apply to it, and a checkout
-that has not built the binary cannot start it (`blowhorn-mcp` says so
-on stderr and exits 1).
+only in that binary, and a checkout that has not built the binary cannot
+start it (`blowhorn-mcp` says so on stderr and exits 1).
 
 The server reads the bundle from `--schema`, then
 `BLOWHORN_MCP_OPENAPI`, and otherwise the bundle compiled into the
@@ -159,7 +166,7 @@ beside it unless the client already set `BLOWHORN_MCP_CLI`.
 
 On Windows (the preview) there is no `~/.local/bin`: the app ships
 `blowhorn-mcp.exe` beside `blowhorn.exe` in
-`%LOCALAPPDATA%\Programs\Blowhorn\resources\engine\bin`, a copy of the
+`%LOCALAPPDATA%\Programs\blowhorn-desktop\resources\engine\bin`, a copy of the
 same program that starts the server because of its name, and puts that
 folder on your user `PATH` when you press Continue in setup. As on macOS,
 it is not a command to put in a client config.
@@ -234,10 +241,10 @@ The server refuses to start on a bundle in which any operation has no
 
 Note the limit of this transport: there is no desktop-app approval
 step here. On this server, `confirm` true is the approval. If you want
-a person to approve each write in the app, use the queue and the
-approval mode, not a confirmed MCP call. Approval mode is a Team plan
-feature and stays `off` until your plan includes it (see
-[Configuration](/docs/reference/configuration/#approval-mode)).
+a person to approve each write in the app, have the assistant queue
+drafts and approve them yourself, not a confirmed MCP call. Holding
+posts for approval is a Team plan feature that no plan includes yet (see
+[Configuration](/docs/reference/configuration/#approval-before-publishing)).
 
 Tool results never carry stored credentials such as tokens or passwords
 (the one-file upload URL that the hosted `createMediaAsset` returns is a
@@ -255,7 +262,10 @@ that place:
   (`keychain` or `file`);
 - a value whose schema is marked `x-mcp-not-secret: true`, such as
   `profile_status`'s `credential_keys_present`, which lists the names of
-  the credential keys that are set, never their values.
+  the credential keys that are set, never their values, and
+  `platforms_capabilities`'s Bluesky `actions.app_password` facts, which
+  say how the app-password endpoints answer and are read only from
+  Blowhorn's own capability registry.
 
 This holds for every session, whatever its protocol version, so the text
 and `structuredContent` always say the same thing.
@@ -370,11 +380,10 @@ it checks on stdin, and an MCP call never has one to give it.
 on stdin, so it stays hidden the same way.
 
 `approvals_approve` and `approvals_deny` decide a request to approve a
-held post, which is a person's act: `blowhorn approvals approve` and
-`deny` refuse an agent caller, and Cloud refuses an AI app's own
-sign-in on those routes, so opting them in gains nothing. A person
-decides in the desktop app or a terminal (see [Approve posts an AI app
-wrote](/docs/how-to/publish/approve-ai-app-posts/)). `approvals_list` is
+held post, which needs the Decide Content Item Approvals permission. They
+are kept off this server so that a held post is decided outside the
+conversation that wrote it: in the desktop app or a terminal (see
+[Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)). `approvals_list` is
 served: an agent may read what waits.
 
 They are not in
@@ -382,7 +391,7 @@ They are not in
 use. The answer never says how to enable it: that is the operator's
 choice, below. Their `x-mcp` (or the `x-mcp` variant that
 names them) says `expose: false`. Account creation is consequential,
-so agents use `blowhorn auth sign-up` or `blowhorn-axi auth sign-up`
+so agents use `blowhorn auth signup` or `blowhorn-axi auth signup`
 instead of opting `auth_sign_up` in. The steps are in [Create an
 account as an agent](/docs/how-to/set-up/create-an-account-as-an-agent/).
 
@@ -405,10 +414,10 @@ BLOWHORN_MCP_ALLOW_HIDDEN_TOOLS=auth_logout \
   ~/.local/bin/blowhorn-mcp --allow-hidden-tool service_uninstall
 ```
 
-### Agent account sign-up
+### Agent account signup
 
 Do not opt `auth_sign_up` in to create an account. Use
-`blowhorn auth sign-up` or `blowhorn-axi auth sign-up`, as described
+`blowhorn auth signup` or `blowhorn-axi auth signup`, as described
 in [Create an account as an
 agent](/docs/how-to/set-up/create-an-account-as-an-agent/). The CLI
 sends these requests to `https://cloud.blowhorn.ai`. Every request
@@ -425,29 +434,24 @@ sends `User-Agent: blowhorn-cli/<version>` and no `Cookie` header.
 
 The token is kept the same way `blowhorn auth login` keeps it, and
 never appears in `--json` output. Never print the password, the
-token, or the verifier. The commands landed in the
-[sign-up CLI change](https://github.com/blowhorn-ai/blowhorn/pull/4028).
-The axi wrappers landed in the
-[blowhorn-axi sign-up change](https://github.com/blowhorn-ai/blowhorn/pull/4042).
+token, or the verifier.
 
-### MCP calls always run as an agent
+### MCP calls act as the signed-in account
 
-Every command the server runs gets `BLOWHORN_ACTOR=agent`, whatever
-the server's own environment says. `BLOWHORN_ACTOR=human` (or any
-other value) in the client's `env` is ignored, and the server says so
-in one line on stderr when it starts. No tool takes an argument that
+Every command the server runs acts with the Blowhorn account signed in
+on this computer, and has exactly that account's permissions. The server
+does not mark a call as an agent's, and no tool takes an argument that
 names the caller.
 
-Under approval mode `agent` or `all`, on a plan that includes approval
-before publishing, the queue rules in [You are in
-control](/docs/explanation/youre-in-control/) therefore apply to MCP
-calls exactly as they apply to any other agent caller. No plan includes
-it yet, so for now every run's mode is `off`. `content_approve` is a
-tool like any other, but `content approve` refuses an agent caller in
-every approval mode, so an agent can never approve its own content
-through this server. Under `off` that refusal protects little: an
-agent's content writes keep the `Approved?` value it sets, and confirmed
-ad-hoc actions publish, so nothing waits for a person.
+On a plan that includes approval before publishing, the rule is the one
+every other caller meets: unless the account holds the Decide Content
+Item Approvals permission, what it queues waits, its confirmed ad-hoc
+actions are refused, and `content_approve` is refused (see
+[Configuration](/docs/reference/configuration/#approval-before-publishing)). No plan
+includes it yet. Until then, and for an account that holds the
+permission, a confirmed content write keeps the `Approved?` value it
+sets, a confirmed `content_approve` approves, and a confirmed ad-hoc
+action publishes, so confirm only what you have read.
 
 ## Structured output
 
@@ -513,9 +517,12 @@ there becomes the string `"[redacted]"`.
 
 The server checks every tool's schema when it starts and refuses to
 start if a secret-named field would reject `"[redacted]"` without being
-kept by one of those rules, so no tool declares a schema it can never
-meet. In the current schemas no field is affected. The "only before
-redaction" row above remains as a safety net. Some MCP client libraries
+kept by one of those rules. The check reads the field names a schema
+declares. A secret-named key that is only a key of an open map, such as
+the name of a fact section in `platforms_capabilities`, is known only
+when the command prints it, so the check cannot see it; such a key is
+declared by name where it appears and marked there. The "only before
+redaction" row above is the safety net for any the check cannot see. Some MCP client libraries
 refuse a result that has no `structuredContent` from a tool that
 declares an `outputSchema`; with such a client, read such a result as
 text, or use a session on an earlier protocol version.
@@ -701,7 +708,7 @@ where you stand.
 | `listContentItems` | Read | `content:read` | Yes | Lists the content items in your queue, with whether each is marked ready, held for approval or posted |
 | `getContentItem` | Read | `content:read` | Yes | Returns one content item |
 | `getMentionAliases` | Read | `content:read` | Yes | Looks up the handle a member confirmed for each person or company a post tags, per platform |
-| `insertContentItem` | Write | `content:write` | Yes | Adds a planned post to your queue. It stays a draft unless marked ready, and posts on your own schedule only once marked ready and not held for approval. Counts toward the organization's daily cap on items created by AI apps |
+| `insertContentItem` | Write | `content:write` | Yes | Adds a planned post to your queue. It stays a draft unless marked ready, and posts on your own schedule only once marked ready and not held for approval. Counts toward the organization's daily item limit, which the plan sets and which counts every item the organization creates that day, whoever creates it |
 | `updateContentItem` | Write | `content:write` | Yes | Replaces the fields it sends (a sent `data` replaces all of it). Needs `expectedFingerprint` from the latest read |
 | `updateContentItemFields` | Write | `content:write` | Yes | Changes only the `data` keys it sends and keeps the rest. Needs `expectedFingerprint` from the latest read |
 | `retractContentItem` | Sensitive write | `content:write` | Yes | Takes a queued item back out of what the desktop app will post, without deleting it. Only a person in the app puts it back |
@@ -776,7 +783,7 @@ and how your posts were received" on the consent screen).
 | `listFollowerHistory` | Read | `analytics:read` | Yes | Lists follower totals over time for the organization's profiles and pages |
 | `listFollowerDemographics` | Read | `analytics:read` | Yes | Lists who follows the organization's pages, by location, job function, seniority, industry or company size |
 | `listRuns` | Read | `events:read` | Yes | Lists the run records your computers wrote: each action run or scheduler tick, with its status, counts and error |
-| `getEntitlementSummary` | Read | `account:read` | No | Shows what the organization's plan allows and how much of it is in use, including whether AI app writes wait for approval and the daily cap on them |
+| `getEntitlementSummary` | Read | `account:read` | No | Shows what the organization's plan allows and how much of it is in use, including whether writes by someone without the approval permission wait for approval, and the daily item limit with how much of it the organization used today |
 
 ### Inputs and outputs
 
@@ -799,7 +806,7 @@ a tool error. A content item has the shape in the
 |------|--------|--------|
 | `listContentItems` | Optional: `search`, `profile`, `order` (`rowNumber`, `createdAt` or `updatedAt`), `page`, `pageSize` | A page of content items |
 | `getContentItem` | Required: `contentItemId` | The content item |
-| `getMentionAliases` | Optional: `entity` (repeatable), `platform` (`linkedin`, `x`, `bluesky`, `reddit` or `slack`), `search`, `order`, `page`, `pageSize` | A page of confirmed handles, each for one person or company on one platform |
+| `getMentionAliases` | Optional: `entity` (repeatable), `platform` (a platform name, such as `linkedin` or `x`), `search`, `order`, `page`, `pageSize` | A page of confirmed handles, each for one person or company on one platform |
 | `insertContentItem` | Required: `profile`. Optional: `data` (the content values), `mediaAssetIds`, `idempotencyKey` (sent to Cloud as the `Idempotency-Key` header), `rowNumber`. Leave `approvalPolicy` out: an AI app that sets it is refused | The saved content item |
 | `updateContentItem` | Required: `contentItemId`, `profile`, `expectedFingerprint` (from the latest read). Optional: `data`, `mediaAssetIds`, `rowNumber`. Leave `approvalPolicy` out, or send the stored value | The saved content item |
 | `updateContentItemFields` | Required: `contentItemId`, `expectedFingerprint` (from the latest read). Optional: `data` (only the keys to change; a key sent as null is removed), `profile`, `rowNumber`, `mediaAssetIds`. Leave `approvalPolicy` out: an AI app that changes it is refused | The saved content item |
@@ -809,7 +816,7 @@ a tool error. A content item has the shape in the
 | `getMediaAsset` | Required: `mediaAssetId` | The media asset with its status and, when rejected, its `rejectionReason`. No upload or download URL |
 | `createMediaAsset` | Required: `backend` (`gdrive`), `contentType`, `bytes`, `sha256`, `locationStripped`. Optional: `connectionId`, `name`, `retainUntil` | The `pending` media asset and an `upload` object: `method`, `url`, `headers` and `expiresAt` |
 | `completeMediaAsset` | Required: `mediaAssetId` | The media asset, now `ready` |
-| `listRequests` | Optional: `status` (`pending`, `approved`, `denied` or `superseded`), `kind` (`content_item_approval`), `order`, `page`, `pageSize` | A page of approval requests, newest first. Each names its subject (`subjectId`, the content item), its `status`, the AI app that wrote it (`createdByClient`) and, once decided, `decidedBy`, `decidedAt` and `note` |
+| `listRequests` | Optional: `status` (`pending`, `approved`, `denied` or `superseded`), `kind` (`content_item_approval`), `order`, `page`, `pageSize` | A page of approval requests, newest first. Each names its subject (`subjectId`, the content item), its `status`, the AI app that wrote it when one did (`createdByClient`) and, once decided, `decidedBy`, `decidedAt` and `note` |
 | `getRequest` | Required: `requestId` | The approval request |
 | `listSchedules` | Optional: `workspaceId`, `status`, `search`, `order`, `page`, `pageSize` | A page of schedules. A schedule that is running names the connection that runs it |
 | `getScheduleById` | Required: `scheduleId` | The schedule, with `status`, `lastOutcome` and `lastError` |
@@ -919,28 +926,34 @@ open:
 2. **Not held for approval**: the item's `approved` is not false, so no
    approval request is open.
 
-Whether an AI app's write is held follows the organization's plan.
+Whether a write is held follows the organization's plan and the
+writer's permissions, never whether a person or an AI app made it.
 Approval before publishing (publish approval) is a plan entitlement
 ([Pricing](https://blowhorn.ai/pricing)) that no plan includes yet.
-Until the organization's plan includes it, an AI app's write is not
-held, so an item it marks ready is posted on your own schedule and one
-it leaves unmarked waits as a draft.
+Until the organization's plan includes it, no write is held for lack of
+a permission, so an item an AI app marks ready is posted on your own
+schedule and one it leaves unmarked waits as a draft.
 
-Once the plan includes it, every
-`insertContentItem` and every content edit an AI app makes lands held,
-with a pending approval request, whatever `data.approved` says; the
-item reads as `held` in the app and in `content list`. A person
-approves or denies it in the desktop app's **Held for approval** list or
-with `blowhorn approvals`
-([Approve posts an AI app wrote](/docs/how-to/publish/approve-ai-app-posts/)).
+Once the plan includes it, every insert and every content edit by a
+writer without the **Decide Content Item Approvals** permission lands
+held, with a pending approval request, whatever `data.approved` says;
+the item reads as `held` in the app and in `content list`. A writer who
+has the permission lands approved, unless the item's own `approvalPolicy`
+requires approval. An AI app's token is narrowed to its
+scopes, and no scope carries that permission, so every
+`insertContentItem` and every content edit an AI app makes lands held.
+Someone with the permission approves or denies it in the desktop app's
+**Held for approval** list or with `blowhorn approvals`
+([Approve held posts](/docs/how-to/publish/approve-ai-app-posts/)).
 
 Approving lifts the hold and nothing else: a draft stays a draft until
 someone marks it ready. An AI app sees what waits through `listRequests`
 and `getRequest`, and an edit closes the open request (`superseded`)
 and opens a fresh one while the item stays held.
 
-On a plan with publish approval, an AI app also cannot create a live
-engagement schedule, or re-arm one. That is an action that acts on a platform by
+On a plan with publish approval, a writer without that permission, an
+AI app included, also cannot create a live engagement schedule, or
+re-arm one. That is an action that acts on a platform by
 itself, such as a follow, an invitation, a connection request, an
 acceptance, a comment that carries its message, or a post set to
 amplify. It is refused with
@@ -953,10 +966,14 @@ plan, publish approval or not, it marks the item not ready and holds it
 with a pending approval request. It deletes nothing, and only a person
 puts it back, by marking it ready and approving it in the app.
 
-Each organization has a daily cap on items created by AI apps (a create
-past it answers the `cap_reached` tool error) and another on schedules
-they create (a create past it answers `rate_limited` with `errorCode`
-`meshery_cloud-3963` until the next UTC day).
+The organization's plan sets how many content items and how many
+schedules the organization may create per UTC day. Each count takes in
+every create that day, whoever made it (a person, the desktop app or an
+AI app), deleted ones included. A create past either limit answers the
+`cap_reached` tool error (`meshery_cloud-3826` for items,
+`meshery_cloud-3963` for schedules) with `retryAt` at the next UTC
+midnight. A plan without the limit refuses the create with
+`plan_required`.
 
 Send the `idempotencyKey` argument on
 `insertContentItem` and `createSchedule` so a retry creates nothing
@@ -1012,8 +1029,8 @@ Never retry a tool error in a loop.
 | `plan_required` | The organization's plan does not include what the tool needs. Nothing was done | Tell the person; see [When your plan does not include a tool](#when-your-plan-does-not-include-a-tool). Do not retry until the plan changes |
 | `insufficient_scope` | The connection was not granted the scope the tool needs, and a route found it rather than the server's own scope check (which answers HTTP `403` instead, above) | Authorize the client again with that scope; never work around it with another tool |
 | `organization_selection_required` | You belong to several organizations and named none. `choices` lists them, each with an `id`, a `name` and a `description` | Ask which one, then call again with its `id` as `organizationId` |
-| `cap_reached` | A daily or pending limit is used up: the daily cap on items created by AI apps, or the pending upload cap (`meshery_cloud-3882`) | Stop creating until `retryAt`. For uploads, complete or wait out the pending ones, and retry no sooner than 60 seconds later |
-| `rate_limited` | Too many calls to one of Cloud's routes. The daily cap on schedules created by AI apps answers this code too, with `errorCode` `meshery_cloud-3963` and `retryAt` at the next UTC midnight | Wait `retryAfterSeconds`, then retry once. For the schedule cap, stop creating schedules until `retryAt` |
+| `cap_reached` | A daily or pending limit of the plan is used up: the daily item limit (`meshery_cloud-3826`) or the daily schedule limit (`meshery_cloud-3963`), each counting the whole organization's creates, or the pending uploads one member may hold (`meshery_cloud-3882`) | Stop creating until `retryAt`. For uploads, complete or wait out the pending ones, and retry no sooner than 60 seconds later |
+| `rate_limited` | Too many calls to one of Cloud's routes | Wait `retryAfterSeconds`, then retry once |
 | `conflict` | Something changed since the last read: a stale `expectedFingerprint` or `expectedUpdatedAt`, or a media asset whose state does not accept the call. Nothing changed | Read again, show the person the current state, and redo the change only if it still applies |
 | `forbidden` | Your own permissions do not allow the call, such as `getEvents` with `scope` `organization` through an AI app, an `approvalPolicy` an AI app may not set, or a live engagement schedule on a plan with publish approval | Change the request, or ask an administrator of the organization |
 | `not_found` | Not found, or you are not a member of the organization named | Check the id and the `organizationId` |
@@ -1300,7 +1317,7 @@ entries; the one named `io.github.blowhorn-ai/blowhorn` with
 
 See also the [CLI reference](/docs/reference/cli/) for the commands themselves,
 [Create an account as an agent](/docs/how-to/set-up/create-an-account-as-an-agent/)
-for command-line account sign-up,
+for command-line account signup,
 [Connect an AI assistant over MCP](/docs/how-to/set-up/connect-mcp-client/)
 for the client-by-client setup steps, and
 [Settings and configuration](/docs/reference/configuration/) for the config and

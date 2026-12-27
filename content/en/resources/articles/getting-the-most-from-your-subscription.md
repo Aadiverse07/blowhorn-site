@@ -6,6 +6,9 @@ author: "Blowhorn team"
 layout: article
 tags: ["in-product-intelligence"]
 column: "desk-of-the-general"
+sitemap:
+  changefreq: monthly
+  priority: 0.5
 ---
 
 Blowhorn is free during early access, and paid plans are not set yet. What follows is written for the paid plans as planned, so read it as the shape of the deal to come. The shape is simple, and the General has read it twice, which is once more than necessary.
@@ -40,7 +43,7 @@ One thing is metered: **voices**. A voice is one name a reader sees as the autho
   <figcaption><strong>Platoon Private.</strong> One shared queue across all your computers, plus team amplification.</figcaption>
 </figure>
 
-**Bring every computer.** Computers are never metered on paid plans. One subscription covers as many computers as you like, all sharing one queue, at one flat rate. Install it on every computer you own. (Free covers one Mac.)
+**Bring every computer.** Computers are never metered on paid plans. One subscription covers as many computers as you like, all sharing one queue, at one flat rate. Install it on every computer you own.
 
 **Posting keeps working offline.** Once plans are checked, posting keeps working for up to 72 hours if a computer loses the internet.
 
@@ -94,8 +97,10 @@ One thing is metered: **voices**. A voice is one name a reader sees as the autho
 
 **Start with the smallest plan that covers the voices you actually have.** For most people that is you and your brand. Add voices one at a time as you grow, instead of jumping to a bigger plan.
 
-**Free is attended only.** On Free every send is approved by hand, one at a time. If you want the scheduler, routines, standing orders, and by-wire sending, the smallest paid plan is the step up.
+**Use the scheduler while it is free.** During early access there is one plan, it is free, and it has no plan limits. Blowhorn runs on a schedule while you are away, and that is included.
 
-**A lapsed plan is never a brick.** If a plan lapses, the queue, history, analytics, and every read-only command keep working. The account drops to Free limits, and nothing gets deleted.
+**A lapsed plan is never a brick.** If a plan lapses, the queue, history, analytics, and every read-only command keep working. Nothing gets deleted.
 
 That is the whole trick. The meter is voices. Everything else is ground you already own, so use all of it.
+
+Until a paid ladder is adopted, the [pricing page](/pricing/) is the current word on what is free during early access.

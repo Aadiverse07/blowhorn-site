@@ -18,6 +18,8 @@ from unittest import mock
 
 import yaml
 
+from command_utils import write_python_stub
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SPEC = importlib.util.spec_from_file_location("product_ci_run", HERE / "product-ci" / "run.py")
@@ -397,12 +399,45 @@ class RunStepsTest(unittest.TestCase):
         self.assertEqual(steps[1].cwd, "engine/rust")
         self.assertEqual(steps[1].counts, "cargo")
 
+    def test_windows_chrome_start_only_selects_the_two_fixed_library_fixtures(self):
+        steps = run.windows_chrome_start_steps()
+        self.assertEqual(steps[0], run.windows_steps()[0])
+        tests = (
+            "launch::tests::a_start_environment_is_spelled_as_open_takes_it",
+            "launch::tests::the_command_line_opens_chrome_in_the_background_and_waits_on_it",
+        )
+        self.assertEqual([step.argv for step in steps[1:]], [
+            ("cargo", "test", "--locked", "-p", "blowhorn-chrome-start", "--lib", test, "--", "--exact")
+            for test in tests
+        ])
+        self.assertEqual([step.required_passes for step in steps[1:]], [(test,) for test in tests])
+        self.assertTrue(all(step.cwd == "engine/rust" and step.counts == "cargo" for step in steps[1:]))
+
+    def test_focused_run_refuses_cargo_success_without_the_required_test(self):
+        test = run.CHROME_START_TESTS[0]
+        code = f"print({SECRET!r}); print('test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out')"
+        status, out = self._run([run.Step("fixture", _py(code), counts="cargo", required_passes=(test,))])
+        self.assertEqual(status, 1)
+        self.assertIn("required fixture did not report a pass", out)
+        self.assertNotIn(test, out)
+        self.assertNotIn(SECRET, out)
+
+    def test_focused_run_accepts_the_exact_pass_without_printing_private_output(self):
+        test = run.CHROME_START_TESTS[0]
+        code = f"print({SECRET!r}); print('test {test} ... ok'); print('test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out')"
+        status, out = self._run([run.Step("fixture", _py(code), counts="cargo", required_passes=(test,))])
+        self.assertEqual(status, 0)
+        self.assertIn("[1 passed]", out)
+        self.assertNotIn(test, out)
+        self.assertNotIn(SECRET, out)
+
     def test_rust_steps_run_make_cli_rust_tests(self):
         steps = run.rust_steps()
-        self.assertEqual([step.label for step in steps], ["playwright import boundary", "test suite"])
-        self.assertEqual(steps[0].argv, ("make", "engine-playwright-imports"))
-        self.assertEqual(steps[1].argv, ("make", "cli-rust-tests", "CONTRACT_ENGINES=rust"))
-        self.assertEqual(steps[1].counts, "cargo")
+        # Oracle: run 49228930974. The product deleted `make engine-playwright-imports` with its
+        # Python engine, so a first step naming it failed the Linux gates in 0 s on every commit.
+        self.assertEqual([step.label for step in steps], ["test suite"])
+        self.assertEqual(steps[0].argv, ("make", "cli-rust-tests", "CONTRACT_ENGINES=rust"))
+        self.assertEqual(steps[0].counts, "cargo")
 
 
 
@@ -417,8 +452,7 @@ def _fake_age(directory: Path, behaviour: str) -> Path:
     fail:    exits 1 after writing a partial file
     """
     directory.mkdir(parents=True, exist_ok=True)
-    script = directory / "age"
-    script.write_text(f"""#!{sys.executable}
+    body = f"""#!{sys.executable}
 import json, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -437,9 +471,8 @@ elif behaviour == "prefix":
 else:
     output.write_bytes(b"age-encryption.org/v1\\n")
     sys.exit(1)
-""")
-    script.chmod(0o755)
-    return script
+"""
+    return write_python_stub(directory, "age", body)
 
 
 def _every_file(directory: Path) -> list[Path]:
@@ -585,9 +618,8 @@ class FetchLogTest(unittest.TestCase):
         self.key = root / "key.txt"
         self.workdir = root / "work"
         self.workdir.mkdir()
-        gh = self.bin / "gh"
         # A downloaded run with attempts 1 and 2: each artifact in its own directory, as gh does for -p.
-        gh.write_text(f"""#!{sys.executable}
+        write_python_stub(self.bin, "gh", f"""#!{sys.executable}
 import sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -598,15 +630,12 @@ for attempt in (1, 2):
     folder.mkdir(parents=True)
     (folder / "rust.log.age").write_text(f"CIPHER attempt {{attempt}} hunter2")
 """)
-        gh.chmod(0o755)
-        age = self.bin / "age"
-        age.write_text(f"""#!{sys.executable}
+        write_python_stub(self.bin, "age", f"""#!{sys.executable}
 import sys
 from pathlib import Path
 args = sys.argv[1:]
 Path(args[args.index("--output") + 1]).write_text(Path(args[-1]).read_text().replace("CIPHER", "PLAIN"))
 """)
-        age.chmod(0o755)
         self.env = mock.patch.dict(os.environ, {"PATH": os.pathsep.join([str(self.bin), "/usr/bin", "/bin"])})
         self.env.start()
 
@@ -656,13 +685,15 @@ class MakeTargetTest(unittest.TestCase):
             (product / "desktop").mkdir(parents=True)
             fake_bin = Path(tmp) / "bin"
             fake_bin.mkdir()
-            pnpm = fake_bin / "pnpm"
-            pnpm.write_text(f"#!/bin/sh\necho {SECRET!r}\n[ \"$1\" = test ] && echo '      Tests  5 passed (5)'\nexit 0\n")
-            pnpm.chmod(0o755)
+            write_python_stub(
+                fake_bin,
+                "pnpm",
+                f"#!{sys.executable}\nimport sys\nprint({SECRET!r})\nif len(sys.argv) > 1 and sys.argv[1] == 'test':\n    print('      Tests  5 passed (5)')\n",
+            )
             log = Path(tmp) / "desktop.log"
             # fake pnpm first, then the host PATH (empty entries dropped: they mean "current dir").
             path = os.pathsep.join(p for p in (str(fake_bin), *host_path.split(os.pathsep)) if p)
-            env = {"PATH": path, "HOME": tmp}
+            env = {**({k: v for k, v in os.environ.items() if k.upper() in ("SYSTEMROOT", "COMSPEC", "PATHEXT", "TEMP", "TMP")}), "PATH": path, "HOME": tmp}
             done = subprocess.run([make_bin, "-s", "product-ci", "SUITE=desktop", f"PRODUCT_DIR={product}",
                                    f"PRODUCT_CI_LOG={log}"], cwd=ROOT, env=env, capture_output=True, text=True,
                                   timeout=60)
@@ -727,6 +758,40 @@ class ProductCiConcurrencyTest(unittest.TestCase):
 
 
 
+class WindowsChromeStartWorkflowTest(unittest.TestCase):
+    def test_the_fixed_option_keeps_checkout_and_public_output_boundaries(self):
+        workflow = ROOT / ".github" / "workflows" / "windows-product-ci.yml"
+        data = yaml.load(workflow.read_text(), Loader=yaml.BaseLoader)
+        self.assertEqual(list(data["on"]), ["workflow_dispatch"])
+        inputs = data["on"]["workflow_dispatch"]["inputs"]
+        self.assertEqual(set(inputs), {"ref", "suite"})
+        self.assertEqual(inputs["suite"]["default"], "cargo-test")
+        self.assertEqual(inputs["suite"]["options"], ["cargo-test", "chrome-start-unit", "update-lab"])
+        self.assertEqual(data["permissions"], {"contents": "read"})
+        job = data["jobs"]["windows"]
+        self.assertEqual(job["runs-on"], "windows-latest")
+        self.assertNotIn("environment", job)
+        steps = {step["name"]: step for step in job["steps"] if "name" in step}
+        self.assertIn("^[0-9a-f]{40}$", steps["Check the requested commit"]["run"])
+        product = steps["Check out the product commit (read-only)"]["with"]
+        self.assertEqual(product["ref"], "${{ inputs.ref }}")
+        self.assertEqual(product["persist-credentials"], "false")
+        focused = steps["Windows Chrome launch fixtures (output withheld)"]
+        self.assertEqual(focused["if"], "${{ inputs.suite == 'chrome-start-unit' }}")
+        self.assertEqual(job["defaults"]["run"]["shell"], "bash")
+        self.assertIn("mingw32-make.exe --no-print-directory", focused["run"])
+        self.assertIn("SHELL=bash.exe PRODUCT_CI_WINDOWS_PYTHON=python", focused["run"])
+        self.assertIn('RUNNER_TEMP="$(cygpath -am "$RUNNER_TEMP")"', focused["run"])
+        self.assertTrue(focused["run"].rstrip().endswith("product-ci-windows-chrome-start"))
+        self.assertNotIn("${{", focused["run"])
+        broad = steps["Windows cargo test (output withheld)"]
+        self.assertEqual(broad["if"], "${{ (inputs.suite || 'cargo-test') == 'cargo-test' }}")
+        self.assertNotIn("--chrome-start-only", broad["run"])
+        upload = steps["Upload the encrypted log (failed suite only)"]
+        self.assertEqual(upload["if"], "failure()")
+        self.assertTrue(upload["with"]["path"].endswith("/*.age"))
+
+
 class ProductCiRustToolchainTest(unittest.TestCase):
     """The rust job installs whatever product/engine/rust/rust-toolchain.toml pins.
 
@@ -747,40 +812,6 @@ class ProductCiRustToolchainTest(unittest.TestCase):
 def _product_ci_jobs():
     """The Product CI workflow, parsed as GitHub Actions YAML (jobs only)."""
     return yaml.safe_load((ROOT / ".github" / "workflows" / "product-ci.yml").read_text())["jobs"]
-
-
-class ProductCiRustPythonEngineTest(unittest.TestCase):
-    """The rust job still gives remaining Python hand-offs a checkout venv.
-
-    The contract suite itself is Rust-engine only (CONTRACT_ENGINES=rust, as in
-    the product's ci.yml). The front door and the service parity tests still
-    start Python, and Engine::from_env looks for the checkout's venv/bin/python.
-    A case that names the interpreter (the service dry runs print
-    <checkout>/venv/bin/python) only matches when it is that virtualenv, so the
-    job builds product/venv from engine/requirements-dev.txt instead of pointing
-    the suite at the runner's Python (BLOWHORN_CONTRACT_PYTHON), which made
-    those cases fail.
-    """
-
-    def test_the_rust_job_gives_the_contract_suite_a_checkout_venv_with_dev_deps(self):
-        rust = _product_ci_jobs()["rust"]
-        setup = [step for step in rust["steps"] if str(step.get("uses", "")).startswith("actions/setup-python@")]
-        self.assertEqual(len(setup), 1, "the rust job should set up one Python")
-        self.assertEqual(setup[0]["with"]["python-version"], "3.14")
-        install = [step for step in rust["steps"] if "product/engine/requirements-dev.txt" in str(step.get("run", ""))]
-        self.assertEqual(len(install), 1, "the rust job should install the product engine deps")
-        self.assertIn("-m venv product/venv", install[0]["run"])
-        self.assertIn("product/venv/bin/python -m pip install", install[0]["run"])
-        suite = [step for step in rust["steps"] if step.get("name") == "Rust suite (output withheld)"]
-        self.assertEqual(len(suite), 1)
-        env = suite[0].get("env") or {}
-        self.assertNotIn("BLOWHORN_CONTRACT_PYTHON", env)
-        self.assertTrue(env["BLOWHORN_PARITY_PYTHON"].endswith("/product/venv/bin/python"))
-        setup_index = rust["steps"].index(setup[0])
-        install_index = rust["steps"].index(install[0])
-        suite_index = rust["steps"].index(suite[0])
-        self.assertLess(setup_index, install_index)
-        self.assertLess(install_index, suite_index)
 
 
 if __name__ == "__main__":

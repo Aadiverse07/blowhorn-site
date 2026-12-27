@@ -1,0 +1,22 @@
+# One line-ending policy for every platform: text files are stored with
+# LF in the index and checked out with LF, regardless of core.autocrlf.
+* text=auto eol=lf
+
+# Binary assets keep their exact bytes.
+*.cer binary
+*.gif binary
+*.gz binary
+*.ico binary
+*.jpeg binary
+*.jpg binary
+*.mp4 binary
+*.otf binary
+*.pdf binary
+*.png binary
+*.tar binary
+*.ttf binary
+*.webm binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary

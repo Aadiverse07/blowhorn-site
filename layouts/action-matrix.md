@@ -1,3 +1,4 @@
+{{ with partial "capture-markdown.md" . -}}
 {{- $mx := partialCached "action-matrix.html" . "action-matrix" -}}
 {{- $copy := $mx.copy -}}
 {{- $counts := partial "platform-counts.html" . -}}
@@ -12,6 +13,8 @@
 {{ .summary }}
 {{ range .actions }}
 - **{{ .name }}**: {{ $links := slice }}{{ range where .cells "status" "supported" }}{{ $links = $links | append (printf "[%s](%s)" .platformName .href) }}{{ end }}{{ delimit $links ", " }}
+{{- $soon := slice }}{{ range where .cells "status" "soon" }}{{ $soon = $soon | append .platformName }}{{ end }}{{ with $soon }}{{ if $links }}; {{ end }}{{ index $mx.labels "soon" }}: {{ delimit . ", " }}{{ end }}
 {{- end }}
 {{ end }}
 [{{ $copy.docsCta }}]({{ $copy.docsPath }})
+{{ end -}}
