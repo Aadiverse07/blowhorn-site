@@ -26,10 +26,5 @@ def hugo_binary():
 def run_hugo(args):
     """Run hugo with args and PATH as `npm run _hugo` sets it, capturing text output."""
     env = dict(os.environ)
-    if os.name == "nt":
-        # tools/sass/sass is an extensionless POSIX shell wrapper; Windows needs node_modules/.bin/sass.cmd.
-        prefix = (str(BIN),)
-    else:
-        prefix = (str(SASS), str(BIN))
-    env["PATH"] = os.pathsep.join(filter(None, (*prefix, env.get("PATH"))))
+    env["PATH"] = os.pathsep.join(filter(None, (str(SASS), str(BIN), env.get("PATH"))))
     return subprocess.run([hugo_binary(), *args], capture_output=True, text=True, check=False, env=env)

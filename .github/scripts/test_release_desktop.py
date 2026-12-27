@@ -235,7 +235,7 @@ class WorkflowAuditTest(unittest.TestCase):
         self.assertLess(text.index("Require an unpublished site draft"), text.index("Check out the product"))
         self.assertIn("run: make desktop-cut-check-draft", text)
         self.assertIn("parse_release.py --desktop-only", text)
-        self.assertIn("`desktop-cut-check-draft`", (ROOT / "README.md").read_text())
+        self.assertIn("`desktop-cut-check-draft`", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertIn("BLOWHORN_RELEASE_TOKEN", text)
         self.assertIn("uses: ./.github/workflows/build-dmg.yml", text)
         # The called build-dmg job must not be passed the write token.

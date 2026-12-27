@@ -348,6 +348,13 @@ def find_chrome() -> str:
             return found
     if Path(MAC_CHROME).is_file():
         return MAC_CHROME
+    if os.name == "nt":
+        for win_chrome in (
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        ):
+            if Path(win_chrome).is_file():
+                return win_chrome
     raise FileNotFoundError(
         "no Chrome found: set CHROME_BIN or install Google Chrome (" + ", ".join(CHROME_NAMES) + ")"
     )

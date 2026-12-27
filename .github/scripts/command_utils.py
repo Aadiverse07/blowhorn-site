@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import stat
 import sys
 from pathlib import Path
 
@@ -108,3 +109,28 @@ def write_python_stub(directory: Path, name: str, body: str) -> Path:
     cmd_path = directory / f"{name}.cmd"
     cmd_path.write_text(f'@echo off\r\n"{sys.executable}" "%~dp0{name}.py" %*\r\n', encoding="ascii")
     return cmd_path
+
+
+def rmtree(path: str | Path) -> None:
+    """Remove a directory tree, clearing Windows read-only attributes (e.g. .git/objects)."""
+    if not _is_windows():
+        shutil.rmtree(path)
+        return
+
+    def _handle_onexc(func, p, exc):
+        if not isinstance(exc, PermissionError):
+            raise exc
+        os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+        func(p)
+
+    def _handle_onerror(func, p, exc_info):
+        exc = exc_info[1]
+        if not isinstance(exc, PermissionError):
+            raise exc
+        os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+        func(p)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_handle_onexc)
+    else:
+        shutil.rmtree(path, onerror=_handle_onerror)

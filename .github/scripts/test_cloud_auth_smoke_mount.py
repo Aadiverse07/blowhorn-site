@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import unittest
 
+from command_utils import resolve_bash
+
 MOUNT_SH = pathlib.Path(__file__).parent / "cloud-auth-smoke" / "mount.sh"
 DMG = "Blowhorn-3.0.18-mac-universal.dmg"
 BODY = b"fake dmg"
@@ -31,7 +33,18 @@ esac
 """
 
 
-@unittest.skipUnless(shutil.which("bash") and shutil.which("shasum"), "needs bash and shasum")
+def _has_bash_and_shasum() -> bool:
+    bash = resolve_bash()
+    if not shutil.which(bash) and not pathlib.Path(bash).is_file():
+        return False
+    return subprocess.run(
+        [bash, "-c", "command -v shasum >/dev/null 2>&1"],
+        capture_output=True,
+        check=False,
+    ).returncode == 0
+
+
+@unittest.skipUnless(_has_bash_and_shasum(), "needs bash and shasum")
 class MountEngineTest(unittest.TestCase):
     def _mount(self, layout):
         work = pathlib.Path(tempfile.mkdtemp())
@@ -46,7 +59,7 @@ class MountEngineTest(unittest.TestCase):
         env = {**os.environ, "PATH": f"{stubs}{os.pathsep}{os.environ['PATH']}", "RUNNER_TEMP": str(work),
                "MOUNT": str(work / "mnt"), "RELEASE_TAG": "v3.0.18", "GITHUB_ENV": str(exported),
                "GITHUB_REPOSITORY": "blowhorn-ai/blowhorn-site", "FAKE_LAYOUT": layout}
-        done = subprocess.run(["bash", str(MOUNT_SH)], env=env, capture_output=True, text=True, timeout=30, check=False)
+        done = subprocess.run([resolve_bash(), str(MOUNT_SH)], env=env, capture_output=True, text=True, timeout=30, check=False)
         return done, exported.read_text(), work / "mnt" / "Blowhorn.app" / "Contents" / "Resources" / "engine"
 
     def _assert_mounted(self, layout):

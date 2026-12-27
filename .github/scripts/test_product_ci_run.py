@@ -31,7 +31,7 @@ SECRET = "tests/test_private_module.py::test_secret_branch assert token == 'hunt
 
 
 def _py(code):
-    return (sys.executable, "-c", code)
+    return (sys.executable, "-X", "utf8", "-c", code)
 
 
 class RunStepsTest(unittest.TestCase):

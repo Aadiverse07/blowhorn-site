@@ -20,6 +20,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from command_utils import rmtree, script_command
+
 SCRIPT = Path(__file__).with_name("publish-dmg") / "pin-download.sh"
 PINNED = '{"$schema":"../schemas/download.schema.json","version":"1.27.3"}'
 SHA = "a439afe889e9fd7123dbd12d69f563716abffd730e1530411d2ec83dd261bb62"
@@ -40,7 +42,7 @@ def release(version="1.28.0", windows=True, draft=False, sums=True, digest=f"sha
 class PinDownloadTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(rmtree, self.tmp)
         bindir = self.tmp / "bin"
         bindir.mkdir()
         self.calls = self.tmp / "gh-calls"
@@ -117,7 +119,7 @@ esac
         else:
             self.release.write_text(json.dumps(published))
         env = {**self.env, "VERSION": version, "DRAFT": draft, "PRERELEASE": prerelease}
-        return subprocess.run([str(SCRIPT)], cwd=self.work, env=env, capture_output=True, text=True, timeout=60)
+        return subprocess.run(script_command(SCRIPT), cwd=self.work, env=env, capture_output=True, text=True, timeout=60)
 
     def origin_file(self):
         return json.loads(self.git(self.tmp, "--git-dir", str(self.origin), "show", "master:data/download.json"))

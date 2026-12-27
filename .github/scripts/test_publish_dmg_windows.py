@@ -22,7 +22,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from command_utils import write_python_stub
+from command_utils import resolve_bash, write_python_stub
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "publish-dmg"))
@@ -372,7 +372,7 @@ class FetchTest(unittest.TestCase):
 
 
 def bash_major() -> int:
-    done = subprocess.run(["bash", "-c", "echo ${BASH_VERSINFO[0]}"], capture_output=True, text=True)
+    done = subprocess.run([resolve_bash(), "-c", "echo ${BASH_VERSINFO[0]}"], capture_output=True, text=True)
     return int(done.stdout.strip() or 0)
 
 
@@ -395,7 +395,7 @@ class ResolveWindowsRunIdTest(unittest.TestCase):
             if run_id is not None:
                 env["IN_WINDOWS_RUN_ID"] = run_id
             done = subprocess.run(
-                ["bash", str(HERE / "publish-dmg" / "resolve.sh")], env=env, cwd=tmp, capture_output=True, text=True
+                [resolve_bash(), str(HERE / "publish-dmg" / "resolve.sh")], env=env, cwd=tmp, capture_output=True, text=True
             )
             return done, (out.read_text() if out.exists() else "")
 

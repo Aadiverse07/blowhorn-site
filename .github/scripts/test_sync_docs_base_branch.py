@@ -18,6 +18,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from command_utils import rmtree, script_command
+
 SCRIPT = Path(__file__).with_name("sync-docs-base-branch.sh")
 
 FAKE_GH = """#!/usr/bin/env bash
@@ -41,7 +43,7 @@ FORK_OPEN = {"number": 77, "isCrossRepository": True}
 class BaseBranchTest(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp)
+        self.addCleanup(rmtree, self.tmp)
         bindir = self.tmp / "bin"
         bindir.mkdir()
         gh = bindir / "gh"
@@ -93,7 +95,7 @@ class BaseBranchTest(unittest.TestCase):
         output = self.tmp / "github_output"
         env = {**self.env, "GH_FIXTURE": json.dumps(prs), "GITHUB_OUTPUT": str(output)}
         subprocess.run(
-            [str(SCRIPT), "docs-sync"], cwd=job, env=env, check=True,
+            [*script_command(SCRIPT), "docs-sync"], cwd=job, env=env, check=True,
             capture_output=True, text=True,
         )
         lines = output.read_text(encoding="utf-8").splitlines()

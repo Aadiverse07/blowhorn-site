@@ -15,6 +15,8 @@ from pathlib import Path
 
 import yaml
 
+from command_utils import resolve_bash
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "publish-dmg"))
 import windows  # noqa: E402
 
@@ -25,7 +27,7 @@ HOSTED = re.compile(r"(ubuntu|windows|macos)-[0-9a-z.]+")
 
 
 def load(path):
-    return yaml.safe_load(path.read_text())
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 class BuildWindowsWorkflowTest(unittest.TestCase):
@@ -178,7 +180,7 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
                         self.assertRegex(str(job.get("runs-on")), HOSTED)
                         self.assertNotIn("self-hosted", str(job.get("runs-on")))
             if path.name != "build-windows.yml":
-                self.assertNotIn("win11", path.read_text(), path.name)
+                self.assertNotIn("win11", path.read_text(encoding="utf-8"), path.name)
 
     def test_one_artifact_kept_one_day(self):
         # The signing job's one artifact; the win11 job's handoff is pinned above.
@@ -259,7 +261,7 @@ class BuildWindowsWorkflowTest(unittest.TestCase):
         record.write_text(json.dumps({"installer": recorded_installer, "signer_thumbprint": windows.preview_thumbprint()}) + "\n")
         env = {"PATH": os.environ["PATH"], "RUNNER_TEMP": str(root / "temp"), "EXPECT_VERSION": "3.0.31", "EXPECT_REF": "a" * 40, "PACKAGE_TARGET": "nsis"}
         # stdin /dev/null: with a socket as stdin bash reads the system bashrc into the step's output (test_build_dmg.py).
-        return subprocess.run(["bash", "-c", step["run"]], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+        return subprocess.run([resolve_bash(), "-c", step["run"]], cwd=root, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
 
     def test_the_staged_artifact_passes_the_publish_check_it_feeds(self):
         # The step only runs on a master release build, so its script runs here and its artifact goes through

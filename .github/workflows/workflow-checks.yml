@@ -3,9 +3,10 @@ name: Workflow checks
 # Lints every workflow with actionlint and runs the tests of the check scripts
 # that read a workflow file (WORKFLOW_TESTS in the Makefile), when a change
 # touches a workflow, those scripts, or a file the tests read. It also runs
-# the Cloud auth smoke driver's Rust checks (make test-cloud-auth-smoke), and
-# fails if a fleet skill copy is committed (make check-skills). The
-# site build and the site's own script tests stay in site.yml and run only on
+# the Cloud auth smoke driver's Rust checks (make test-cloud-auth-smoke), fails
+# if a fleet skill copy is committed (make check-skills), and runs the Python
+# check-script test suite on windows-latest (test-scripts-windows). The site
+# build and the site's own script tests stay in site.yml and run only on
 # website changes.
 
 on:
@@ -20,6 +21,12 @@ on:
       - '.claude/**'
       - '.cursor/**'
       - 'skills-lock.json'
+      - 'tools/sass/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.nvmrc'
+      - 'go.mod'
+      - 'go.sum'
   push:
     branches:
       - master
@@ -33,6 +40,12 @@ on:
       - '.claude/**'
       - '.cursor/**'
       - 'skills-lock.json'
+      - 'tools/sass/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.nvmrc'
+      - 'go.mod'
+      - 'go.sum'
   workflow_dispatch:
 
 permissions:
@@ -97,3 +110,35 @@ jobs:
 
       - name: Test the Cloud auth smoke driver
         run: make test-cloud-auth-smoke
+
+  test-scripts-windows:
+    name: Test Python check scripts on Windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Install site dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install PyYAML
+        run: python -m pip install --disable-pip-version-check pyyaml==6.0.2
+
+      - name: Run Python check-script tests on Windows
+        run: PYTHONPATH=.github/scripts python -m unittest discover -s .github/scripts -p "test_*.py"

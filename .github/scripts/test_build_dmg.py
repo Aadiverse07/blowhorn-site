@@ -30,7 +30,7 @@ import timed_run  # noqa: E402
 import encrypt_failed_dmg  # noqa: E402
 import encrypt_logs  # noqa: E402
 import encrypted_log  # noqa: E402  (encrypt_logs put its folder on sys.path)
-from command_utils import write_python_stub  # noqa: E402
+from command_utils import resolve_bash, write_python_stub  # noqa: E402
 from test_product_ci_run import _every_file, _fake_age  # noqa: E402
 
 real_popen = timed_run.subprocess.Popen
@@ -476,7 +476,7 @@ class PublicLogAuditTest(unittest.TestCase):
         files = sorted((ROOT / ".github" / "workflows").glob("*.yml")) + sorted((ROOT / ".github" / "actions").glob("*/action.yml"))
         self.assertIn(ROOT / ".github" / "actions" / "build-dmg-mac" / "action.yml", files)
         for path in files:
-            parsed = yaml.safe_load(path.read_text())
+            parsed = yaml.safe_load(path.read_text(encoding="utf-8"))
             if "runs" in parsed:
                 steps = parsed["runs"]["steps"]
             else:
@@ -505,18 +505,18 @@ class PublicLogAuditTest(unittest.TestCase):
             github_env = tmp_path / "github_env"
             github_env.write_text("")
             base = {"PATH": f"{bin_dir}:/usr/bin:/bin", "GITHUB_ENV": str(github_env)}
-            ok = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+            ok = subprocess.run([resolve_bash(), "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(ok.returncode, 0, ok.stderr)
             self.assertEqual(github_env.read_text(), f"DEVELOPER_DIR={app}/Contents/Developer\n")
             self.assertEqual(ok.stdout, f"build-dmg: Xcode 26.3 from {app}/Contents/Developer selected\n")
             github_env.write_text("")
-            missing = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(tmp_path / "Xcode_9.9.app")}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+            missing = subprocess.run([resolve_bash(), "-c", step["run"]], env={**base, "XCODE_APP": str(tmp_path / "Xcode_9.9.app")}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(missing.returncode, 1)
             self.assertIn("Xcode_9.9.app is not on this runner image", missing.stdout)
             self.assertIn("XCODE_APP in .github/actions/build-dmg-mac/action.yml", missing.stdout)
             self.assertEqual(github_env.read_text(), "")
             fake.write_text("#!/bin/sh\nexit 69\n")
-            unusable = subprocess.run(["bash", "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+            unusable = subprocess.run([resolve_bash(), "-c", step["run"]], env={**base, "XCODE_APP": str(app)}, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
             self.assertEqual(unusable.returncode, 69)
             self.assertNotIn("selected", unusable.stdout)
             self.assertEqual(github_env.read_text(), "")
@@ -683,7 +683,7 @@ class PublicLogAuditTest(unittest.TestCase):
                 "BLOWHORN_DIAGNOSTICS_KEY": "cdk_example.secret\n",
                 "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             }
-            result = subprocess.run(["bash", str(script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
+            result = subprocess.run([resolve_bash(), str(script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("cdk_example.secret", result.stdout)
             self.assertNotIn("cdk_example.secret", result.stderr)
@@ -691,7 +691,7 @@ class PublicLogAuditTest(unittest.TestCase):
             self.assertEqual(path.read_text(), "cdk_example.secret")
             self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
             missing = subprocess.run(
-                ["bash", str(script)],
+                [resolve_bash(), str(script)],
                 env={"RUNNER_TEMP": tmp, "PATH": env["PATH"]},
                 stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,
             )
@@ -941,7 +941,7 @@ class EncryptLogsTest(unittest.TestCase):
         }
         env = {"RUNNER_TEMP": str(self.root), "PATH": os.environ.get("PATH", "/usr/bin:/bin"), **secrets}
         for script in ("materialize_signing.sh", "stage_diagnostics_key.sh"):
-            done = subprocess.run(["bash", str(scripts / script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+            done = subprocess.run([resolve_bash(), str(scripts / script)], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
             self.assertEqual(done.returncode, 0, done.stderr)
         written = {p.relative_to(self.root).as_posix() for p in _every_file(self.root)
                    if p.parent.name in ("blowhorn-signing", "blowhorn-diagnostics")}
@@ -1019,7 +1019,7 @@ class BuildDmgEncryptedLogWorkflowTest(unittest.TestCase):
                     f"export SIGNING_KEYCHAIN={signing.as_posix()}/ci-signing.keychain-db\n"
                     f"export SIGNING_KEYCHAIN_PASSWORD_FILE={signing.as_posix()}/keychain.pass\n")
                 env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "RUNNER_TEMP": (work / "rt").as_posix()}
-                done = subprocess.run(["bash", "-c", script], cwd=work, env=env, stdin=subprocess.DEVNULL,
+                done = subprocess.run([resolve_bash(), "-c", script], cwd=work, env=env, stdin=subprocess.DEVNULL,
                                       capture_output=True, text=True, timeout=60)
                 self.assertNotIn(PASSPHRASE, done.stdout + done.stderr)
                 if import_exit == 0:
