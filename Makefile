@@ -567,6 +567,10 @@ test-build-windows:
 test-support:
 	node --test signup-worker/worker.test.mjs assets/js/support-form.test.mjs
 
+## Unit tests for the integrations page by-action filter (node:test, no extra dependencies).
+test-action-filter:
+	node --test assets/js/action-filter.test.mjs
+
 ## Unit tests for the resources page category filtering, aria-pressed state and hash deep-linking.
 test-resources:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/resources.test.mjs
@@ -584,7 +588,7 @@ test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
 ## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search test-action-filter
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.

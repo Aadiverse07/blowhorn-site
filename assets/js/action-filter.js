@@ -2,6 +2,12 @@
    Without this file the chips are in-page links to #action-<id> sections.
    With it, chips filter the catalog cards and hide the stacked duplicates. */
 (function () {
+  function resolveId(valid, raw) {
+    if (Object.prototype.hasOwnProperty.call(valid, raw)) return raw;
+    if (raw === "reply" && Object.prototype.hasOwnProperty.call(valid, "comment")) return "comment";
+    return null;
+  }
+
   function apply(root, id) {
     var chips = Array.prototype.slice.call(root.querySelectorAll("[data-action-chip]"));
     chips.forEach(function (chip) {
@@ -61,15 +67,25 @@
         apply(root, "");
       });
     });
+    var valid = {};
+    chips.forEach(function (chip) {
+      valid[chip.getAttribute("data-action-chip") || ""] = true;
+    });
     var hash = (window.location.hash || "").replace(/^#/, "");
     var start = "";
-    if (hash.indexOf("action-") === 0) start = hash.slice("action-".length);
+    if (hash.indexOf("action-") === 0) {
+      var resolvedStart = resolveId(valid, hash.slice("action-".length));
+      start = resolvedStart !== null ? resolvedStart : "";
+    }
     apply(root, start);
     window.addEventListener("hashchange", function () {
       var next = (window.location.hash || "").replace(/^#/, "");
-      if (next.indexOf("action-") === 0) apply(root, next.slice("action-".length));
-      else if (!next) apply(root, "");
-      else if (next.indexOf("cat-") === 0) {
+      if (next.indexOf("action-") === 0) {
+        var resolvedNext = resolveId(valid, next.slice("action-".length));
+        apply(root, resolvedNext !== null ? resolvedNext : "");
+      } else if (!next || next === "integrations-title") {
+        apply(root, "");
+      } else if (next.indexOf("cat-") === 0) {
         var target = document.getElementById(next);
         if (target && root.contains(target)) {
           apply(root, "");
