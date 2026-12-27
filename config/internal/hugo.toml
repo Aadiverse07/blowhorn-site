@@ -46,6 +46,22 @@ renderSegments = ["internal"]
   [[module.mounts]]
     source = "static/assets"
     target = "static/assets"
+  # The quality dashboard's pages and the feature index's test map, written by
+  # .github/scripts/internal_quality.py before each build (not committed).
+  # A mount declared here for content/ or assets/ drops the base one from this
+  # build, so hugo.toml's two are repeated.
+  [[module.mounts]]
+    source = "content/en"
+    target = "content"
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = ".generated/quality-dashboard"
+    target = "content/internal/engineering/build-release/quality-dashboard"
+  [[module.mounts]]
+    source = ".generated/quality-assets/internal"
+    target = "assets/internal"
   [[module.mounts]]
     source = "static/favicon.ico"
     target = "static/favicon.ico"
