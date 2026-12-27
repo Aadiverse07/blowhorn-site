@@ -1,5 +1,5 @@
 // Starts the Blowhorn disk image download when /download/thanks/ opens, from
-// the page's own "click here" link (#download-fallback), so the two never
+// the page's own manual download link (#download-fallback), so the two never
 // disagree. A reload of this page does not download a second copy; a new
 // visit from the download button always does.
 (function () {

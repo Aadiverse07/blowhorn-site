@@ -1,5 +1,5 @@
 ---
-title: Download complete
+title: Set up Blowhorn
 description: Four simple steps to install Blowhorn and add the Blowhorn extension to Google Chrome.
 layout: download-thanks
 noindex: true

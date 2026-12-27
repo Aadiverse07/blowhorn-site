@@ -1,6 +1,6 @@
 {{- /* /download/thanks/ (content/en/download/thanks.md): where the download
   button lands. assets/js/download-thanks.js starts the disk image download;
-  "click here" is the same URL for anyone it missed. The version is pinned in
+  the manual download link is the same URL for anyone it missed. The version is pinned in
   data/download.json: /releases/latest cannot be used here, it resolves to
   whichever stable release on this repository was created most recently,
   including blowhorn-axi's, whose releases carry no disk image. The four
@@ -15,8 +15,8 @@
     <main id="main" class="page thanks-page">
       <div class="wrap">
         <header class="thanks-head">
-          <h1 id="thanks-title" class="display-xl"><span>Download complete</span> <span class="thanks-sub">4 simple steps to set up</span></h1>
-          <p class="thanks-lead">Your download will begin automatically. If it didn't start, <a id="download-fallback" href="{{ $dmg }}">click here</a>.</p>
+          <h1 id="thanks-title" class="display-xl"><span>Set up Blowhorn</span> <span class="thanks-sub">4 simple steps</span></h1>
+          <p class="thanks-lead">If your download has not started, <a id="download-fallback" href="{{ $dmg }}">download {{ $dmgName }} manually</a>, then follow the steps below.</p>
         </header>
 
         <ol id="steps" class="steps">
@@ -27,7 +27,7 @@
                 <div class="mini-url"><span>blowhorn.ai/download</span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" /><path d="M8 4.5v6M5.5 8.2 8 10.7l2.5-2.5" /></svg></div>
                 <div class="mini-panel">
                   <p class="mini-title">Downloads</p>
-                  <div class="mini-file"><img src="{{ $icon }}" alt="" width="24" height="24"><span><b>{{ $dmgName }}</b><small>Done</small></span></div>
+                  <div class="mini-file"><img src="{{ $icon }}" alt="" width="24" height="24"><span><b>{{ $dmgName }}</b><small>Disk image</small></span></div>
                 </div>
                 {{ $cursor }}
               </div>
