@@ -480,6 +480,13 @@ check-feeds: site-build
 check-tips:
 	python3 .github/scripts/check_tips.py
 
+## Live check, no build: fail unless blowhorn.ai serves /assets/ with the
+## one-year cache lifetime and HTML with at most the origin's 600s
+## (issue #1068, docs/deploy.md). Reads the live site, so it is a manual
+## post-change check, not part of site-check.
+check-cache-headers:
+	python3 .github/scripts/check_cache_headers.py
+
 ## Source check, no build: fail if static/assets/brand/tokens.json drifted from
 ## the product's marketing/brand/tokens.json, or .ui, .caption or .label in
 ## assets/css/site.css drifted from the token sizes (issue #436). Passes (and
