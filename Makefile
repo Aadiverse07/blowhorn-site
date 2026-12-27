@@ -531,6 +531,10 @@ check-no-internal: site-build
 test-activity-feed:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/activity-feed.test.mjs
 
+.PHONY: test-home-signal
+test-home-signal: ## Run the hero demo script tests
+	node --test assets/js/home-signal.test.mjs
+
 ## Unit tests for the download page's script: the Windows waitlist form, the setup step for the visitor's system, and the release lookup.
 test-download:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs
@@ -579,8 +583,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, download page, asset catalog, image lightbox, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-onboarding test-asset-catalog test-image-lightbox test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
@@ -909,6 +913,7 @@ clean:
 	site-internal-verify \
 	test-internal-worker \
 	test-activity-feed \
+	test-home-signal \
 	test-proof-rotation \
 	test-download \
 	test-onboarding \
