@@ -551,6 +551,10 @@ test-asset-catalog:
 test-image-lightbox:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/image-lightbox.test.mjs
 
+## Unit tests for card variant reassignment after a grid filter changes.
+test-card-deal:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/card-deal.test.mjs
+
 ## Unit tests for the home platform deck: card offsets as the deck loops, drag steps, and when autoplay may run.
 test-platform-deck:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platform-deck.test.mjs
@@ -587,8 +591,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search test-action-filter
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search test-action-filter
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
@@ -922,6 +926,7 @@ clean:
 	test-download \
 	test-onboarding \
 	test-image-lightbox \
+	test-card-deal \
 	test-resources \
 	test-pagefind-search \
 	preview-internal \
