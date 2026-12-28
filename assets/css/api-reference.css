@@ -145,6 +145,15 @@
 .api-table { inline-size: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .api-table th:nth-child(1) { inline-size: 30%; }
 .api-table th:nth-child(2) { inline-size: 20%; }
+
+/* Preserve the API table's intended desktop column widths. */
+@media (width > 40rem) {
+  .docs-page table.api-table :is(th, td):first-child {
+    inline-size: 30%;
+    white-space: normal;
+  }
+}
+
 .api-table .api-field { overflow-wrap: anywhere; }
 .api-table th,
 .api-table td {
