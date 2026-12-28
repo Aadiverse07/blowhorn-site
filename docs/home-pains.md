@@ -8,7 +8,36 @@ before any feature. The sections below it then read as answers.
   [`schemas/pains.schema.json`](../schemas/pains.schema.json) by `make check-schemas`.
 - Layout: [`layouts/_partials/home/pains.html`](../layouts/_partials/home/pains.html),
   called from `layouts/_partials/home/signal.html`.
-- Styles: "Sound familiar?" in `assets/css/home-signal.css`.
+- Pictures: [`layouts/_partials/home/pain-art.html`](../layouts/_partials/home/pain-art.html)
+  draws each pain's dock icon and both of its pictures, by the pain's `id`.
+- Script: [`assets/js/pains.js`](../assets/js/pains.js), in the home page bundle
+  (`make test-pains`).
+- Styles: "Sound familiar?", "Pain art" and the stage in `assets/css/home-signal.css`.
+
+## The stage
+
+With motion allowed, the script turns the list into a stage: one pain at a time, a
+floating picture of the pain that changes into a picture of the relief as the relief's
+words arrive, over a soft glow that turns from warm to teal. A dock of tiles under the
+stage picks the pain. It plays through the pains while the stage is in view and nobody
+is pointing at it or focused in it, and the first pick stops it for good, until the
+reader presses Play motion.
+
+As served, with scripting off, or under `prefers-reduced-motion`, the section is a list
+of every pain, each with both pictures and both texts, and no dock. Layout is decided by
+CSS: the script only sets `data-live` on the stage, `is-on` on the pain shown and
+`inert` on the rest, so every row stays in the page. Every row shares one grid cell, so
+the stage is as tall as its tallest pain and nothing below it moves.
+
+## A picture
+
+- The pain side is a tired, generic tool: muted ink, coral where it hurts. Never a real
+  competitor's interface or name.
+- The relief side is the shared interface art (`interface-art.html`) wherever Blowhorn
+  has a real surface for it, never a second drawing of that surface. Anything else is
+  marked as an example ("Example data").
+- Pictures are decorative (`aria-hidden`): the row's text says everything they show.
+- A new pain needs its three drawings in `pain-art.html`; the build fails without them.
 
 ## A row
 
