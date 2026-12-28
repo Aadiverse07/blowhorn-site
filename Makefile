@@ -547,7 +547,7 @@ test-home-signal: ## Run the hero demo script tests
 
 ## Unit tests for the download page's script: the Windows waitlist form, the setup step for the visitor's system, and the release lookup.
 test-download:
-	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/download.test.mjs assets/js/download-thanks.test.mjs
 
 ## Unit tests for the platform-aware onboarding script on /welcome/.
 test-onboarding:

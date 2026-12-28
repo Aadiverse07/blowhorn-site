@@ -79,7 +79,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `test-resources` | `node --test` for resources page category filtering, pressed state and hash deep-linking (`assets/js/resources.test.mjs`) | `test-scripts` |
 | `test-pagefind-search` | `node --test` for Pagefind search modal focus and asset loading (`assets/js/pagefind-search.test.mjs`) | `test-scripts` |
 | `test-support` | Worker intake/forwarding tests and progressive contact-field tests | `test-scripts` |
-| `test-download` | `node --test` for the download page's script (`assets/js/download.test.mjs`): the Windows waitlist form in both Windows card states, the setup step picked for the visitor's system, and the release lookup (the pinned desktop release's size and date, the newest `axi-vX.Y.Z` version) | `test-scripts` |
+| `test-download` | `node --test` for the download page's scripts (`assets/js/download.test.mjs`, `assets/js/download-thanks.test.mjs`): the Windows waitlist form in both Windows card states, the setup step picked for the visitor's system, the release lookup (the pinned desktop release's size and date, the newest `axi-vX.Y.Z` version), and that /download/thanks/ only downloads on a fresh visit | `test-scripts` |
 | `test-asset-catalog` | `node --test` for the asset catalog search and grid paging (`assets/js/asset-catalog.test.mjs`) | `test-scripts` |
 | `test-image-lightbox` | `node --test` for the internal site's image lightbox: an image inside a link to a page or download follows the link (`assets/js/image-lightbox.test.mjs`) | `test-scripts` |
 | `test-card-deal` | `node --test` for reassignment of card variants after a grid filter changes (`assets/js/card-deal.test.mjs`) | `test-scripts` |
