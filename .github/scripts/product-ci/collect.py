@@ -91,6 +91,44 @@ def describe(catalog: dict, index: dict, body: dict) -> None:
             catalog["about"][f"{target}::{case}"] = found
 
 
+def master_line(product: Path) -> dict[str, int]:
+    """Commit -> position on master's first-parent line. A merged pull request's head is not on it.
+
+    Empty for a shallow clone, whose line is cut short and numbered wrong.
+    """
+    if run("git", "rev-parse", "--is-shallow-repository", cwd=product).strip() != b"false":
+        return {}
+    line = run("git", "rev-list", "--first-parent", "origin/master", cwd=product).decode().split()
+    return {sha: len(line) - i for i, sha in enumerate(line)}
+
+
+def place(doc: dict, master: dict[str, int]) -> dict:
+    """A CI result with its commit's place on master: its position, or ``on_master: false`` when not on it.
+
+    CI marks nothing itself (it runs pull request heads too). With no history to read, nothing is changed.
+    """
+    if not master or doc.get("suite") == "gate":  # a gate run marks itself
+        return doc
+    doc = {key: value for key, value in doc.items() if key not in ("master_seq", "on_master")}
+    if doc["commit"] in master:
+        return {**doc, "master_seq": master[doc["commit"]]}
+    return {**doc, "on_master": False}
+
+
+def place_filed(data: Path, master: dict[str, int]) -> bool:
+    """Place the results already filed, so an older one can be ordered against a newer one."""
+    changed = False
+    for file in sorted(data.glob("runs/*/*.json.gz")):
+        try:
+            doc = json.loads(gzip.decompress(file.read_bytes()))
+            placed = place(doc, master)
+        except Exception:  # noqa: BLE001 - the dashboard lists a bad file; it never stops the collector
+            continue
+        if placed != doc:
+            changed |= pack(file, placed)
+    return changed
+
+
 def gate_rows(product: Path, ref: str) -> list[dict]:
     names = run("git", "ls-tree", "-r", "--name-only", ref, "internal/quality/gate-results",
                 "internal/quality/gate-results.jsonl", cwd=product).decode().split()
@@ -149,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     catalog_file = args.data / "catalog.json.gz"
     catalog = json.loads(gzip.decompress(catalog_file.read_bytes())) if catalog_file.exists() else {"about": {}}
     added = 0
+    master = master_line(args.product)
     for line in listed:
         ident, name, run_id = line.split("\t")
         if not ARTIFACTS.match(name) or ident in seen:
@@ -160,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
         if not re.fullmatch(r"[0-9a-f]{40}", body["commit"]):
             raise SystemExit("collect: a result document names no commit")
         desktop = body.get("suite") == "desktop-tests"
+        body = place(body, master)
         index = index or test_index(args.product)
         describe(catalog, index, body)
         stamp = body["at"].replace("-", "").replace(":", "")
@@ -179,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     suites = tomllib.loads(run("git", "show", "origin/master:tests/suites.toml", cwd=args.product).decode())["suite"]
     catalog["suites"] = {n: {k: s.get(k, [] if k != "about" else "") for k in ("about", "commands", "sources")}
                          for n, s in suites.items()}
-    changed = bool(added)
+    changed = place_filed(args.data, master) or bool(added)
     old = stale(args.data, datetime.now(timezone.utc))
     for key in old:
         print(f"collect: STALE {key}: no run recorded in {STALE_HOURS} hours")
