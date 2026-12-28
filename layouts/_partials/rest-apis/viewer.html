@@ -10,59 +10,12 @@
   product ships no HTTP listener), "try it" URLs, external docs.
 
   Context: the page. The spec comes from rest-apis/spec.html. */ -}}
-{{- $spec := partial "rest-apis/spec.html" . -}}
-{{- $components := index $spec "components" | default dict -}}
-{{- $schemas := index $components "schemas" | default dict -}}
-{{- $schemes := index $components "securitySchemes" | default dict -}}
 
-{{- /* Tag display names and the order resources appear in: x-tagGroups, then
-  the tags list, then any tag only an operation names. */ -}}
-{{- $tagLabels := dict -}}
-{{- $tagText := dict -}}
-{{- $order := slice -}}
-{{- range (index $spec "x-tagGroups" | default slice) }}{{ range .tags }}{{ if not (in $order .) }}{{ $order = $order | append . }}{{ end }}{{ end }}{{ end -}}
-{{- range (index $spec "tags" | default slice) -}}
-  {{- $name := .name -}}
-  {{- if not (in $order $name) }}{{ $order = $order | append $name }}{{ end -}}
-  {{- $label := index . "x-displayName" | default (replace $name "_" " " | title) -}}
-  {{- $tagLabels = merge $tagLabels (dict $name $label) -}}
-  {{- with index . "description" }}{{ $tagText = merge $tagText (dict $name .) }}{{ end -}}
-{{- end -}}
-
-{{- $methods := slice "get" "post" "put" "patch" "delete" "options" "head" "trace" "query" -}}
-{{- $ops := slice -}}
-{{- $ids := slice -}}
-{{- range $path, $item := (index $spec "paths" | default dict) -}}
-  {{- range $methods -}}
-    {{- $method := . -}}
-    {{- with index $item $method -}}
-      {{- if partial "rest-apis/is-public.html" . -}}
-        {{- $tag := "Ungrouped" -}}
-        {{- with index . "tags" }}{{ with index . 0 }}{{ $tag = . }}{{ end }}{{ end -}}
-        {{- $slug := strings.Trim (lower (replaceRE "[^a-zA-Z0-9]+" "-" $path)) "-" | default "root" -}}
-        {{- $id := printf "%s-%s" $method $slug -}}
-        {{- range seq 2 99 }}{{ if in $ids $id }}{{ $id = printf "%s-%s-%d" $method $slug . }}{{ end }}{{ end -}}
-        {{- $ids = $ids | append $id -}}
-        {{- if not (in $order $tag) }}{{ $order = $order | append $tag }}{{ end -}}
-        {{- $ops = $ops | append (dict "id" $id "path" $path "method" $method "tag" $tag "data" .) -}}
-      {{- end -}}
-    {{- end -}}
-  {{- end -}}
-{{- end -}}
-{{- if not $ops -}}
-  {{- errorf "%s: the API spec has no public operation (x-internal must list \"public\"); nothing to publish" .File.Path -}}
-{{- end -}}
-
-{{- /* Groups, in order, that have operations. */ -}}
-{{- $groups := slice -}}
-{{- range $order -}}
-  {{- $tag := . -}}
-  {{- $list := where $ops "tag" $tag -}}
-  {{- if $list -}}
-    {{- $label := index $tagLabels $tag | default (replace $tag "_" " " | title) -}}
-    {{- $groups = $groups | append (dict "tag" $tag "label" $label "slug" (printf "resource-%s" (urlize $tag)) "text" (index $tagText $tag | default "") "ops" $list) -}}
-  {{- end -}}
-{{- end -}}
+{{- $catalog := partial "rest-apis/catalog.html" . -}}
+{{- $schemas := $catalog.schemas -}}
+{{- $schemes := $catalog.schemes -}}
+{{- $ops := $catalog.ops -}}
+{{- $groups := $catalog.groups -}}
 
 <div class="api-ref" data-api-ref>
   <div class="card card-stamp api-notice">

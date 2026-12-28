@@ -66,8 +66,13 @@ class TestPublicOnly(unittest.TestCase):
         self.assertIn('"public"', text)
         self.assertNotIn("cloud", text.replace("opt-in", "").split("*/")[1])
 
-    def test_viewer_filters_with_the_audience_partial(self):
-        self.assertIn("rest-apis/is-public.html", read(PARTIALS / "viewer.html"))
+    def test_catalog_filters_with_the_audience_partial(self):
+        # Operation collection lives in catalog.html, shared by the HTML
+        # viewer and the Markdown layout, so both filter the same way.
+        self.assertIn("rest-apis/is-public.html", read(PARTIALS / "catalog.html"))
+        self.assertIn("rest-apis/catalog.html", read(PARTIALS / "viewer.html"))
+        self.assertIn("rest-apis/catalog.html",
+                      read(ROOT / "layouts" / "docs" / "rest-apis.md"))
 
     def test_viewer_never_reads_servers_or_external_docs(self):
         for path in templates():
