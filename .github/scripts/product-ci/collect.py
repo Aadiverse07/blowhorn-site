@@ -166,31 +166,37 @@ def stale(data: Path, now: datetime) -> list[str]:
     return sorted(key for key, at in newest.items() if at < limit)
 
 
+def require(held) -> None:
+    """Reject an inbox file. Not ``assert``, which ``-O`` removes."""
+    if not held:
+        raise ValueError("not a gate run")
+
+
 def inbox_document(raw: bytes) -> dict | None:
     """An inbox file read as a gate run exactly as `xtask` writes one, else None. A task wrote it."""
     try:
         with gzip.GzipFile(fileobj=io.BytesIO(raw)) as packed:
             body = packed.read(INBOX_LIMIT + 1)
-        assert len(body) <= INBOX_LIMIT
+        require(len(body) <= INBOX_LIMIT)
         doc = json.loads(body)
-        assert set(doc) == INBOX_KEYS
-        assert doc["schema"] == 1 and doc["suite"] == "gate" and doc["platform"] in PLATFORMS and doc["url"] == ""
-        assert re.fullmatch(r"[0-9a-f]{40}", doc["commit"]) and isinstance(doc["on_master"], bool)
+        require(set(doc) == INBOX_KEYS)
+        require(doc["schema"] == 1 and doc["suite"] == "gate" and doc["platform"] in PLATFORMS and doc["url"] == "")
+        require(re.fullmatch(r"[0-9a-f]{40}", doc["commit"]) and isinstance(doc["on_master"], bool))
         datetime.strptime(doc["at"], "%Y-%m-%dT%H:%M:%SZ")
-        assert isinstance(doc["scope"], list) and all(isinstance(suite, str) for suite in doc["scope"])
+        require(isinstance(doc["scope"], list) and all(isinstance(suite, str) for suite in doc["scope"]))
         cases = doc["cases"]
-        assert all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, str) for v in c) and c[2] in OUTCOMES
-                   for c in cases)
-        assert len({(c[0], c[1]) for c in cases}) == len(cases)
-        assert doc["result"] in (("passed", "failed") if cases else ("did-not-run",))
-        assert doc["failed"] == [f"{t}::{n}" for t, n, o in sorted(cases) if o == "fail"]
+        require(all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, str) for v in c) and c[2] in OUTCOMES
+                    for c in cases))
+        require(len({(c[0], c[1]) for c in cases}) == len(cases))
+        require(doc["result"] in (("passed", "failed") if cases else ("did-not-run",)))
+        require(doc["failed"] == [f"{t}::{n}" for t, n, o in sorted(cases) if o == "fail"])
 
         def tally(rows) -> dict:
             return {word: sum(o == outcome for _, _, o in rows) for outcome, word in OUTCOMES.items()}
 
-        assert doc["counts"] == tally(cases)
-        assert doc["targets"] == [{**tally([c for c in cases if c[0] == name]), "name": name}
-                                  for name in sorted({c[0] for c in cases})]
+        require(doc["counts"] == tally(cases))
+        require(doc["targets"] == [{**tally([c for c in cases if c[0] == name]), "name": name}
+                                   for name in sorted({c[0] for c in cases})])
     except Exception:  # noqa: BLE001 - anything else is not a gate run
         return None
     return doc

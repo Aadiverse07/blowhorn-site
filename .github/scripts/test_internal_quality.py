@@ -288,6 +288,12 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(self.filed(), [])
         self.assertEqual(sorted(self.branches().splitlines()), sorted([*bad, "misnamed"]))
 
+    def test_a_malformed_run_is_rejected_with_assertions_stripped(self):
+        name = "test_internal_quality.InboxTest.test_a_malformed_run_is_not_filed_and_its_branch_is_kept"
+        done = subprocess.run([sys.executable, "-O", "-m", "unittest", name], cwd=Path(__file__).resolve().parent,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
     def test_two_branches_with_other_contents_for_one_path_lose_neither(self):
         path = f"runs/2026-12/20261228T000000Z-linux-gate-{self.head[:10]}-00000000.json.gz"
         self.leave("first", self.document(), path)
