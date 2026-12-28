@@ -77,6 +77,23 @@ class DashboardTest(unittest.TestCase):
         pack(tmp / "results/runs/2026-12/x-macos-gate-a.json.gz", branch)
         self.assertEqual(collect.stale(tmp / "results", datetime(2026, 12, 9, tzinfo=timezone.utc)), [])
 
+    def test_a_case_a_later_passed_run_leaves_out_stops_failing(self):
+        failed = self.run_doc("2026-12-01T00:00:00Z", "fail")
+        later = {**self.run_doc("2026-12-02T00:00:00Z", "pass"), "cases": [["other", "still_here", "pass"]]}
+        tmp = self.build([failed, later])
+        overview = (tmp / "out/_index.md").read_text("utf-8")
+        self.assertIn("Failing now (0)", overview)
+        self.assertIn("No longer run", overview)
+        self.assertIn("❌", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+
+    def test_a_partial_run_that_leaves_a_case_out_keeps_it_failing(self):
+        failed = self.run_doc("2026-12-01T00:00:00Z", "fail")
+        other = {**self.run_doc("2026-12-02T00:00:00Z", "pass"), "cases": [["other", "still_here", "pass"]]}
+        for partial in ({"suite": "gate"}, {"result": "failed"}, {"result": "did-not-run"}, {"on_master": False},
+                        {"suite": "desktop-tests"}, {"platform": "linux"}):
+            overview = (self.build([failed, {**other, **partial}]) / "out/_index.md").read_text("utf-8")
+            self.assertIn("Failing now (1)", overview, partial)
+
     def test_no_recorded_run_is_said_not_failed(self):
         tmp = self.build([])
         self.assertIn("No run recorded", (tmp / "out/_index.md").read_text("utf-8"))

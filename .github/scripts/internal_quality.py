@@ -99,11 +99,28 @@ class Model:
         self.history: dict = defaultdict(lambda: defaultdict(list))
         # (target, case) -> platform -> newest outcome on master; a branch run never makes a case "failing now"
         self.current: dict = defaultdict(dict)
+        # (target, platform) pairs that have had a master result, so a removed one is not called branch-only
+        self.on_master: set = set()
+        reported: dict = defaultdict(set)  # (platform, suite) -> (target, case) with a verdict from it
         for run in runs:
+            platform, suite = run["platform"], run.get("suite", "cargo-test")
+            master = run.get("on_master", True)
+            names = set()
             for target, name, outcome in run.get("cases", []):
-                self.history[(target, name)][run["platform"]].append((run["at"], outcome))
-                if run.get("on_master", True):
-                    self.current[(target, name)][run["platform"]] = outcome
+                names.add((target, name))
+                self.history[(target, name)][platform].append((run["at"], outcome))
+                if master:
+                    self.current[(target, name)][platform] = outcome
+                    self.on_master.add((target, platform))
+            if not master:
+                continue
+            # A passed full run lists every case its suite still has there, so one it leaves out is gone.
+            # A gate run covers only what a change needs, and a failed run may stop early: neither expires.
+            if suite != "gate" and run["result"] == "passed" and names:
+                for key in reported[(platform, suite)] - names:
+                    self.current[key].pop(platform, None)
+                reported[(platform, suite)] = set()
+            reported[(platform, suite)] |= names
 
     def info(self, key: tuple[str, str]) -> tuple[str, str]:
         """(source file, what it tests)."""
@@ -196,7 +213,8 @@ def build(results: Path, product: Path, out: Path, assets: Path, now: datetime |
             last = [v[p] for k, v in model.current.items() if k[0] == target and p in v]
             if not last:
                 branch = any(k[0] == target and h.get(p) for k, h in model.history.items())
-                row.append("Branch runs only" if branch else "Not recorded")
+                gone = (target, p) in model.on_master
+                row.append("No longer run" if gone else "Branch runs only" if branch else "Not recorded")
                 continue
             failed = last.count("fail")
             row.append(f"{'❌' if failed else '✅'} {last.count('pass')} passed" + (f", {failed} failed" if failed else ""))
@@ -226,6 +244,7 @@ def build(results: Path, product: Path, out: Path, assets: Path, now: datetime |
              "and both start on their own for a new product tip. A maintainer's machine files new results every 30 minutes. "
              "A recording merge-gate run (`make tests-suites-run RECORD=1`) on any machine, Macs included, adds its cases too. "
              "Branch runs show in case history but never under Failing now. Bare `make` or `cargo test` runs are not recorded. "
+             "A case that a later passed master run of the same suite and platform leaves out keeps its history but no longer counts. "
              "Windows covers only the crates the Windows build ships, and no desktop app tests.\n")
     if problems:
         body += "\n## Data problems\n\n" + "".join(f"- {code(p)} could not be read.\n" for p in problems)
