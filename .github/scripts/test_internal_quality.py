@@ -46,8 +46,31 @@ class DashboardTest(unittest.TestCase):
         tmp = self.build([self.run_doc("2026-12-01T00:00:00Z", "fail"), self.run_doc("2026-12-02T00:00:00Z", "pass")])
         page = (tmp / "out/targets/core/index.md").read_text("utf-8")
         self.assertIn("A good password signs in.", page)
-        self.assertIn("❌✅", page)
+        self.assertIn("[✅ 1/2 · healthy since Dec 2 (1 run)](", page)
+        self.assertIn("history/?t=core&c=auth%3A%3Atests%3A%3Asigns_in)", page)
+        runs = json.loads((tmp / "assets/history/core.json").read_text("utf-8"))
+        self.assertEqual([o for _, o in runs["cases"]["auth::tests::signs_in"]["results"]], ["fail", "pass"])
         self.assertEqual(json.loads((tmp / "assets/test-map.json").read_text())["sign-in"]["cases"], 1)
+
+    def test_the_trend_counts_ten_runs_and_says_how_long_it_has_held(self):
+        seen = [(f"2026-12-{n:02d}T00:00:00Z", "pass" if n < 5 else "fail") for n in range(1, 13)]
+        self.assertEqual(internal_quality.trend(seen), "❌ 2/10 · failing since Dec 5 (8 runs)")
+
+    def test_a_commit_github_does_not_have_is_not_linked(self):
+        self.assertNotIn("](", internal_quality.commit_link("b" * 10, set()))
+        self.assertIn("/commit/" + "b" * 10, internal_quality.commit_link("b" * 10, {"b" * 10}))
+
+    def test_the_collector_keeps_only_commits_github_has_and_asks_once_for_known_ones(self):
+        data = Path(tempfile.mkdtemp())
+        pack(data / "gate.json.gz", [{"commit": "a" * 10}, {"commit": "b" * 10}])
+        answer = json.dumps({"data": {"repository": {"c0": {"__typename": "Commit"}, "c1": None}}}).encode()
+        with mock.patch.object(collect, "run", return_value=answer) as asked:
+            self.assertEqual(collect.pushed_commits(data), ["a" * 10])
+            pack(data / "pushed.json.gz", ["a" * 10])
+            answer2 = json.dumps({"data": {"repository": {"c0": None}}}).encode()
+            asked.return_value = answer2
+            self.assertEqual(collect.pushed_commits(data), ["a" * 10])
+        self.assertNotIn("a" * 10, asked.call_args.args[-1])
 
     def test_an_old_run_is_flagged_stale_and_a_fresh_one_is_not(self):
         runs = [self.run_doc("2026-12-02T00:00:00Z", "pass")]
@@ -77,7 +100,8 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("Failing now (0)", overview)
         self.assertIn("on a branch", overview)
         self.assertIn("Branch runs only", overview)
-        self.assertIn("❌", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+        self.assertIn("[Branch runs only](", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+        self.assertIn('"fail"', (tmp / "assets/history/core.json").read_text("utf-8"))
         pack(tmp / "results/runs/2026-12/x-macos-gate-a.json.gz", branch)
         self.assertEqual(collect.stale(tmp / "results", datetime(2026, 12, 9, tzinfo=timezone.utc)), [])
 
@@ -96,7 +120,8 @@ class DashboardTest(unittest.TestCase):
         overview = (tmp / "out/_index.md").read_text("utf-8")
         self.assertIn("Failing now (0)", overview)
         self.assertIn("No longer run", overview)
-        self.assertIn("❌", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+        self.assertIn("[No longer run](", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+        self.assertIn('"fail"', (tmp / "assets/history/core.json").read_text("utf-8"))
 
     def test_a_run_that_is_not_proof_keeps_the_case_failing(self):
         failed = self.master_run("2026-12-01T00:00:00Z", "fail", 5)

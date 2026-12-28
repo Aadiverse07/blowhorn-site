@@ -23,6 +23,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 SITE = "blowhorn-ai/blowhorn-site"
+PRODUCT = "blowhorn-ai/blowhorn"
 BRANCH = "test-results"
 # A recording gate run whose origin takes no push to BRANCH leaves its file on a branch here (product `xtask`).
 INBOX = "refs/heads/test-results-inbox/"
@@ -151,6 +152,35 @@ def gate_rows(product: Path, ref: str) -> list[dict]:
                          "ok": "red" not in row, **{k: row[k] for k in ("ran", "cases") if k in row}})
     rows.sort(key=lambda r: (r["at"], r["suite"], r["os"]))
     return rows
+
+
+def pushed_commits(data: Path) -> list[str]:
+    """The recorded commits GitHub has, so the dashboard links only those: many local gate runs name
+    commits that were never pushed. Known ones are kept; the rest are asked again, 100 to a query."""
+    recorded = set()
+    for file in [data / "gate.json.gz", *data.glob("runs/**/*.json.gz")]:
+        try:
+            body = json.loads(gzip.decompress(file.read_bytes()))
+            recorded.update(r["commit"][:10] for r in (body if isinstance(body, list) else [body]))
+        except Exception:  # noqa: BLE001 - the dashboard lists an unreadable file
+            pass
+    recorded = {c for c in recorded if re.fullmatch(r"[0-9a-f]{10}", c)}
+    known_file = data / "pushed.json.gz"
+    known = set(json.loads(gzip.decompress(known_file.read_bytes()))) if known_file.exists() else set()
+    asking = sorted(recorded - known)
+    owner, name = PRODUCT.split("/")
+    for start in range(0, len(asking), 100):
+        chunk = asking[start:start + 100]
+        query = "".join(f'c{i}: object(expression: "{c}") {{ __typename }} ' for i, c in enumerate(chunk))
+        try:
+            answer = json.loads(run("gh", "api", "graphql", "-f",
+                                    f'query=query {{ repository(owner: "{owner}", name: "{name}") {{ {query}}} }}'))
+            found = answer["data"]["repository"]
+            known.update(c for i, c in enumerate(chunk) if (found[f"c{i}"] or {}).get("__typename") == "Commit")
+        except Exception as error:  # noqa: BLE001 - a commit goes unlinked; the results are still filed
+            print(f"collect: could not check which commits GitHub has: {type(error).__name__}")
+            break
+    return sorted(recorded & known)
 
 
 def stale(data: Path, now: datetime) -> list[str]:
@@ -359,6 +389,7 @@ def main(argv: list[str] | None = None) -> int:
     changed |= pack(args.data / "stale.json.gz", old)  # a change redeploys, so the page shows the flag
     changed |= pack(catalog_file, catalog)
     changed |= pack(args.data / "gate.json.gz", gate_rows(args.product, "origin/master"))
+    changed |= pack(args.data / "pushed.json.gz", pushed_commits(args.data))
     if changed:
         seen_file.write_text("".join(f"{i}\n" for i in sorted(seen)))
         (args.data / "README.md").write_text(
