@@ -54,6 +54,8 @@ Global flags (available on all commands):
 Use `--exclude none` when you want to clear configured default exclusions for a single run.
 When you pass explicit profile names with `--profile your-profile,second-profile`, those named profiles are processed even if they appear in the configured exclusion list.
 
+With `--json`, `connect`, `accept`, `withdraw`, `invite`, `analytics`, `profile auth` and `profile status` print their progress lines on stderr as they happen and keep stdout for the one JSON document, on success and on failure; `profile auth`'s summary table goes to stderr too. A script can parse stdout whole, and a person still sees a sign-in prompt while the run waits. Without `--json` the progress lines stay on stdout.
+
 Google Chrome is never run headless. With `--headless`, Chrome puts `HeadlessChrome/<version>` in the `User-Agent` header of every request while its client hints still say Google Chrome, which tells every site the run is automated. So `--headless` now means *unattended*: the browser opens as a background window (minimized, kept out of the foreground, the same window a flagless run opens), and no one is waited for at a sign-in or challenge. Use `--headed` when you want the window visible and in front so you can finish a sign-in yourself.
 
 `blowhorn schedule tick` runs its jobs unattended but never forces visibility onto them - each job resolves its own from its params, then the environment, then Settings - so scheduled jobs never wait for someone who is not there whatever the window does. `trigger-now` runs its one activity attended, so it may wait for you.
@@ -114,7 +116,7 @@ and checked against it, so a page says what `--help` says.
 | Command | What it does |
 | --- | --- |
 | [`blowhorn accept`](/docs/reference/cli/accept/) | Accept pending LinkedIn connection invitations other people have sent you, one at a time with a randomized pause between each. |
-| [`blowhorn analytics`](/docs/reference/cli/analytics/) | blowhorn analytics: activities, activity, daily, history, import-exports, operations, pages, posts. |
+| [`blowhorn analytics`](/docs/reference/cli/analytics/) | blowhorn analytics: activities, activity, daily, history, import-exports, operations, pages, posts, rollup. |
 | [`blowhorn approvals`](/docs/reference/cli/approvals/) | blowhorn approvals: approve, deny, list. |
 | [`blowhorn auth`](/docs/reference/cli/auth/) | blowhorn auth: anonymous-usage-stats, login, logout, share-activity-publicly, signup, status, switch-organization. |
 | [`blowhorn chrome`](/docs/reference/cli/chrome/) | blowhorn chrome: active-tab, attach-chrome, confirm, create-profile, discover, extension-enable, extension-install, extension-mode, extension-status, map, open, open-profile, profiles, remember, spaces-setup, status, suggest, unmap. |
@@ -131,6 +133,7 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn follow`](/docs/reference/cli/follow/) | Follow accounts on X, Bluesky, or GitHub. |
 | [`blowhorn github`](/docs/reference/cli/github/) | blowhorn github: squatters. |
 | [`blowhorn invite`](/docs/reference/cli/invite/) | Send LinkedIn page-follow invitations to your connections, sourced either by scraping the page's invitation dialog or from a LinkedIn Connections.csv export in the profile's cache folder, data/acco... |
+| [`blowhorn media`](/docs/reference/cli/media/) | blowhorn media: import, quota, upload. |
 | [`blowhorn mentions`](/docs/reference/cli/mentions/) | blowhorn mentions: get, set. |
 | [`blowhorn org`](/docs/reference/cli/org/) | blowhorn org: members. |
 | [`blowhorn platforms`](/docs/reference/cli/platforms/) | blowhorn platforms: capabilities. |
@@ -138,10 +141,11 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn profile`](/docs/reference/cli/profile/) | blowhorn profile: accounts, auth, create, current, delete, get, list, set, status, switch, update, verify. |
 | [`blowhorn report`](/docs/reference/cli/report/) | Write analytics_report.html into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). |
 | [`blowhorn risk`](/docs/reference/cli/risk/) | blowhorn risk: grid, set, show. |
-| [`blowhorn schedule`](/docs/reference/cli/schedule/) | blowhorn schedule: bootstrap, delete, destinations, duty, fleet, get, hold, list, pause, release, resume, save, status, tick, trigger-now, validate, why. |
+| [`blowhorn schedule`](/docs/reference/cli/schedule/) | blowhorn schedule: bootstrap, delete, destinations, duty, fleet, get, hold, list, pause, release, resume, save, start, status, tick, trigger-now, validate, why. |
 | [`blowhorn service`](/docs/reference/cli/service/) | blowhorn service: adopt, cancel, install, restart, run, start, status, stop, test, uninstall, update. |
 | [`blowhorn setup`](/docs/reference/cli/setup/) | Set up Blowhorn on this computer, safely and repeatably. |
 | [`blowhorn slack`](/docs/reference/cli/slack/) | blowhorn slack: delete, edit, profiles, react, send, whoami. |
+| [`blowhorn snippets`](/docs/reference/cli/snippets/) | blowhorn snippets: delete, list, save. |
 | [`blowhorn source`](/docs/reference/cli/source/) | GitHub lists one audience of one or more repositories (stargazers unless you name another) and stores one row per login. |
 | [`blowhorn star`](/docs/reference/cli/star/) | Star GitHub repositories. |
 | [`blowhorn stop`](/docs/reference/cli/stop/) | Stop everything, right now: on this machine, or on every machine sharing the store with `--all`. |
@@ -150,6 +154,7 @@ and checked against it, so a page says what `--help` says.
 | [`blowhorn unfollow`](/docs/reference/cli/unfollow/) | Unfollow one Bluesky account (`--platform` bluesky `--target` &lt;handle&gt;) through the Bluesky API. |
 | [`blowhorn uninstall`](/docs/reference/cli/uninstall/) | Remove Blowhorn from this machine. |
 | [`blowhorn upgrade`](/docs/reference/cli/upgrade/) | Carry this Mac's local data from an earlier home into this one. |
+| [`blowhorn usage`](/docs/reference/cli/usage/) | blowhorn usage: record. |
 | [`blowhorn watch`](/docs/reference/cli/watch/) | Search Bluesky, GitHub and Reddit for a query as one profile, and keep what each run finds on this computer, so the next run lists only what is new. |
 | [`blowhorn withdraw`](/docs/reference/cli/withdraw/) | Withdraw LinkedIn invitations that have been pending longer than `--older-than` days, freeing headroom under LinkedIn's cap on unaccepted invitations. |
 | [Shared flags and exit codes](/docs/reference/cli/shared-flags/) | The flags most blowhorn commands take, and its exit codes. |
@@ -374,7 +379,13 @@ with no binary built it names the build command and exits 127. It runs `blowhorn
 TOON with a `help[]` of next commands:
 
 - `blowhorn-axi` (home: `count`, `session_ready` and each profile's `slack_auth`)
-- `profile list` and `profile status` (with `auth.test` session state unless `--offline`)
+- `profile list`: every profile's state on LinkedIn, X, Reddit, HN, Slack, Bluesky and GitHub in one call,
+  as `profiles[N]{name,linkedin,x,reddit,hn,slack,bluesky,github,notes}`. Each cell is the plain
+  `blowhorn profile status` table's own word (`valid 09:30`, `limited 09:31`, `expired 09:32`, `unchecked`,
+  `unknown`, `busy`, or `-` when the platform is not set up); nothing is checked live
+- `profile status` with no `--profile`, or several (`--profile work,brand`), prints the same rows for those
+  profiles; with one `--profile` it shows that profile's Slack credential and each workspace's session
+  (`auth.test` unless `--offline`; `--full` lists every workspace, not the first five)
 - `slack send` with `--profile a,b`
 - `slack edit` and `slack delete` by `--permalink` (only a message that profile sent with Blowhorn, else
   `not_sent_by_profile`)
@@ -397,16 +408,27 @@ call is stopped after 300 seconds, and a confirmed write stopped that way is
 connection.
 
 The rest of the account family is wrapped the same way, by one shared helper that runs
-`blowhorn <command> … --json` and prints the answer as TOON with every secret key dropped (a map of yes/no presence markers, such as which credentials are set, is kept):
+`blowhorn <command> … --json` and prints the answer as TOON with every secret key dropped (a map of yes/no presence markers, such as which credentials are set, is kept).
+Nested values keep TOON's own shapes: a map is an indented record, a list of values is `key[N]: a,b`
+(`key[0]:` when empty), a list of rows is a `key[N]{a,b}:` table, and a list held in a table cell is one
+`;`-separated value (`linkedin;x`). A true or false value is `yes` or `no`:
 
 - `auth` (`login`, `logout`, `status`, `switch-organization`, `anonymous-usage-stats`,
   `share-activity-publicly`)
 - `profile` (`accounts`, `auth`, `create`, `current`, `delete`, `get`, `set`,
-  `switch`, `update`, `verify`)
+  `switch`, `update`, `verify`). `profile accounts` takes the profile name as a word or as `--name`
+  (`blowhorn-axi profile accounts work`), not both, and prints `mapped[N]{...}` and `available[N]{...}`
+  with the plain `profile accounts --json` keys as columns (`mapped[0]:` when nothing is mapped)
 - `config` (`get`, `path`, `set`, `show`)
 - `org members`
 - `risk` (`grid`, `set`, `show`)
 - `store`
+
+The same helper wraps the Chrome family (`chrome profiles`, `chrome map` and the rest). `chrome profiles`
+prints `profiles[N]{directory,name,account,mapped_to,mapped_platforms,last_used,identity}`, the facts of the
+plain `chrome profiles` table, with `mapped_platforms` as one `;`-separated value (`linkedin;x`) and
+`identity` as the plain `chrome profiles --json` words it (`ok`, `drift`, empty when unmapped); mappings whose Chrome profile is
+gone follow as `stale_mappings[N]{directory,name,account,mapped_to,mapped_platforms,identity,unmap_command}`.
 
 A command that changes something is a dry run (blowhorn gets `--dry-run`)
 until `--confirm`, which is also what blowhorn calls `--yes` on `profile delete`. A command that only
@@ -455,7 +477,7 @@ Command → supported platforms (central mapping):
 | `source` | `github` |
 | `unfollow` | `bluesky` |
 | `comment` | `reddit`, `linkedin`, `bluesky`, `all` |
-| `analytics` | `linkedin`, `x`, `youtube`, `bluesky`, `all` |
+| `analytics` | `linkedin`, `x`, `youtube`, `bluesky`, `github`, `all` |
 | `report` | `all` |
 | `find` | `bluesky`, `github`, `reddit`, `all` |
 | `profile` | `linkedin`, `x`, `reddit`, `slack`, `bluesky`, `all` |

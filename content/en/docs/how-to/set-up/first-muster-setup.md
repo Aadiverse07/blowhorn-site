@@ -16,7 +16,7 @@ finishes setup only when everything setup needs is in place (you are signed
 in, the engine answers, and the extension is ready). Short of that, the
 wizard closes for this session and opens again the next time you open
 Blowhorn, with the line beside Home's **Finish setting up** naming the next
-step, such as **Next step: connect the Chrome extension**. The sign-in
+step, such as **Next step: connect the Google Chrome extension**. The sign-in
 screens don't offer it, since you still need to sign in, and neither do the
 organization pick or the step that sets up your account.
 
@@ -102,7 +102,7 @@ needs something your earlier setup did not do.
 
   If the main profile is the only one you have, the screen
   reads **Blowhorn needs a Google Chrome profile of its own**. Choose
-  **Create Blowhorn's Chrome profile**, and Google Chrome is asked to open a new window
+  **Create Blowhorn's Google Chrome profile**, and Google Chrome is asked to open a new window
   in a profile of Blowhorn's own (Chrome should make the profile the
   first time, and open the same one after). Your main profile is left
   untouched. Sign in there once to LinkedIn, X and the rest.
@@ -119,7 +119,7 @@ needs something your earlier setup did not do.
   rest later, any time.
 
   A platform with no account signed in has **Set
-  up**. Its **Open in Chrome** opens that Chrome profile on the platform's
+  up**. Its **Open in Google Chrome** opens that Chrome profile on the platform's
   sign-in page, before you confirm too, and saves nothing. Sign in there,
   then come back: the app notices the sign-in by itself (it looks when you
   return to its window and about every 15 seconds), or choose **Discover**.

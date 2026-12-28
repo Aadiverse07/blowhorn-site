@@ -18,7 +18,7 @@ The `blowhorn diagnostics` commands. Each one's `--help` prints the same text.
 
 ## blowhorn diagnostics bundle
 
-Collect a private, redacted support package locally. Nothing is uploaded. Read only the log root you name (or one scoped folder in it), never other accounts or browser profiles.
+Collect a private, redacted support package locally. Nothing is uploaded. Read the log root you name (or one scoped folder in it), which Chrome profiles have the extension, and Chrome's version, never browsing data. Signed in, also read your organization's profile list to say which Chrome profiles are paired.
 
 ```text
 blowhorn diagnostics bundle [OPTIONS]

@@ -79,7 +79,7 @@ blowhorn auth login --signup
 blowhorn auth login --no-browser --json
 ```
 
-Output: json with `--json`, text otherwise.
+Output: json lines with `--json`, text otherwise.
 
 ## blowhorn auth logout
 

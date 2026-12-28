@@ -597,6 +597,34 @@
     },
     {
       "platform": "slack",
+      "action": "comment",
+      "surfaces": {
+        "app": {
+          "status": "placeholder",
+          "screenshot": "assets/docs/actions/slack/comment.png"
+        },
+        "cli": {
+          "status": "available",
+          "command": "blowhorn post --platform slack --profile work --target \"https://acme.slack.com/archives/C0123/p1776000000000100\" --message \"Thanks, that fixed it.\"",
+          "cliRef": "/docs/reference/cli/post/"
+        },
+        "rest": {
+          "status": "placeholder",
+          "notes": "The Blowhorn REST API is coming soon. Until then, use the CLI or MCP."
+        },
+        "mcp": {
+          "status": "available",
+          "prompt": "Dry-run a reply from my work profile in the thread at https://acme.slack.com/archives/C0123/p1776000000000100 saying \"Thanks, that fixed it.\" Show me what would happen and wait for my go before you confirm.",
+          "notes": "Ask an assistant connected to the Blowhorn MCP server. Writes come back as a dry run first; nothing goes out until you say go."
+        },
+        "skill": {
+          "status": "available",
+          "notes": "The Blowhorn skill teaches your agent this action: read first, rehearse, then ask before it fires."
+        }
+      }
+    },
+    {
+      "platform": "slack",
       "action": "react",
       "surfaces": {
         "app": {
@@ -979,6 +1007,34 @@
         "mcp": {
           "status": "available",
           "prompt": "Dry-run a sweep of stale issue assignees on owner/name and list who would be nudged. Show me what would happen and wait for my go before you confirm.",
+          "notes": "Ask an assistant connected to the Blowhorn MCP server. Writes come back as a dry run first; nothing goes out until you say go."
+        },
+        "skill": {
+          "status": "available",
+          "notes": "The Blowhorn skill teaches your agent this action: read first, rehearse, then ask before it fires."
+        }
+      }
+    },
+    {
+      "platform": "github",
+      "action": "analytics",
+      "surfaces": {
+        "app": {
+          "status": "placeholder",
+          "screenshot": "assets/docs/actions/github/analytics.png"
+        },
+        "cli": {
+          "status": "available",
+          "command": "blowhorn analytics history --platform github --json --since 12m",
+          "cliRef": "/docs/reference/cli/analytics/"
+        },
+        "rest": {
+          "status": "placeholder",
+          "notes": "The Blowhorn REST API is coming soon. Until then, use the CLI or MCP."
+        },
+        "mcp": {
+          "status": "available",
+          "prompt": "Show my GitHub follower history for the last 12 months (read only, nothing to confirm).",
           "notes": "Ask an assistant connected to the Blowhorn MCP server. Writes come back as a dry run first; nothing goes out until you say go."
         },
         "skill": {

@@ -16,14 +16,19 @@ Blowhorn pushes on a platform. There are three:
 
 The names are the military's weapons-control states, from most to least
 restrictive; the plain words beside each say what it does, so you never
-need the military meaning to choose well. One choice sets pace, pointer
-movement, caps, spacing, quiet hours, outreach, the pause after a
-sign-in challenge, retries and how much runs at once, together. The
-headline is ownership-first - "Your pace. Your risk. Your call." The
-app shows the new names; the CLI and the config file keep the stored
-values (`blowhorn risk set cautious`, `defaults.risk_profile: cautious`,
-`--risk-profile cautious`), and the reference still calls the setting
-the Risk Profile, so old scripts keep working.
+need the military meaning to choose well. With **Voice** set to Plain in
+Settings, the app says **Safety rules** for the setting, **Cautious**,
+**Standard** and **Brisk** for the three, and **Safety** for the Posture
+screen.
+
+One choice sets pace, pointer movement, caps, spacing, quiet hours,
+outreach, the pause after a sign-in challenge, retries and how much runs
+at once, together. The headline is ownership-first - "Your pace. Your
+risk. Your call." The app shows the new names; the CLI and the config
+file keep the stored values (`blowhorn risk set cautious`,
+`defaults.risk_profile: cautious`, `--risk-profile cautious`), and the
+reference still calls the setting the Risk Profile, so old scripts keep
+working.
 
 Choose it in the app on the **Posture** screen: the slider at the top is
 the choice for everyone, a track that fades from deep teal at Safety on

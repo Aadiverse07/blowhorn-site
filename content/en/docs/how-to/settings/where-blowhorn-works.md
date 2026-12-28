@@ -51,7 +51,7 @@ reads it once when it starts.
 ## In the app
 
 1. Open **Settings**, then **Setup**.
-2. On the **Chrome extension** card, under **Where Blowhorn works**, choose
+2. On the **Google Chrome extension** card, under **Where Blowhorn works**, choose
    **Beside your tabs**, **In its own window, mostly behind yours**, or **Split beside your tab**.
 
 ## From the command line

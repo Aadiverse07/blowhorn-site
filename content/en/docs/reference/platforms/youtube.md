@@ -29,13 +29,13 @@ pick is no longer in Google Chrome (a deleted Chrome profile), no Chrome
 profile has the button.
 
 Each says so in plain words ("Choose which Chrome profile to use for
-YouTube", or "The Chrome profile this person used for YouTube is no longer in
-Chrome. Pick another.") and offers **Use this Chrome profile**, which chooses it
+YouTube", or "The Google Chrome profile this person used for YouTube is no longer in
+Chrome. Pick another.") and offers **Use this Google Chrome profile**, which chooses it
 for YouTube (see [Google Chrome](/docs/reference/chrome/)).
 
 A profile with no Chrome profile on this computer at all reads "This person
 isn't set up to use a Chrome profile on this computer yet." and offers
-**Choose a Chrome profile**, which takes you to the list of Chrome profiles
+**Choose a Google Chrome profile**, which takes you to the list of Chrome profiles
 on the same tab. When the one they pick has been renamed or signed in to
 another account since it was linked, that Chrome profile reads "This Chrome
 profile changed since it was linked." and offers **Confirm** instead of the
@@ -117,6 +117,15 @@ Worked examples for each activity are in
   [The Data API consent](#the-data-api-consent)). These are read-only
   metrics: Blowhorn never writes or changes figures on YouTube.
 
+  Each run reads your channel's views, watch time, likes, comments, shares and
+  subscribers gained and lost for every day since the last run, and reads the
+  last three days again because YouTube revises them. A day a run missed is
+  read on the next run, up to 90 days back. Each video you sent from your
+  queue also gets its watch time and shares, matched to the post by the
+  video's id in its promotion link. A figure YouTube does not return is
+  left empty, never shown as zero. Subscribers gained and lost are stored as
+  YouTube reports them, and the net is their difference.
+
   A profile without a consent is skipped. `--platform all` reads YouTube for
   every profile with a YouTube credential and leaves the others out; naming
   `--platform youtube` for a profile with no credential says what is missing.
@@ -160,18 +169,29 @@ live-verified:
 
 | Key | What it holds |
 |---|---|
-| `YT_OAUTH_CLIENT_ID`, `YT_OAUTH_CLIENT_SECRET` | Your own Google Cloud OAuth client, type Desktop app. Blowhorn ships none. When the credential holds none, the consent reads `BLOWHORN_YOUTUBE_OAUTH_CLIENT_ID` and `BLOWHORN_YOUTUBE_OAUTH_CLIENT_SECRET` and stores them here. |
+| `YT_OAUTH_CLIENT_ID`, `YT_OAUTH_CLIENT_SECRET` | Your own Google Cloud OAuth client, type Desktop app. Blowhorn ships none. When the credential holds none, the consent reads `BLOWHORN_YOUTUBE_OAUTH_CLIENT_ID` and `BLOWHORN_YOUTUBE_OAUTH_CLIENT_SECRET` and stores them here. In the desktop app, type them on the YouTube row of the profile's **Browser** tab; neither is shown back. |
 | `YT_OAUTH_REFRESH_TOKEN` | Written by the consent. The access token it refreshes is kept in memory for the run and never stored. |
 | `YT_OAUTH_SCOPES` | The access Google granted, written by the consent. |
 
 `blowhorn profile auth --platform youtube --profile <profile>` gives the
-consent, for exactly one named profile. It opens Google's consent page in
-your default browser and waits up to five minutes for the answer on
+consent, for exactly one named profile. It opens Google's consent page
+in your default browser and waits up to five minutes for the answer on
 127.0.0.1. It asks for upload (`youtube.upload`), editing and playlists
 (`youtube`), comments, replies and likes (`youtube.force-ssl`), Data API
-reads (`youtube.readonly`) and analytics (`yt-analytics.readonly`). A
-refused or abandoned consent stores nothing, and a scheduled run never
-opens one. The steps, including creating the OAuth client, are in
+reads (`youtube.readonly`) and analytics (`yt-analytics.readonly`).
+
+A refused or abandoned consent stores nothing, and a scheduled run never
+opens one. Once Google sends the browser back, the tab waits until the
+consent is kept and then says **Consent given**, or says that the
+consent did not finish and nothing was stored. If the write to your
+Blowhorn account failed in a way that leaves its outcome unknown, the
+consent may be stored or not: the tab says Blowhorn could not confirm
+that it was stored, and giving the consent again settles it.
+
+A kept consent's tab closes itself in Google Chrome with the Blowhorn
+extension installed, and offers **Return to Blowhorn** everywhere else;
+the desktop app comes forward by itself when it started the consent. The
+steps, including creating the OAuth client, are in
 [Give the YouTube Data API consent](/docs/how-to/set-up/platform-accounts/#give-the-youtube-data-api-consent).
 
 When Google no longer accepts the consent, the next YouTube run that
@@ -220,17 +240,29 @@ refresh or revocation path has been live-checked against Google.
 
 ## How long YouTube figures are kept
 
-No YouTube reading is kept past 30 days, under
+A YouTube reading read with the profile's own consent is kept for up to
+two years (730 days), under
 [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies)
-III.E.4. A collection deletes expired YouTube readings first, before it
-reads anything. The scheduler also does this on its first real pass of
-each calendar day, across every profile in the organization, so figures
-do not outlive 30 days when nobody collects. A store refusal is tried
-again on the next pass.
+III.E.4.b. That holds only while Blowhorn confirms, at least every 30 days,
+that the consent still works and that each stored video still exists:
 
-Revoking one profile's consent is separate: it deletes only that
-profile's stored YouTube figures, as described above. The daily 30-day
-purge stays organization-wide.
+| What happened | What is deleted |
+|---|---|
+| A reading is older than two years | That reading |
+| A profile has no reading from a confirmed collection in the last 30 days | Every reading of that profile |
+| A stored video has no reading from a confirmed collection in the last 30 days | Every reading of that video |
+| YouTube no longer lists a stored video | Every reading of that video, at once |
+| A reading came from a file you supplied, not from YouTube | That reading, once it is 30 days old |
+| A reading is older than 30 days | Its title and published date; its figures stay |
+| Google revokes the consent, or you take it back | Every reading of that profile, at once |
+
+A collection reads each stored video again once its newest reading is 14 days
+old, whether or not the video is among the last 30 days' top videos, so a
+failed run still leaves time to try again before the 30 days end. A collection
+applies these rules first, before it reads anything. The scheduler also
+applies them on its first real pass of each calendar day, across every profile
+in the organization, so they hold when nobody collects. A store refusal is
+tried again on the next pass.
 
 ## What Blowhorn does not do on YouTube
 

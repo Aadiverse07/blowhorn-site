@@ -4,7 +4,7 @@
   "max_sentence_words": 50,
   "baseline": {
     "explanation/analytics.md": {
-      "blocks": 4,
+      "blocks": 3,
       "sentences": 0
     },
     "explanation/eligibility.md": {
@@ -20,8 +20,8 @@
       "sentences": 0
     },
     "how-to/measure/analytics.md": {
-      "blocks": 2,
-      "sentences": 1
+      "blocks": 1,
+      "sentences": 0
     },
     "how-to/schedule/background-service.md": {
       "blocks": 1,

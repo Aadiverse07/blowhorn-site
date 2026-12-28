@@ -20,6 +20,21 @@ blowhorn connect --held                           # list people a run could not 
 `--limit N` bounds the work: at most N people on the roster are examined, and
 the number you type is never multiplied, so a run may send fewer than N.
 
+## When your Risk Profile holds the run
+
+Your Risk Profile can hold a run before it opens Chrome, for example when
+outreach is off under the cautious profile or the hourly cap is used up, and
+it can stop a run partway at a cap. The people not reached keep their place
+on the roster. To run once anyway, add `--ignore-risk`:
+
+```bash
+blowhorn connect --profile personal --limit 5 --ignore-risk
+```
+
+The run says first that the Risk Profile checks are off. Only that run is
+affected, your Risk Profile stays as it is, and a limit LinkedIn itself
+publishes still applies. A request sent this way cannot be taken back.
+
 ## A request nothing confirms is held
 
 When Blowhorn clicked Send and nothing it read afterwards says the request

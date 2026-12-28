@@ -20,8 +20,8 @@ Exit codes:
 | Command | What it does |
 | --- | --- |
 | [`blowhorn-axi`](#blowhorn-axi) | Reply in Slack as Blowhorn profiles, session only, or create a Blowhorn account. |
-| [`blowhorn-axi profile list`](#blowhorn-axi-profile-list) | Every profile: workspace, Slack user, session state |
-| [`blowhorn-axi profile status`](#blowhorn-axi-profile-status) | One profile: its Slack credential and each workspace's session |
+| [`blowhorn-axi profile list`](#blowhorn-axi-profile-list) | Every profile's state on each platform, in the plain profile status table's words |
+| [`blowhorn-axi profile status`](#blowhorn-axi-profile-status) | One profile's Slack sessions, or several profiles' state on each platform |
 | [`blowhorn-axi profile accounts`](#blowhorn-axi-profile-accounts) | List a profile's social accounts, or map (`--map`), unmap (`--unmap`) or record the page of (`--page`) one. |
 | [`blowhorn-axi profile auth`](#blowhorn-axi-profile-auth) | Refresh the authentication state of one or more platforms for a profile. |
 | [`blowhorn-axi profile create`](#blowhorn-axi-profile-create) | Create a profile in your organization. |
@@ -163,7 +163,7 @@ Output: text.
 
 ## blowhorn-axi profile list
 
-Every profile: workspace, Slack user, session state
+Every profile's state on LinkedIn, X, Reddit, HN, Slack, Bluesky and GitHub, in the words of the plain blowhorn profile status table (for example valid 09:30, expired 09:32, unchecked, unknown, busy, or - when the platform is not set up), in one call. It reads the recorded states and never checks a session live. For one profile's Slack workspaces and sessions, use profile status with one `--profile`.
 
 ```text
 blowhorn-axi profile list [-h] [--offline]
@@ -171,20 +171,19 @@ blowhorn-axi profile list [-h] [--offline]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--offline` | boolean | `false` | Skip auth.test; session reads unchecked |
+| `--offline` | boolean | `false` | Never check a session live. The list never does, so this changes nothing; it is kept so the flag means the same on profile list and profile status |
 
 Examples:
 
 ```bash
 blowhorn-axi profile list
-blowhorn-axi profile list --offline
 ```
 
 Output: text.
 
 ## blowhorn-axi profile status
 
-One profile: its Slack credential and each workspace's session
+With one `--profile`: that profile's Slack credential and each workspace's session, checked live unless `--offline` (`--full` lists every workspace, not the first five). With no `--profile`, or several (`--profile` a,b), every named profile's state on each platform, as profile list shows it, in one call.
 
 ```text
 blowhorn-axi profile status [-h] [--profile PROFILE] [--offline] [--full]
@@ -192,15 +191,17 @@ blowhorn-axi profile status [-h] [--profile PROFILE] [--offline] [--full]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--profile` | string, repeatable |  | The profile to show |
-| `--offline` | boolean | `false` | Skip auth.test; session reads unchecked |
-| `--full` | boolean | `false` | List every workspace, not the first five |
+| `--profile` | string, repeatable |  | The profile to show (one name for its Slack sessions), or several, comma-separated or repeated, for each one's state on every platform; leave it out for every profile |
+| `--offline` | boolean | `false` | With one `--profile`, skip the live Slack check (auth.test); sessions read unchecked |
+| `--full` | boolean | `false` | With one `--profile`, list every workspace, not the first five |
 
 Examples:
 
 ```bash
 blowhorn-axi profile status --profile work
 blowhorn-axi profile status --profile work --full
+blowhorn-axi profile status
+blowhorn-axi profile status --profile work,brand
 ```
 
 Output: text.
@@ -210,15 +211,15 @@ Output: text.
 List a profile's social accounts, or map (`--map`), unmap (`--unmap`) or record the page of (`--page`) one. Mapping and unmapping need `--confirm`; without it the change is only previewed. `--unmap` leaves the connection itself intact.
 
 ```text
-blowhorn-axi profile accounts [-h] [--name NAME] [--map MAP_CONNECTION] [--unmap UNMAP_CONNECTION] [--page ACCOUNT_PAGE] [--profile PROFILE] [--confirm] [--dry-run]
+blowhorn-axi profile accounts [-h] [--name NAME] [--map MAP_CONNECTION] [--unmap UNMAP_CONNECTION] [--page ACCOUNT_PAGE] [--profile PROFILE] [--confirm] [--dry-run] [NAME]
 ```
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--name` | string |  | Profile name |
+| `--name` | string |  | Profile name, given as `--name` NAME or as the one positional word (profile accounts work) |
 | `--map` | string |  | Map this connection id to the profile, replacing its account on that platform |
 | `--unmap` | string |  | Unmap this connection id from the profile; the connection is left intact |
-| `--page` | string |  | Record this account page (x.com/&lt;handle&gt;, linkedin.com/in/&lt;name&gt;, github.com/&lt;login&gt;, reddit.com/user/&lt;name&gt; or bsky.app/profile/&lt;handle&gt;) on the account mapped for its platform |
+| `--page` | string |  | Record this account page (x.com/&lt;handle&gt;, linkedin.com/in/&lt;name&gt;, github.com/&lt;login&gt;, reddit.com/user/&lt;name&gt;, bsky.app/profile/&lt;handle&gt;, youtube.com/channel/&lt;channel id&gt; or youtube.com/@&lt;handle&gt;) on the account mapped for its platform |
 | `--profile` | string |  | Profile context (name, comma-delimited names, or `all` alias for all profiles) |
 | `--confirm` | boolean | `false` | Apply `--map`, `--unmap` or `--page`; without it the change is only previewed |
 | `--dry-run` | boolean | `false` | Simulate execution without making changes |
@@ -226,7 +227,7 @@ blowhorn-axi profile accounts [-h] [--name NAME] [--map MAP_CONNECTION] [--unmap
 Examples:
 
 ```bash
-blowhorn-axi profile accounts --name work
+blowhorn-axi profile accounts work
 blowhorn-axi profile accounts --name work --map conn_123
 ```
 
@@ -254,7 +255,7 @@ blowhorn-axi profile auth [-h] [--all] [--workspace WORKSPACE] [--mode MODE] [--
 | `--mode` | string |  | Slack only: `session` (default) captures xoxc/d via browser; `paste` prompts for a User OAuth Token (xoxp-…) - requires app install. |
 | `--handle` | string |  | Bluesky only, one named profile: the handle to log in as (alice.bsky.social; a leading @ is dropped). Stored with the app password only when Bluesky accepts the login; omit it to use the stored handle |
 | `--app-password-stdin` | boolean | `false` | Bluesky only, one named profile: read the app password from the first line of stdin, so it never reaches argv, the daily log or a prompt. A blank line is refused and nothing is written |
-| `--revoke` | boolean | `false` | YouTube only, one named profile: take the Data API consent back instead of giving it. Revokes the refresh token at Google, then deletes that profile's stored YouTube readings and clears `YT_OAUTH_REFRESH_TOKEN` and `YT_OAUTH_SCOPES`; the OAuth client stays. With no consent held nothing is sent to Google and the readings are still deleted, so running it twice is harmless |
+| `--revoke` | boolean | `false` | GitHub or YouTube, one named profile. GitHub: disconnect, deleting the stored token, refresh token, expiry dates and username, and printing the page where you take the Blowhorn app's access back at GitHub (https://github.com/settings/applications). YouTube: take the Data API consent back instead of giving it. Revokes the refresh token at Google, then deletes that profile's stored YouTube readings and clears `YT_OAUTH_REFRESH_TOKEN` and `YT_OAUTH_SCOPES`; the OAuth client stays. With no consent held nothing is sent to Google and the readings are still deleted, so running it twice is harmless |
 | `--profile` | string |  | Profile context (name, comma-delimited names, or `all` alias for all profiles) |
 | `--confirm` | boolean | `false` | Actually refresh; without it nothing changes |
 | `--dry-run` | boolean | `false` | Simulate execution without making changes |
@@ -2085,7 +2086,7 @@ Output: text.
 
 ## blowhorn-axi diagnostics bundle
 
-Collect a private, redacted support package locally. Nothing is uploaded. Read only the log root you name (or one scoped folder in it), never other accounts or browser profiles. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
+Collect a private, redacted support package locally. Nothing is uploaded. Read the log root you name (or one scoped folder in it), which Chrome profiles have the extension, and Chrome's version, never browsing data. Signed in, also read your organization's profile list to say which Chrome profiles are paired. Needs `--confirm`; without it nothing is written and blowhorn is not called, because the child has no `--dry-run`.
 
 ```text
 blowhorn-axi diagnostics bundle [-h] [--output OUTPUT] [--log-dir LOG_DIR] [--confirm] [--dry-run]
@@ -2094,7 +2095,7 @@ blowhorn-axi diagnostics bundle [-h] [--output OUTPUT] [--log-dir LOG_DIR] [--co
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--output` | string |  | New private directory to create; it must not already exist |
-| `--log-dir` | string |  | Log root to read (or one scoped folder in it); no other accounts or browser profiles are read |
+| `--log-dir` | string |  | The log root to inspect (or one scoped folder in it); the error log and tee files are read from the scoped folder the log layout resolves |
 | `--confirm` | boolean | `false` | Write the private support package; without it nothing is written |
 | `--dry-run` | boolean | `false` | Nothing is written and blowhorn is not called |
 

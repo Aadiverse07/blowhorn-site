@@ -14,6 +14,11 @@ Blowhorn works on GitHub.
 
 <!-- END generated opening -->
 
+Connect it with `blowhorn profile auth --platform github` (a one-time code you
+enter on github.com, nothing to paste) or paste a token; a connected token
+renews itself and a pasted one is never renewed. See
+[Sign a profile in to each platform](/docs/how-to/set-up/platform-accounts/#github).
+
 Follows accounts with `blowhorn follow` and lists an audience with
 `blowhorn source --platform github --repo`. GitHub shows the stargazers and
 watchers lists only to a repository's admins and collaborators; see

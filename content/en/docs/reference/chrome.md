@@ -232,7 +232,8 @@ How the run reaches Chrome once the mapping holds:
   scheduled `cdp` pass pays that interrupt once per profile too. That
   tab is Blowhorn's own, so Blowhorn keeps it visible to the page with
   focus emulation, and a `cdp` run on a locked Mac clicks and types at
-  its usual pace.
+  its usual pace. If a control is hidden inside a scrollable panel,
+  Blowhorn lets Chrome bring it into view in that panel.
 - Launch (`persistent`): the run launches Blowhorn's own Chrome from
   the automation directory, in a normal window placed off to the side
   (2500,60), never minimized and never hidden, with the previous app
@@ -313,7 +314,7 @@ and given as `code` beside `error` in a `--json` answer:
 Codes 1011 to 1014 and 1018 come with the same sentence a terminal has always shown
 (it names the `blowhorn chrome` command that mends the mapping), and the
 desktop app shows its own words instead of that sentence: for 1011 to 1013
-and 1018, with a button (**Choose a Chrome profile**, **Use this Chrome profile**
+and 1018, with a button (**Choose a Google Chrome profile**, **Use this Google Chrome profile**
 or **Confirm**); for 1014, asking you to open Google Chrome once and try again.
 For 1004, 1005 and 1017 the app offers **Add the Blowhorn extension**, which opens the
 extension's Chrome Web Store page in that one Chrome profile (or turns it on there). It also
@@ -534,7 +535,7 @@ An open side panel changes by itself, with no click or reopen. When you
 sign in or out or switch organization, or when the Blowhorn app finishes
 setup or records which Blowhorn profile this Chrome profile is mapped to,
 the native host tells the extension within a few seconds and the panel's
-**This Chrome profile** section and the toolbar button follow. A mapping
+**This Google Chrome profile** section and the toolbar button follow. A mapping
 made only from the command line reaches the panel after the app next
 reads the mappings.
 
@@ -690,14 +691,23 @@ the same way:
 
 Either way nothing takes focus, your selected tab stays selected, and focus
 emulation is on as the extension mode says. The window is never minimized,
-placed off screen or opened as a popup. On a Mac a background tab reads its
-window's outer size as 0 x 0 (a Chrome behavior), which a page can notice;
-the selected tab of its own window can read a real size. `side_tab` stays the
-default.
+placed off screen or opened as a popup.
+
+On a Mac a background tab reads its window's outer size as 0 x 0 (a Chrome
+behavior), which a page can notice; the selected tab of its own window can read
+a real size. Chrome draws no frames for a background tab and hands it pointer
+moves and scrolls only at a frame. So while Blowhorn moves the pointer or
+scrolls there, the extension asks Chrome for a screencast of the tab, which
+makes it draw. Nothing is selected or shown, and the frames are not kept.
+
+`side_tab` stays the default.
 
 In every setting a run's end closes Blowhorn's tab and its tab group, whether the
-run finished, failed or was stopped; it waits while you are looking at that tab,
-and never closes your own tabs or the profile's last tab (see
+run finished, failed or was stopped. That includes a tab Blowhorn opened earlier
+and left for a fresh one, because a sign-in took it to another site or it was no
+longer where the setting puts it (a split you closed, say). The close waits while
+you are looking at that tab, and never closes your own tabs or the profile's last
+tab (see
 [Choose where Blowhorn works in Chrome](/docs/how-to/settings/where-blowhorn-works/)).
 
 **Keep that edge showing.** On a Mac, `own_window` reads a real size only
@@ -1369,7 +1379,9 @@ shows it as one note beside the account on Profiles and on the Browser tab
 switching the account on again: a connection made another way never re-enables
 an account a person turned off.
 Omitting `in_use` applies only the attached activities, as
-an older document does. `chrome discover` reports `in_use` on the profile
+an older document does: an attached platform is marked in use and any
+recorded not-in-use skip for it clears, while an unattached row in such
+a document is left as it was recorded. `chrome discover` reports `in_use` on the profile
 and on each platform, so the next confirm screen can start a recorded
 choice unchecked.
 

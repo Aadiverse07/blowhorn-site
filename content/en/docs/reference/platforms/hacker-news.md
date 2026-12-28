@@ -38,6 +38,26 @@ The limits Blowhorn knows for Hacker News.
 
 {{< supported-actions "hacker-news" >}}
 
+## Points, comments and replies
+
+`blowhorn analytics --platform hn --profile <name>` reads the stories and comments
+Blowhorn sent from that profile (the item addresses recorded as their Promotion Links)
+through Hacker News's official read API (`hacker-news.firebaseio.com/v0`). It needs no
+sign-in and opens no browser; it uses only the profile's `HN_USERNAME`.
+
+| Item | What is recorded, once a day |
+|---|---|
+| A story | Points (the score) and comments (the API's `descendants`) |
+| A comment | Replies, counting its children that are neither deleted nor dead; its likes stay empty |
+
+An item is recorded only when the API names the profile's own account as its author:
+a link that Hacker News redirected onto somebody else's story, and a comment's thread
+link that is not your own item, are skipped and said. A deleted or dead item gives no
+reading, and an item the API cannot answer is counted as not read; a figure the API
+leaves out is empty, never zero. Hacker News offers no followers, and karma is never
+shown as followers. Daily figures are the difference between two readings, marked
+derived.
+
 ## Hacker News submissions and comments
 
 A link activity needs the URL; a text post needs the title and text. An activity

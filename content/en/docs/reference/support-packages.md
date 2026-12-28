@@ -34,13 +34,24 @@ blowhorn diagnostics bundle --log-dir ./data/logs --output ./support-review --js
 blowhorn diagnostics bundle-preview --file ./support-review/support.tgz --json
 ```
 
-The preview shows every included JSON file and the whole archive's SHA256. Review all of it.
-No network request is made by either command. Missing components are listed explicitly.
+The preview shows every included JSON file and the whole archive's SHA256. Review all of it. Neither
+command uploads anything, and `bundle-preview` makes no network request. `bundle` makes one kind of
+request, only when you are signed in and a Chrome profile is found: it reads your organization's
+profile list from your Blowhorn account, to say which Chrome profiles are paired. It waits at most 5
+seconds for that, and signed out or offline the package is made without it. Missing components are
+listed explicitly.
+
 The package includes OS/version/architecture, known component versions, bounded service state,
-registered error codes from recent log tails (the engine ends each plain-text error line with its code, such as `schedule tick: error: store unavailable (blowhorn-engine-1016)`), and reduced existing
-failure records. App version is read from the desktop's engine record when available. Extension
-version is unavailable unless the shared collector's caller supplies it; the collector never mistakes
-the source extension manifest for an installed extension version.
+registered error codes from recent log tails (the engine ends each plain-text error line with its
+code, such as `schedule tick: error: store unavailable (blowhorn-engine-1016)`), and reduced
+existing failure records.
+
+App version is read from the desktop's engine record when available. Extension version is the
+installed version the Chrome profiles report: the one version the enabled profiles agree on, or the
+disabled profiles' when none is enabled. Profiles running different versions have no single version
+to name, so the manifest lists `extension: multiple-versions` and the environment file carries each
+profile's version; with no installed version anywhere it is `unavailable`. The collector never
+mistakes the source extension manifest for an installed extension version.
 
 The environment file also lists each Google Chrome profile directory (`Default`, `Profile N`) with
 whether the Blowhorn extension is installed and enabled there and at what version, read from that
@@ -49,6 +60,27 @@ entries only: never display names, account emails, cookies, history, bookmarks, 
 extension storage. A profile whose extension entry is missing carries a reason. If a recognized
 profile directory has no Preferences file for the extension reader, its extension status is listed
 as unknown rather than leaving the profile out.
+
+Each listed profile also says whether it is `paired`, meaning this computer maps it to a live
+profile of the organization you are signed in to:
+
+| `paired` | Meaning |
+|---|---|
+| `true` | This computer maps the Chrome profile to one of the organization's profiles. |
+| `false` | The organization's profiles were read, and this computer maps none of them to it. |
+| `null` | It could not be checked. The manifest lists `chromeProfiles.paired` as missing, with `signed-out`, `roster-unavailable` (your Blowhorn account could not be read in time) or `mappings-unreadable`. |
+
+Only that one value is included: never the name or id of the Blowhorn profile, the organization or
+any account.
+
+The file's `chrome` entry describes Google Chrome itself:
+
+| Field | Value |
+|---|---|
+| `version` | The installed Google Chrome's version, read from the application and not from your Chrome data. Chrome is never started to ask it. `null` when it cannot be read, and the manifest then lists `chrome` as missing: `not-installed`, or `version-unavailable` (always the case on Linux, where the installed files do not name it to the collector). |
+| `channel` | `stable` when the profiles were read from stable Chrome's own folder. `custom-data-directory` when `BLOWHORN_CHROME_DATA_DIR` names another folder. `null` when there was no folder to read. |
+
+Beta, Dev and Canary folders are not looked for.
 
 When the Chrome extension has run, the package also holds `activity.json`, an optional sixth file
 under the same `blowhorn.support-bundle/v1` schema. The extension keeps a content-free activity log
@@ -127,8 +159,10 @@ blowhorn diagnostics case-send --state-file ./support-review/case.json \
 The prepared request then holds no `packageSha256`, and the answer prints no `sha256`. `case-send`
 creates the case, uploads nothing, and prints the case id. `--file` and `--approve-sha256` come
 together or not at all, and a checksum offered for a case that has no package is refused. The
-case reaches the team as pending, like any case whose private issue is still being filed. The app
-version is not part of a package-less case, because no package carries it.
+case reaches the team as pending, like any case whose private issue is still being filed. Every
+prepared request, with or without a package, carries `appVersion`, the version the app reports, so
+the team sees which build sent a case that has no package; a version that cannot be read is left
+out and the case is still sent.
 
 ## Send only after approval
 

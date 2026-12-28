@@ -24,7 +24,7 @@ reads "Blowhorn's work shows here." The bar at the bottom is always there, in
 the same order: **Stop**, **Pause**, and **Take over**. With nothing running,
 **Stop** and **Pause** are disabled and the right-hand button reads **New
 activity**. Click it to start an activity for the page you are on; **Back**
-returns to **Standing by**. Below the run, **This Chrome profile** shows whether
+returns to **Standing by**. Below the run, **This Google Chrome profile** shows whether
 this profile is linked and ready, as the toolbar button did before (see
 [Install the Chrome extension](/docs/how-to/set-up/install-the-chrome-extension/#check-it-from-the-toolbar)).
 
@@ -93,10 +93,14 @@ You can also sign in in the yellow tab without opening the panel, as before:
 Blowhorn notices when you are done.
 
 You can take over at any time, not only when Blowhorn asks, and give back the
-same way. Dragging the Blowhorn tab out of the Blowhorn tab group, into another
-group or into a window of its own, is a take over too: the panel reads **You
-have control** and **Give back** hands the tab back. The tab stays where you
-put it, and Blowhorn carries on in it outside the group. While you have the tab, Blowhorn holds no debugger connection to it,
+same way. Dragging the Blowhorn tab out of the Blowhorn tab group, into
+another group or into a window of its own, is a take over too: the panel reads
+**You have control** and **Give back** hands the tab back.
+
+The tab stays where you put it, and Blowhorn carries on in it outside the
+group. A group of yours that you drag the tab into stays as you made it:
+Blowhorn never renames, recolors, collapses or empties it, even one you titled
+Blowhorn. While you have the tab, Blowhorn holds no debugger connection to it,
 so Chrome's debugging bar goes away within a few seconds.
 
 ## When you press Cancel on Chrome's debugging bar
