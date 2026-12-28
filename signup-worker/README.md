@@ -31,7 +31,11 @@ is no Turnstile in this Worker today.
 that budget is used, new submissions receive 429 and store nothing. An
 identical retry of an existing submission still succeeds without spending
 another hourly slot. All requests continue to count toward the per-minute
-limit.
+limit, except `/api/unsubscribe` requests that carry a token matching a
+subscription: mail providers send one-click unsubscribes for many people from
+shared addresses, so those requests bypass the limit. Requests with a missing
+or unknown token are limited like any other. If the token lookup fails, the
+Worker returns 500 without consulting the limit or changing the subscription.
 
 The send never fails or slows the signup. The visitor gets the same 200 JSON
 or 303 redirect whether the email is sent, fails, throws or is skipped. It

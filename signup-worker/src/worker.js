@@ -789,25 +789,49 @@ export function createHandler(db, options = {}) {
       });
     }
 
-    // Per-IP rate limit, Tells shape (30 req/min), backed by D1.
-    try {
-      const window = Math.floor(Date.now() / 60000);
-      const count = await db.rateHit(clientIp(request), window);
-      if (count > RATE_LIMIT_PER_MINUTE) {
-        if (isUnsubscribeGet || isUnsubscribePost) {
-          return pageResponse(request, 429, 'Too many requests', 'Too many requests. Try again shortly.');
+    // Unsubscribe links are looked up before the rate limit. Mail providers send
+    // one-click requests for many subscribers from shared addresses, so a
+    // request with a real token is never limited.
+    let token = '';
+    let subscription = null;
+    let tooLarge = false;
+    if (isUnsubscribeGet || isUnsubscribePost) {
+      token = url.searchParams.get('token') || '';
+      if (!token && isUnsubscribePost) {
+        const fields = await readFields(request);
+        tooLarge = Boolean(fields && fields.tooLarge);
+        if (fields && typeof fields.token === 'string') token = fields.token.trim();
+      }
+      if (token && TOKEN_RE.test(token)) {
+        try {
+          subscription = await db.getByToken(token);
+        } catch {
+          // Answered before the limit: a failed lookup must not read as a 429.
+          return pageResponse(request, 500, 'Something went wrong', 'Something went wrong. Try again shortly.');
         }
-        return fail(request, 429, 'Too many requests. Try again shortly.', null);
       }
-    } catch {
-      if (isUnsubscribeGet) {
-        return pageResponse(request, 500, 'Something went wrong', 'Something went wrong. Try again shortly.');
+    }
+
+    // Per-IP rate limit, Tells shape (30 req/min), backed by D1.
+    if (!subscription) {
+      try {
+        const window = Math.floor(Date.now() / 60000);
+        const count = await db.rateHit(clientIp(request), window);
+        if (count > RATE_LIMIT_PER_MINUTE) {
+          if (isUnsubscribeGet || isUnsubscribePost) {
+            return pageResponse(request, 429, 'Too many requests', 'Too many requests. Try again shortly.');
+          }
+          return fail(request, 429, 'Too many requests. Try again shortly.', null);
+        }
+      } catch {
+        if (isUnsubscribeGet) {
+          return pageResponse(request, 500, 'Something went wrong', 'Something went wrong. Try again shortly.');
+        }
+        return fail(request, 500, 'Something went wrong.', null);
       }
-      return fail(request, 500, 'Something went wrong.', null);
     }
 
     if (isUnsubscribeGet) {
-      const token = url.searchParams.get('token') || '';
       if (!token || !TOKEN_RE.test(token)) {
         return pageResponse(
           request,
@@ -816,26 +840,21 @@ export function createHandler(db, options = {}) {
           'This unsubscribe link is missing its key. Use the link from the email you got.',
         );
       }
-      try {
-        const row = await db.getByToken(token);
-        if (!row) {
-          return pageResponse(
-            request,
-            404,
-            'Unsubscribe link not recognized',
-            'No subscription matches this link. It may be from an older email, or the link may be incomplete.',
-          );
-        }
-        if (row.unsubscribed_at) {
-          return pageResponse(
-            request,
-            200,
-            'Unsubscribed',
-            'You are unsubscribed. You will get no more emails from this subscription.',
-          );
-        }
-      } catch {
-        return pageResponse(request, 500, 'Something went wrong', 'Something went wrong. Try again shortly.');
+      if (!subscription) {
+        return pageResponse(
+          request,
+          404,
+          'Unsubscribe link not recognized',
+          'No subscription matches this link. It may be from an older email, or the link may be incomplete.',
+        );
+      }
+      if (subscription.unsubscribed_at) {
+        return pageResponse(
+          request,
+          200,
+          'Unsubscribed',
+          'You are unsubscribed. You will get no more emails from this subscription.',
+        );
       }
 
       // Safety: direct interpolation of token into HTML is safe because it is strictly validated by TOKEN_RE above.
@@ -848,15 +867,8 @@ export function createHandler(db, options = {}) {
     }
 
     if (isUnsubscribePost) {
-      let token = url.searchParams.get('token') || '';
-      if (!token) {
-        const fields = await readFields(request);
-        if (fields && fields.tooLarge) {
-          return fail(request, 413, 'Payload too large.', null);
-        }
-        if (fields && typeof fields.token === 'string') {
-          token = fields.token.trim();
-        }
+      if (tooLarge) {
+        return fail(request, 413, 'Payload too large.', null);
       }
       if (!token || !TOKEN_RE.test(token)) {
         return pageResponse(
@@ -866,17 +878,16 @@ export function createHandler(db, options = {}) {
           'This unsubscribe link is missing its key. Use the link from the email you got.',
         );
       }
+      if (!subscription) {
+        return pageResponse(
+          request,
+          404,
+          'Unsubscribe link not recognized',
+          'No subscription matches this link. It may be from an older email, or the link may be incomplete.',
+        );
+      }
       try {
-        const row = await db.getByToken(token);
-        if (!row) {
-          return pageResponse(
-            request,
-            404,
-            'Unsubscribe link not recognized',
-            'No subscription matches this link. It may be from an older email, or the link may be incomplete.',
-          );
-        }
-        if (!row.unsubscribed_at) await db.markUnsubscribed(token);
+        if (!subscription.unsubscribed_at) await db.markUnsubscribed(token);
       } catch {
         return pageResponse(request, 500, 'Something went wrong', 'Something went wrong. Try again shortly.');
       }

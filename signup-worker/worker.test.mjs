@@ -232,6 +232,58 @@ test('31st request in a minute is rate limited', async () => {
   assert.equal(last.status, 429);
 });
 
+const ONE_CLICK = { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'cf-connecting-ip': '203.0.113.8' }, body: 'List-Unsubscribe=One-Click' };
+const unsubscribeUrl = (token) => `https://api.blowhorn.ai/api/unsubscribe?token=${token}`;
+
+async function seedSignups(db, count) {
+  const tokens = Array.from({ length: count }, (_, i) => `token-${i}`);
+  for (const [i, token] of tokens.entries()) {
+    await db.insertSignup({ email: `u${i}@b.co`, kind: 'newsletter', topic: null, remark: '', token, created_at: '2026-01-01T00:00:00.000Z', source_page: '' });
+  }
+  return tokens;
+}
+
+test('valid unsubscribes from one address are not rate limited', async () => {
+  const db = fakeDb();
+  const handle = createHandler(db);
+  const tokens = await seedSignups(db, 31);
+  for (const token of tokens) {
+    assert.equal((await handle(new Request(unsubscribeUrl(token), ONE_CLICK))).status, 200);
+  }
+  assert.ok([...db.rows.values()].every((row) => row.unsubscribed_at));
+  assert.equal(db.hits.size, 0, 'a valid link spends none of the address budget');
+});
+
+test('a valid unsubscribe works after its address used up the limit', async () => {
+  const db = fakeDb();
+  const handle = createHandler(db);
+  const [token] = await seedSignups(db, 1);
+  for (let i = 0; i < 31; i++) await handle(new Request(unsubscribeUrl('nope'), ONE_CLICK));
+  const confirm = await handle(new Request(unsubscribeUrl(token), { headers: { 'cf-connecting-ip': '203.0.113.8' } }));
+  assert.equal(confirm.status, 200);
+  const res = await handle(formPost('/api/unsubscribe', { token }));
+  assert.equal(res.status, 200);
+});
+
+test('unrecognized and missing tokens stay rate limited', async () => {
+  for (const url of [unsubscribeUrl('nope'), 'https://api.blowhorn.ai/api/unsubscribe']) {
+    const handle = createHandler(fakeDb());
+    let last;
+    for (let i = 0; i < 31; i++) last = await handle(new Request(url, ONE_CLICK));
+    assert.equal(last.status, 429);
+  }
+});
+
+test('a failed token lookup answers 500, not 429, even past the limit', async () => {
+  const db = fakeDb();
+  const handle = createHandler(db);
+  for (let i = 0; i < 31; i++) await handle(new Request(unsubscribeUrl('nope'), ONE_CLICK));
+  db.getByToken = async () => { throw new Error('D1 connection failure'); };
+  for (const init of [ONE_CLICK, { headers: ONE_CLICK.headers }]) {
+    assert.equal((await handle(new Request(unsubscribeUrl('token-0'), init))).status, 500);
+  }
+});
+
 test('unknown paths are 404 without touching the store', async () => {
   const db = fakeDb();
   const res = await createHandler(db)(new Request('https://api.blowhorn.ai/api/nope'));
