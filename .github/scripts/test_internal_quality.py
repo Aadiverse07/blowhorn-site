@@ -94,8 +94,6 @@ class DashboardTest(unittest.TestCase):
         self.assertIn("Failing now (0)", overview)
         self.assertIn("No longer run", overview)
         self.assertIn("❌", (tmp / "out/targets/core/index.md").read_text("utf-8"))
-        # A verdict filed before runs carried master_seq expires the same way.
-        self.assertIn("Failing now (0)", self.overview(self.run_doc("2026-12-01T00:00:00Z", "fail"), self.without_it()))
 
     def test_a_run_that_is_not_proof_keeps_the_case_failing(self):
         failed = self.master_run("2026-12-01T00:00:00Z", "fail", 5)
@@ -108,6 +106,31 @@ class DashboardTest(unittest.TestCase):
                       self.without_it(seq=4),  # an older commit, run later
                       self.without_it(at="2026-12-01T00:00:00Z", seq=6)):  # the same second
             self.assertIn("Failing now (1)", self.overview(failed, later), later)
+
+    def test_a_failure_with_no_position_is_not_dropped_by_a_later_run_of_an_older_commit(self):
+        newer_commit = self.run_doc("2026-12-01T00:00:00Z", "fail")  # filed before runs carried master_seq
+        older_commit_rerun = self.without_it(seq=1)
+        self.assertIn("Failing now (1)", self.overview(newer_commit, older_commit_rerun))
+
+    def test_filed_results_are_placed_so_their_order_is_known(self):
+        data = Path(tempfile.mkdtemp())
+        master = {"a" * 40: 1, "b" * 40: 2}
+        for name, commit in (("newer", "b"), ("older", "a"), ("head", "c")):
+            pack(data / f"runs/2026-12/{name}.json.gz", {**self.run_doc("2026-12-01T00:00:00Z", "fail"), "commit": commit * 40})
+        pack(data / "runs/2026-12/gate.json.gz", {**self.run_doc("2026-12-01T00:00:00Z", "fail"), "suite": "gate"})
+
+        def read(name):
+            return json.loads(gzip.decompress((data / f"runs/2026-12/{name}.json.gz").read_bytes()))
+
+        self.assertFalse(collect.place_filed(data, {}))  # a shallow clone places nothing
+        self.assertTrue(collect.place_filed(data, master))
+        self.assertEqual((read("newer")["master_seq"], read("older")["master_seq"]), (2, 1))
+        self.assertIs(read("head")["on_master"], False)
+        self.assertNotIn("master_seq", read("gate"))
+        self.assertFalse(collect.place_filed(data, master))
+        # A commit the clone had not fetched yet is put back once it is on the line.
+        self.assertTrue(collect.place_filed(data, {**master, "c" * 40: 3}))
+        self.assertEqual((read("head")["master_seq"], "on_master" in read("head")), (3, False))
 
     def test_a_pass_keeps_a_failure_another_suite_reported(self):
         first = self.master_run("2026-12-01T00:00:00Z", "pass", 1)

@@ -132,8 +132,9 @@ class Model:
             if expires(run, names):
                 for key in reported[(platform, suite)] - names:
                     by = source.get((key, platform))
-                    # Only this suite's own verdict, from an earlier time and no later commit.
-                    if by and by[0] == suite and by[1] < run["at"] and (by[2] or 0) <= run["master_seq"]:
+                    # Only this suite's own verdict, from an earlier time and a commit known to be no later.
+                    # A source with no position cannot be ordered, so its verdict stays.
+                    if by and by[0] == suite and by[1] < run["at"] and by[2] is not None and by[2] <= run["master_seq"]:
                         self.current[key].pop(platform, None)
                         del source[(key, platform)]
             reported[(platform, suite)] |= names
