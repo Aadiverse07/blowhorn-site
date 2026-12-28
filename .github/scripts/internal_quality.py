@@ -90,6 +90,19 @@ def load(results: Path) -> tuple[list[dict], dict, list[dict], list[str]]:
     return runs, read("catalog.json.gz", {"suites": {}, "about": {}}), read("gate.json.gz", []), problems
 
 
+def expires(run: dict, names: set) -> bool:
+    """Whether a run is proof that a case it leaves out is gone.
+
+    It has to be a passed full run (a gate run covers only what a change needs) of a commit the collector
+    found on master's own line (``master_seq``; CI also runs pull request heads, and says nothing about
+    them), with every case its totals count actually listed.
+    """
+    counts = run.get("counts", {})
+    total = sum(counts.get(k, 0) for k in ("passed", "failed", "ignored"))
+    return (run.get("suite", "cargo-test") != "gate" and run.get("result") == "passed"
+            and isinstance(run.get("master_seq"), int) and bool(names) and len(run.get("cases", [])) == total)
+
+
 class Model:
     def __init__(self, runs: list[dict], catalog: dict):
         self.runs = runs
@@ -101,7 +114,8 @@ class Model:
         self.current: dict = defaultdict(dict)
         # (target, platform) pairs that have had a master result, so a removed one is not called branch-only
         self.on_master: set = set()
-        reported: dict = defaultdict(set)  # (platform, suite) -> (target, case) with a verdict from it
+        reported: dict = defaultdict(set)  # (platform, suite) -> (target, case) its master runs listed
+        source: dict = {}  # (key, platform) -> (suite, at, master_seq) of the run behind the current verdict
         for run in runs:
             platform, suite = run["platform"], run.get("suite", "cargo-test")
             master = run.get("on_master", True)
@@ -112,14 +126,16 @@ class Model:
                 if master:
                     self.current[(target, name)][platform] = outcome
                     self.on_master.add((target, platform))
+                    source[((target, name), platform)] = (suite, run["at"], run.get("master_seq"))
             if not master:
                 continue
-            # A passed full run lists every case its suite still has there, so one it leaves out is gone.
-            # A gate run covers only what a change needs, and a failed run may stop early: neither expires.
-            if suite != "gate" and run["result"] == "passed" and names:
+            if expires(run, names):
                 for key in reported[(platform, suite)] - names:
-                    self.current[key].pop(platform, None)
-                reported[(platform, suite)] = set()
+                    by = source.get((key, platform))
+                    # Only this suite's own verdict, from an earlier time and no later commit.
+                    if by and by[0] == suite and by[1] < run["at"] and (by[2] or 0) <= run["master_seq"]:
+                        self.current[key].pop(platform, None)
+                        del source[(key, platform)]
             reported[(platform, suite)] |= names
 
     def info(self, key: tuple[str, str]) -> tuple[str, str]:
@@ -244,7 +260,7 @@ def build(results: Path, product: Path, out: Path, assets: Path, now: datetime |
              "and both start on their own for a new product tip. A maintainer's machine files new results every 30 minutes. "
              "A recording merge-gate run (`make tests-suites-run RECORD=1`) on any machine, Macs included, adds its cases too. "
              "Branch runs show in case history but never under Failing now. Bare `make` or `cargo test` runs are not recorded. "
-             "A case that a later passed master run of the same suite and platform leaves out keeps its history but no longer counts. "
+             "A case that a later passed run of the same suite and platform, on a commit of master, leaves out keeps its history but no longer counts. "
              "Windows covers only the crates the Windows build ships, and no desktop app tests.\n")
     if problems:
         body += "\n## Data problems\n\n" + "".join(f"- {code(p)} could not be read.\n" for p in problems)

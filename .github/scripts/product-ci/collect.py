@@ -91,6 +91,12 @@ def describe(catalog: dict, index: dict, body: dict) -> None:
             catalog["about"][f"{target}::{case}"] = found
 
 
+def master_line(product: Path) -> dict[str, int]:
+    """Commit -> position on master's first-parent line. A merged pull request's head is not on it."""
+    line = run("git", "rev-list", "--first-parent", "origin/master", cwd=product).decode().split()
+    return {sha: len(line) - i for i, sha in enumerate(line)}
+
+
 def gate_rows(product: Path, ref: str) -> list[dict]:
     names = run("git", "ls-tree", "-r", "--name-only", ref, "internal/quality/gate-results",
                 "internal/quality/gate-results.jsonl", cwd=product).decode().split()
@@ -149,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     catalog_file = args.data / "catalog.json.gz"
     catalog = json.loads(gzip.decompress(catalog_file.read_bytes())) if catalog_file.exists() else {"about": {}}
     added = 0
+    master = master_line(args.product)
     for line in listed:
         ident, name, run_id = line.split("\t")
         if not ARTIFACTS.match(name) or ident in seen:
@@ -160,6 +167,9 @@ def main(argv: list[str] | None = None) -> int:
         if not re.fullmatch(r"[0-9a-f]{40}", body["commit"]):
             raise SystemExit("collect: a result document names no commit")
         desktop = body.get("suite") == "desktop-tests"
+        body.pop("master_seq", None)  # only this clone's history says so
+        if body["commit"] in master:
+            body["master_seq"] = master[body["commit"]]
         index = index or test_index(args.product)
         describe(catalog, index, body)
         stamp = body["at"].replace("-", "").replace(":", "")

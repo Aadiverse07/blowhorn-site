@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -77,22 +78,61 @@ class DashboardTest(unittest.TestCase):
         pack(tmp / "results/runs/2026-12/x-macos-gate-a.json.gz", branch)
         self.assertEqual(collect.stale(tmp / "results", datetime(2026, 12, 9, tzinfo=timezone.utc)), [])
 
-    def test_a_case_a_later_passed_run_leaves_out_stops_failing(self):
-        failed = self.run_doc("2026-12-01T00:00:00Z", "fail")
-        later = {**self.run_doc("2026-12-02T00:00:00Z", "pass"), "cases": [["other", "still_here", "pass"]]}
-        tmp = self.build([failed, later])
+    def master_run(self, at, outcome, seq, **more):
+        return {**self.run_doc(at, outcome), "master_seq": seq, **more}
+
+    def without_it(self, at="2026-12-02T00:00:00Z", seq=2, **more):
+        return self.master_run(at, "pass", seq, cases=[["other", "still_here", "pass"]], **more)
+
+    def overview(self, *runs):
+        return (self.build(list(runs)) / "out/_index.md").read_text("utf-8")
+
+    def test_a_case_a_later_passed_master_run_leaves_out_stops_failing(self):
+        failed = self.master_run("2026-12-01T00:00:00Z", "fail", 1)
+        tmp = self.build([failed, self.without_it()])
         overview = (tmp / "out/_index.md").read_text("utf-8")
         self.assertIn("Failing now (0)", overview)
         self.assertIn("No longer run", overview)
         self.assertIn("❌", (tmp / "out/targets/core/index.md").read_text("utf-8"))
+        # A verdict filed before runs carried master_seq expires the same way.
+        self.assertIn("Failing now (0)", self.overview(self.run_doc("2026-12-01T00:00:00Z", "fail"), self.without_it()))
 
-    def test_a_partial_run_that_leaves_a_case_out_keeps_it_failing(self):
-        failed = self.run_doc("2026-12-01T00:00:00Z", "fail")
-        other = {**self.run_doc("2026-12-02T00:00:00Z", "pass"), "cases": [["other", "still_here", "pass"]]}
-        for partial in ({"suite": "gate"}, {"result": "failed"}, {"result": "did-not-run"}, {"on_master": False},
-                        {"suite": "desktop-tests"}, {"platform": "linux"}):
-            overview = (self.build([failed, {**other, **partial}]) / "out/_index.md").read_text("utf-8")
-            self.assertIn("Failing now (1)", overview, partial)
+    def test_a_run_that_is_not_proof_keeps_the_case_failing(self):
+        failed = self.master_run("2026-12-01T00:00:00Z", "fail", 5)
+        unmarked = self.without_it(seq=6)
+        del unmarked["master_seq"]  # what CI writes for a pull request head: no on_master, no position
+        for later in (unmarked, self.without_it(seq=6, suite="gate"), self.without_it(seq=6, result="failed"),
+                      self.without_it(seq=6, result="did-not-run"), self.without_it(seq=6, on_master=False),
+                      self.without_it(seq=6, suite="desktop-tests"), self.without_it(seq=6, platform="linux"),
+                      self.without_it(seq=6, counts={"passed": 2}),  # a case the totals count was not read
+                      self.without_it(seq=4),  # an older commit, run later
+                      self.without_it(at="2026-12-01T00:00:00Z", seq=6)):  # the same second
+            self.assertIn("Failing now (1)", self.overview(failed, later), later)
+
+    def test_a_pass_keeps_a_failure_another_suite_reported(self):
+        first = self.master_run("2026-12-01T00:00:00Z", "pass", 1)
+        gate = self.master_run("2026-12-01T12:00:00Z", "fail", 1, suite="gate", result="failed")
+        self.assertIn("Failing now (1)", self.overview(first, gate, self.without_it()))
+
+    def test_the_collector_counts_a_pull_request_head_as_off_masters_line(self):
+        repo = Path(tempfile.mkdtemp())
+
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                   "-c", "commit.gpgsign=false", *args], cwd=repo, check=True,
+                                  capture_output=True, text=True).stdout.strip()
+
+        git("init", "-q", "-b", "master")
+        git("commit", "-q", "--allow-empty", "-m", "one")
+        git("switch", "-q", "-c", "topic")
+        git("commit", "-q", "--allow-empty", "-m", "head")
+        head = git("rev-parse", "HEAD")
+        git("switch", "-q", "master")
+        git("merge", "-q", "--no-ff", "-m", "merge", "topic")
+        git("update-ref", "refs/remotes/origin/master", "HEAD")
+        line = collect.master_line(repo)
+        self.assertEqual(line[git("rev-parse", "HEAD")], 2)
+        self.assertNotIn(head, line)
 
     def test_no_recorded_run_is_said_not_failed(self):
         tmp = self.build([])
