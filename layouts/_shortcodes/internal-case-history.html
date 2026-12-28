@@ -40,17 +40,17 @@
   const words = { pass: '\u2705 Passed', fail: '\u274c Failed', ignored: '\u23ed\ufe0f Ignored' };
   const rows = found.results.map(([index, outcome]) => [data.runs[index], outcome]);
   rows.sort((a, b) => b[0][0].localeCompare(a[0][0]));
-  for (const [[at, platform, suite, commit, url, linked, onMaster], outcome] of rows) {
+  const workflow = new RegExp(data.run_url);
+  for (const [[at, platform, suite, commit, url, full, onMaster], outcome] of rows) {
     const row = add(body, 'tr');
     add(row, 'td', `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`).style.whiteSpace = 'nowrap';
     add(row, 'td', platform);
     const result = add(row, 'td');
-    if (url.startsWith('https://github.com/')) link(result, url, words[outcome] || outcome);
+    if (workflow.test(url)) link(result, url, words[outcome] || outcome);
     else result.textContent = words[outcome] || outcome;
     const cell = add(row, 'td');
-    const short = commit.slice(0, 10);
-    if (linked) link(cell, `${data.repo}/commit/${commit}`, short);
-    else add(cell, 'code', short);
+    if (/^[0-9a-f]{40}$/.test(full)) link(cell, `${data.repo}/commit/${full}`, commit);
+    else add(cell, 'code', commit);
     if (!onMaster) cell.append(' (branch)');
     add(row, 'td', url ? suite : `${suite}, no workflow run`);
   }

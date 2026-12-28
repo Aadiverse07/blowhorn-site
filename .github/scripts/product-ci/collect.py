@@ -154,33 +154,39 @@ def gate_rows(product: Path, ref: str) -> list[dict]:
     return rows
 
 
-def pushed_commits(data: Path) -> list[str]:
-    """The recorded commits GitHub has, so the dashboard links only those: many local gate runs name
-    commits that were never pushed. Known ones are kept; the rest are asked again, 100 to a query."""
+def pushed_commits(data: Path) -> dict[str, str]:
+    """Recorded commit id -> the full SHA of the commit GitHub has for it. The dashboard links only these:
+    many local gate runs name commits that were never pushed. Known ones are kept; the rest are asked
+    again, 100 to a query. A failed lookup leaves commits unlinked and never stops the collection."""
     recorded = set()
     for file in [data / "gate.json.gz", *data.glob("runs/**/*.json.gz")]:
         try:
             body = json.loads(gzip.decompress(file.read_bytes()))
-            recorded.update(r["commit"][:10] for r in (body if isinstance(body, list) else [body]))
+            recorded.update(r["commit"] for r in (body if isinstance(body, list) else [body]))
         except Exception:  # noqa: BLE001 - the dashboard lists an unreadable file
             pass
-    recorded = {c for c in recorded if re.fullmatch(r"[0-9a-f]{10}", c)}
-    known_file = data / "pushed.json.gz"
-    known = set(json.loads(gzip.decompress(known_file.read_bytes()))) if known_file.exists() else set()
-    asking = sorted(recorded - known)
+    recorded = {c for c in recorded if isinstance(c, str) and re.fullmatch(r"[0-9a-f]{7,40}", c)}
+    try:
+        known = dict(json.loads(gzip.decompress((data / "pushed.json.gz").read_bytes())))
+    except Exception:  # noqa: BLE001 - missing or damaged: ask again
+        known = {}
+    asking = sorted(recorded - set(known))
     owner, name = PRODUCT.split("/")
     for start in range(0, len(asking), 100):
         chunk = asking[start:start + 100]
-        query = "".join(f'c{i}: object(expression: "{c}") {{ __typename }} ' for i, c in enumerate(chunk))
+        query = "".join(f'c{i}: object(expression: "{c}") {{ ... on Commit {{ oid }} }} ' for i, c in enumerate(chunk))
         try:
             answer = json.loads(run("gh", "api", "graphql", "-f",
                                     f'query=query {{ repository(owner: "{owner}", name: "{name}") {{ {query}}} }}'))
             found = answer["data"]["repository"]
-            known.update(c for i, c in enumerate(chunk) if (found[f"c{i}"] or {}).get("__typename") == "Commit")
-        except Exception as error:  # noqa: BLE001 - a commit goes unlinked; the results are still filed
-            print(f"collect: could not check which commits GitHub has: {type(error).__name__}")
+            for i, c in enumerate(chunk):
+                oid = (found[f"c{i}"] or {}).get("oid", "")
+                if re.fullmatch(r"[0-9a-f]{40}", oid) and oid.startswith(c):
+                    known[c] = oid
+        except (Exception, SystemExit) as error:  # run() exits on a failed command
+            print(f"collect: could not check which commits GitHub has: {error}")
             break
-    return sorted(recorded & known)
+    return {c: known[c] for c in sorted(recorded & set(known))}
 
 
 def stale(data: Path, now: datetime) -> list[str]:
