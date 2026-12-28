@@ -1,13 +1,16 @@
 """The quality dashboard builds from recorded runs, and says so when there is nothing."""
 
 import gzip
+import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 import internal_quality
 
@@ -160,6 +163,150 @@ class DashboardTest(unittest.TestCase):
     def test_no_recorded_run_is_said_not_failed(self):
         tmp = self.build([])
         self.assertIn("No run recorded", (tmp / "out/_index.md").read_text("utf-8"))
+
+
+class InboxTest(unittest.TestCase):
+    """Gate runs left on inbox branches reach the data branch, and a branch goes only once its file has."""
+
+    def git(self, cwd, *args) -> str:
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.origin, self.product, self.data = tmp / "origin.git", tmp / "product", tmp / "results"
+        self.git(tmp, "init", "-q", "--bare", "-b", "master", str(self.origin))
+        self.git(tmp, "init", "-q", "-b", "master", str(self.product))
+        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
+            self.git(self.product, "config", key, value)
+        (self.product / "tests").mkdir()
+        (self.product / "tests/suites.toml").write_text('[suite.lint]\nabout = "lint"\n')
+        self.git(self.product, "add", "-A")
+        self.git(self.product, "commit", "-q", "-m", "one")
+        self.git(self.product, "remote", "add", "origin", str(self.origin))
+        self.git(self.product, "push", "-q", "origin", "HEAD:refs/heads/master", "HEAD:refs/heads/test-results")
+        self.head = self.git(self.product, "rev-parse", "HEAD")
+
+    def leave(self, branch, body: bytes, path=None) -> str:
+        """A branch as `xtask` leaves it: one file added on top of the data branch."""
+        if path is None:
+            blob = hashlib.sha1(b"blob %d\0" % len(body) + body).hexdigest()[:8]
+            path = f"runs/2026-12/20261228T000000Z-linux-gate-{self.head[:10]}-{blob}.json.gz"
+        self.git(self.product, "checkout", "-q", "--detach", "origin/test-results")
+        (self.product / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.product / path).write_bytes(body)
+        self.git(self.product, "add", path)
+        self.git(self.product, "commit", "-q", "-m", branch)
+        self.git(self.product, "push", "-q", "origin", f"HEAD:refs/heads/test-results-inbox/{branch}")
+        self.git(self.product, "checkout", "-q", "master")
+        return path
+
+    def collect(self):
+        real = collect.run
+        fake = lambda *argv, **kw: b"" if argv[0] == "gh" else real(*argv, **kw)
+        with mock.patch.object(collect, "run", fake), mock.patch("builtins.print"):
+            collect.main(["--product", str(self.product), "--data", str(self.data)])
+
+    def branches(self):
+        return self.git(self.origin, "for-each-ref", "--format=%(refname:lstrip=3)", "refs/heads/test-results-inbox")
+
+    def filed(self):
+        return self.git(self.origin, "ls-tree", "-r", "--name-only", "test-results", "runs").splitlines()
+
+    def read(self, path):
+        raw = subprocess.run(["git", "cat-file", "blob", f"test-results:{path}"], cwd=self.origin, check=True,
+                             capture_output=True).stdout
+        return json.loads(gzip.decompress(raw))
+
+    def document(self, **changed) -> bytes:
+        return gzip.compress(json.dumps({
+            "schema": 1, "at": "2026-12-28T00:00:00Z", "platform": "linux", "suite": "gate", "commit": self.head,
+            "on_master": True, "result": "passed", "url": "", "scope": ["lint"],
+            "counts": {"passed": 1, "failed": 0, "ignored": 0},
+            "targets": [{"name": "t", "passed": 1, "failed": 0, "ignored": 0}],
+            "failed": [], "cases": [["t", "a", "pass"]], **changed}).encode(), mtime=0)
+
+    def refuse_data_pushes(self) -> Path:
+        hooks = self.origin / "hooks"
+        self.git(self.origin, "config", "core.hooksPath", str(hooks))
+        hooks.mkdir(exist_ok=True)
+        hook = hooks / "update"
+        hook.write_text('#!/bin/sh\ntest "$1" != refs/heads/test-results\n', newline="\n")
+        hook.chmod(0o755)
+        return hook
+
+    def test_a_refused_push_loses_no_file_and_the_next_pass_files_it_and_deletes_the_branch(self):
+        path = self.leave("one", self.document())
+        hook = self.refuse_data_pushes()
+        with self.assertRaises(SystemExit):
+            self.collect()
+        self.assertEqual(self.branches(), "one")
+        self.assertEqual(self.filed(), [])
+        hook.unlink()
+        self.collect()
+        self.assertEqual(self.filed(), [path])
+        self.assertEqual(self.branches(), "")
+
+    def test_an_inbox_run_is_history_only_whatever_it_says_about_master(self):
+        path = self.leave("one", self.document())
+        self.collect()
+        self.assertIs(self.read(path)["on_master"], False)
+
+    def test_a_branch_left_behind_after_its_file_was_filed_is_deleted(self):
+        self.leave("one", self.document())
+        sha = self.git(self.origin, "rev-parse", "test-results-inbox/one")
+        self.collect()
+        self.git(self.origin, "update-ref", "refs/heads/test-results-inbox/again", sha)
+        self.collect()
+        self.assertEqual(self.branches(), "")
+        self.assertEqual(len(self.filed()), 1)
+
+    def test_a_branch_sharing_no_history_with_the_data_branch_is_filed(self):
+        path = self.leave("one", self.document())
+        tree = self.git(self.product, "rev-parse", "origin/test-results-inbox/one^{tree}")
+        # The whole tree also holds the data branch's product files, so keep only the run.
+        index = str(self.product.parent / "orphan.index")
+        blob = self.git(self.product, "rev-parse", f"{tree}:{path}")
+        env = {**os.environ, "GIT_INDEX_FILE": index}
+        subprocess.run(["git", "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}"],
+                       cwd=self.product, env=env, check=True)
+        tree = subprocess.run(["git", "write-tree"], cwd=self.product, env=env, check=True,
+                              capture_output=True, text=True).stdout.strip()
+        orphan = self.git(self.product, "commit-tree", tree, "-m", "orphan")
+        self.git(self.product, "push", "-q", "--force", "origin", f"{orphan}:refs/heads/test-results-inbox/one")
+        self.collect()
+        self.assertEqual(self.filed(), [path])
+        self.assertEqual(self.branches(), "")
+
+    def test_a_malformed_run_is_not_filed_and_its_branch_is_kept(self):
+        bad = {"gzip": b"not gzip", "outcome": self.document(cases=[["t", "a", "maybe"]]),
+               "platform": self.document(platform="plan9"), "counts": self.document(counts={"passed": 2}),
+               "schema": self.document(schema=2)}
+        for name, body in bad.items():
+            self.leave(name, body)
+        self.leave("misnamed", self.document(), f"runs/2026-12/20261228T000000Z-linux-gate-{self.head[:10]}-00000000.json.gz")
+        self.collect()
+        self.assertEqual(self.filed(), [])
+        self.assertEqual(sorted(self.branches().splitlines()), sorted([*bad, "misnamed"]))
+
+    def test_a_malformed_run_is_rejected_with_assertions_stripped(self):
+        name = "test_internal_quality.InboxTest.test_a_malformed_run_is_not_filed_and_its_branch_is_kept"
+        done = subprocess.run([sys.executable, "-O", "-m", "unittest", name], cwd=Path(__file__).resolve().parent,
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_two_branches_with_other_contents_for_one_path_lose_neither(self):
+        path = f"runs/2026-12/20261228T000000Z-linux-gate-{self.head[:10]}-00000000.json.gz"
+        self.leave("first", self.document(), path)
+        self.leave("second", self.document(scope=["other"]), path)
+        with mock.patch.object(collect, "named_for", lambda *_: True):
+            self.collect()
+        self.assertEqual(self.filed(), [path])
+        self.assertEqual(self.read(path)["scope"], ["lint"])
+        self.assertEqual(self.branches(), "second")
+
+    def test_the_inbox_accepts_what_the_dashboard_renders(self):
+        self.assertEqual(collect.PLATFORMS, tuple(p for p, _ in internal_quality.PLATFORMS))
+        self.assertEqual(set(collect.OUTCOMES), set(internal_quality.MARK))
 
 
 if __name__ == "__main__":

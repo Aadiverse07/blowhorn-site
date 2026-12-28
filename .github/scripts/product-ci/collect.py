@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import io
 import json
 import re
 import subprocess
@@ -23,6 +24,14 @@ from pathlib import Path
 
 SITE = "blowhorn-ai/blowhorn-site"
 BRANCH = "test-results"
+# A recording gate run whose origin takes no push to BRANCH leaves its file on a branch here (product `xtask`).
+INBOX = "refs/heads/test-results-inbox/"
+INBOX_FILE = re.compile(r"runs/\d{4}-\d{2}/[\w.-]+-gate-[0-9a-f]{10}-[0-9a-f]{8}\.json\.gz")
+INBOX_LIMIT = 64 << 20  # unpacked bytes
+INBOX_KEYS = {"schema", "at", "platform", "suite", "commit", "on_master", "result", "url", "scope", "counts",
+              "targets", "failed", "cases"}
+PLATFORMS = ("macos", "windows", "linux")  # internal_quality.py's, which a test holds these to
+OUTCOMES = {"pass": "passed", "fail": "failed", "ignored": "ignored"}
 STALE_HOURS = 48  # internal_quality.py flags the same age on the page
 ARTIFACTS = re.compile(r"^product-ci-(windows|rust|desktop)-results-attempt\d+$")
 
@@ -157,6 +166,126 @@ def stale(data: Path, now: datetime) -> list[str]:
     return sorted(key for key, at in newest.items() if at < limit)
 
 
+def require(held) -> None:
+    """Reject an inbox file. Not ``assert``, which ``-O`` removes."""
+    if not held:
+        raise ValueError("not a gate run")
+
+
+def inbox_document(raw: bytes) -> dict | None:
+    """An inbox file read as a gate run exactly as `xtask` writes one, else None. A task wrote it."""
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as packed:
+            body = packed.read(INBOX_LIMIT + 1)
+        require(len(body) <= INBOX_LIMIT)
+        doc = json.loads(body)
+        require(set(doc) == INBOX_KEYS)
+        require(doc["schema"] == 1 and doc["suite"] == "gate" and doc["platform"] in PLATFORMS and doc["url"] == "")
+        require(re.fullmatch(r"[0-9a-f]{40}", doc["commit"]) and isinstance(doc["on_master"], bool))
+        datetime.strptime(doc["at"], "%Y-%m-%dT%H:%M:%SZ")
+        require(isinstance(doc["scope"], list) and all(isinstance(suite, str) for suite in doc["scope"]))
+        cases = doc["cases"]
+        require(all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, str) for v in c) and c[2] in OUTCOMES
+                    for c in cases))
+        require(len({(c[0], c[1]) for c in cases}) == len(cases))
+        require(doc["result"] in (("passed", "failed") if cases else ("did-not-run",)))
+        require(doc["failed"] == [f"{t}::{n}" for t, n, o in sorted(cases) if o == "fail"])
+
+        def tally(rows) -> dict:
+            return {word: sum(o == outcome for _, _, o in rows) for outcome, word in OUTCOMES.items()}
+
+        require(doc["counts"] == tally(cases))
+        require(doc["targets"] == [{**tally([c for c in cases if c[0] == name]), "name": name}
+                                   for name in sorted({c[0] for c in cases})])
+    except Exception:  # noqa: BLE001 - anything else is not a gate run
+        return None
+    return doc
+
+
+def named_for(path: str, doc: dict, blob: str) -> bool:
+    """Whether a path is the one `xtask` gives this document with this content."""
+    stamp = doc["at"].replace("-", "").replace(":", "")
+    return path == (f"runs/{doc['at'][:7]}/{stamp}-{doc['platform']}-gate-{doc['commit'][:10]}-{blob[:8]}.json.gz")
+
+
+def unpacked(raw: bytes):
+    try:
+        return json.loads(gzip.decompress(raw))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def sweep_inbox(product: Path, data: Path) -> tuple[int, dict]:
+    """Copy every inbox branch's run file into the data worktree.
+
+    A task chose what its file says about master, so it is filed as not on master: history only. Returns
+    how many files are new there, and the branches with nothing left to file, ref -> (commit,
+    {path: the bytes that must be on origin before the branch goes}). A branch holding anything else, or
+    other contents for a path already taken, is kept and named.
+    """
+    copied, done, staged = 0, {}, {}
+    for line in run("git", "ls-remote", "origin", INBOX + "*", cwd=product).decode().splitlines():
+        ref = line.split("\t")[1]
+        try:
+            run("git", "fetch", "-q", "origin", ref, cwd=data)
+            sha = run("git", "rev-parse", "FETCH_HEAD", cwd=data).decode().strip()
+            try:
+                base = run("git", "merge-base", "HEAD", sha, cwd=data).decode().strip()
+                listed = run("git", "diff", "--name-status", "--no-renames", "-z", base, sha, cwd=data)
+                fields = listed.decode().split("\0")[:-1]
+                changes = list(zip(fields[::2], fields[1::2]))
+            except SystemExit:  # no history shared with the data branch: everything on it is added
+                listed = run("git", "ls-tree", "-r", "--name-only", "-z", sha, cwd=data)
+                changes = [("A", path) for path in listed.decode().split("\0")[:-1]]
+            files, filed = {}, True
+            for status, path in changes:
+                if status != "A" or not INBOX_FILE.fullmatch(path):
+                    filed = False
+                    continue
+                raw = run("git", "cat-file", "blob", f"{sha}:{path}", cwd=data)
+                blob = run("git", "rev-parse", f"{sha}:{path}", cwd=data).decode().strip()
+                doc = inbox_document(raw)
+                if doc is None or not named_for(path, doc, blob):
+                    filed = False
+                    continue
+                doc["on_master"] = False
+                held = staged.get(path)
+                if held is None and run("git", "ls-tree", "HEAD", "--", path, cwd=data):
+                    held = run("git", "cat-file", "blob", f"HEAD:{path}", cwd=data)
+                if held is None:
+                    held = gzip.compress(json.dumps(doc, sort_keys=True).encode(), mtime=0)
+                    (data / path).parent.mkdir(parents=True, exist_ok=True)
+                    (data / path).write_bytes(held)
+                    staged[path] = held
+                    copied += 1
+                elif unpacked(held) != doc:
+                    filed = False
+                    continue
+                files[path] = held
+        except (SystemExit, UnicodeDecodeError) as why:  # one bad branch never stops the collector
+            print(f"collect: INBOX {ref} kept: {why}")
+            continue
+        if filed:
+            done[ref] = (sha, files)
+        else:
+            print(f"collect: INBOX {ref} kept: it holds something that cannot be filed as a new gate run")
+    return copied, done
+
+
+def delete_inbox(data: Path, branch: str, done: dict) -> None:
+    """Delete filed inbox branches, each once origin's data branch holds its bytes and while it has not moved."""
+    for ref, (sha, files) in done.items():
+        try:
+            run("git", "fetch", "-q", "origin", branch, cwd=data)
+            if any(run("git", "cat-file", "blob", f"FETCH_HEAD:{path}", cwd=data) != body
+                   for path, body in files.items()):
+                print(f"collect: INBOX {ref} kept: origin's {branch} holds other contents")
+                continue
+            run("git", "push", "-q", f"--force-with-lease={ref}:{sha}", "origin", f":{ref}", cwd=data)
+        except SystemExit as why:  # the next pass finds its file filed and deletes it then
+            print(f"collect: INBOX {ref} not deleted: {why}")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--product", required=True, type=Path, help="a product clone")
@@ -207,7 +336,9 @@ def main(argv: list[str] | None = None) -> int:
         seen.add(ident)
         added += 1
 
-    # Recording gate runs (product `xtask suites run --record`) arrive on the branch already filed.
+    # Recording gate runs (product `xtask suites run --record`) arrive on the branch already filed, or on
+    # an inbox branch of their own.
+    copied, filed = sweep_inbox(args.product, args.data)
     for file in sorted(args.data.glob("runs/*/*-gate-*.json.gz")):
         if file.name in seen:
             continue
@@ -219,7 +350,7 @@ def main(argv: list[str] | None = None) -> int:
     suites = tomllib.loads(run("git", "show", "origin/master:tests/suites.toml", cwd=args.product).decode())["suite"]
     catalog["suites"] = {n: {k: s.get(k, [] if k != "about" else "") for k in ("about", "commands", "sources")}
                          for n, s in suites.items()}
-    changed = place_filed(args.data, master) or bool(added)
+    changed = place_filed(args.data, master) or bool(added or copied)
     old = stale(args.data, datetime.now(timezone.utc))
     for key in old:
         print(f"collect: STALE {key}: no run recorded in {STALE_HOURS} hours")
@@ -236,6 +367,7 @@ def main(argv: list[str] | None = None) -> int:
         run("git", "push", "-q", "origin", f"HEAD:{args.branch}", cwd=args.data)
         if args.deploy:
             run("gh", "workflow", "run", "internal-site.yml", "-R", SITE)
+    delete_inbox(args.data, args.branch, filed)  # only now are their files on origin's data branch
     print(f"collect: {added} runs added, {'pushed' if changed else 'nothing new'}")
     return 0
 
