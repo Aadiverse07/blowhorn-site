@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 import internal_quality
 
@@ -160,6 +161,91 @@ class DashboardTest(unittest.TestCase):
     def test_no_recorded_run_is_said_not_failed(self):
         tmp = self.build([])
         self.assertIn("No run recorded", (tmp / "out/_index.md").read_text("utf-8"))
+
+
+class InboxTest(unittest.TestCase):
+    """Gate runs left on inbox branches reach the data branch, and a branch goes only once its file has."""
+
+    def git(self, cwd, *args) -> str:
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.origin, self.product, self.data = tmp / "origin.git", tmp / "product", tmp / "results"
+        self.git(tmp, "init", "-q", "--bare", "-b", "master", str(self.origin))
+        self.git(tmp, "init", "-q", "-b", "master", str(self.product))
+        for key, value in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
+            self.git(self.product, "config", key, value)
+        (self.product / "tests").mkdir()
+        (self.product / "tests/suites.toml").write_text('[suite.lint]\nabout = "lint"\n')
+        self.git(self.product, "add", "-A")
+        self.git(self.product, "commit", "-q", "-m", "one")
+        self.git(self.product, "remote", "add", "origin", str(self.origin))
+        self.git(self.product, "push", "-q", "origin", "HEAD:refs/heads/master", "HEAD:refs/heads/test-results")
+        self.head = self.git(self.product, "rev-parse", "HEAD")
+
+    def leave(self, name, body: bytes) -> str:
+        """A branch as `xtask` leaves it: one file added on top of the data branch."""
+        path = f"runs/2026-12/{name}.json.gz"
+        self.git(self.product, "checkout", "-q", "--detach", "origin/test-results")
+        (self.product / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.product / path).write_bytes(body)
+        self.git(self.product, "add", path)
+        self.git(self.product, "commit", "-q", "-m", name)
+        self.git(self.product, "push", "-q", "origin", f"HEAD:refs/heads/test-results-inbox/{name}")
+        self.git(self.product, "checkout", "-q", "master")
+        return path
+
+    def collect(self):
+        real = collect.run
+        fake = lambda *argv, **kw: b"" if argv[0] == "gh" else real(*argv, **kw)
+        with mock.patch.object(collect, "run", fake), mock.patch("builtins.print"):
+            collect.main(["--product", str(self.product), "--data", str(self.data)])
+
+    def branches(self):
+        return self.git(self.origin, "for-each-ref", "--format=%(refname:short)", "refs/heads/test-results-inbox")
+
+    def filed(self):
+        return self.git(self.origin, "ls-tree", "-r", "--name-only", "test-results", "runs").splitlines()
+
+    def document(self) -> bytes:
+        return gzip.compress(json.dumps({
+            "schema": 1, "at": "2026-12-28T00:00:00Z", "platform": "linux", "suite": "gate", "commit": self.head,
+            "on_master": True, "result": "passed", "url": "", "scope": [], "counts": {}, "targets": [],
+            "failed": [], "cases": [["t", "a", "pass"]]}).encode())
+
+    def test_a_refused_push_loses_no_file_and_the_next_pass_files_it_and_deletes_the_branch(self):
+        path = self.leave("20261228T000000Z-linux-gate-0123456789-01234567", self.document())
+        hooks = self.origin / "hooks"
+        self.git(self.origin, "config", "core.hooksPath", str(hooks))
+        hook = hooks / "update"
+        hooks.mkdir(exist_ok=True)
+        hook.write_text('#!/bin/sh\ntest "$1" != refs/heads/test-results\n', newline="\n")
+        hook.chmod(0o755)
+        with self.assertRaises(SystemExit):
+            self.collect()
+        self.assertTrue(self.branches())
+        self.assertEqual(self.filed(), [])
+        hook.unlink()
+        self.collect()
+        self.assertEqual(self.filed(), [path])
+        self.assertEqual(self.branches(), "")
+
+    def test_a_branch_left_behind_after_its_file_was_filed_is_deleted(self):
+        self.leave("20261228T000000Z-linux-gate-0123456789-01234567", self.document())
+        sha = self.git(self.origin, "rev-parse", "test-results-inbox/20261228T000000Z-linux-gate-0123456789-01234567")
+        self.collect()
+        self.git(self.origin, "update-ref", "refs/heads/test-results-inbox/again", sha)
+        self.collect()
+        self.assertEqual(self.branches(), "")
+        self.assertEqual(len(self.filed()), 1)
+
+    def test_a_file_that_is_not_a_gate_run_is_not_filed_and_its_branch_is_kept(self):
+        self.leave("20261228T000000Z-linux-gate-0123456789-89abcdef", b"not gzip")
+        good = self.leave("20261228T000001Z-linux-gate-0123456789-01234567", self.document())
+        self.collect()
+        self.assertEqual(self.filed(), [good])
+        self.assertEqual(self.branches(), "test-results-inbox/20261228T000000Z-linux-gate-0123456789-89abcdef")
 
 
 if __name__ == "__main__":
