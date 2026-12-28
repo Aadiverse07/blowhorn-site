@@ -1786,23 +1786,33 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 @keyframes posture-readout-in { from { opacity: 0; transform: translateY(12px); } }
 
 /* "Sound familiar?" (layouts/_partials/home/pains.html, data/pains.json).
-   One card per pain: the pain on the card's own ground, the relief on a
-   tinted panel inside it. Sides stack on narrow screens and each carries
-   its label; from 900px they sit side by side under one pair of column
-   labels, and the per-row labels stay for screen readers only. The marks
-   pair color with shape: a coral ring for the pain, a filled teal dot for
-   the relief. */
+   As served: a list, one card per pain, the pain and its picture beside
+   the relief and its picture on a tinted panel. Sides stack on narrow
+   screens and each carries its label; from 900px they sit side by side
+   under one pair of column labels, and the per-row labels stay for screen
+   readers only. The marks pair color with shape: a coral ring for the
+   pain, a filled teal dot for the relief.
+   With motion, assets/js/pains.js sets data-live and the list becomes a
+   stage: every row shares one grid cell, so the stage is as tall as its
+   tallest pain and nothing moves when the pain changes. The row shown
+   (is-on) plays once: the pain's picture, then the relief's in its place
+   as the relief's words arrive. A dock of tiles under the stage picks the
+   pain. Opacity, transform and filter only. */
+.pain-stage { --pain-warn: var(--coral-shade); --pain-beat: 2s; --pain-dwell: 7s; }
+@media (prefers-color-scheme: dark) {
+  .pain-stage { --pain-warn: color-mix(in srgb, var(--coral) 72%, var(--white)); }
+}
 .pain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--stack-gap); }
 .pain-columns { display: none; }
 .pain-row.card { display: grid; gap: var(--space-6); padding: var(--space-6); }
 .pain-row.card > * + * { margin-top: 0; }
-.pain-before, .pain-after { min-width: 0; }
-.pain-before > * + *, .pain-after > * + * { margin-top: var(--space-2); }
+.pain-before, .pain-after { min-width: 0; display: grid; gap: var(--space-6); align-content: start; }
+.pain-copy > * + * { margin-top: var(--space-2); }
 .pain-row.card .h3 { margin-top: var(--space-2); display: flex; align-items: baseline; gap: var(--space-3); }
 .pain-row.card .h3::before {
   content: ""; flex: none; align-self: center;
   width: var(--space-3); height: var(--space-3); border-radius: 50%;
-  border: var(--stroke-medium, 2px) solid var(--coral);
+  border: 2px solid var(--coral);
 }
 .pain-row.card .pain-after .h3::before { border-color: var(--teal); background: var(--teal); }
 .pain-row.card p:not(.h3):not(.label) { max-width: var(--text-measure); }
@@ -1818,11 +1828,138 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
   .pain-columns .label + .label { padding-left: var(--space-6); }
   .pain-row.card { align-items: stretch; }
   .pain-before { padding: var(--space-6) 0; }
-  .pain-row .pain-side-label {
+  .pain-stage:not([data-live]) .pain-side-label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .pain-row.card .pain-side-label + .h3 { margin-top: 0; }
+  .pain-stage:not([data-live]) .pain-side-label + .h3 { margin-top: 0; }
+}
+
+/* Pain art (layouts/_partials/home/pain-art.html): the same hairline
+   panels and micro-type as the interface art. The pain side is a tired
+   generic tool, in muted ink with coral where it hurts. */
+.pain-art { display: block; position: relative; width: min(100%, 264px); }
+.pain-art > * { display: block; }
+.pa-body { display: grid; gap: 6px; padding: 10px; }
+.pa-cap, .pa-note { font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.06em; color: var(--ink-muted); white-space: nowrap; }
+.pa-cap { text-transform: uppercase; font-weight: 700; }
+.pa-box { display: grid; gap: 4px; padding: 7px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); }
+.pa-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pa-btn { padding: 2px 8px; border-radius: var(--radius-sm); background: var(--ink-muted); color: var(--surface); font: 600 8px var(--font-sans); white-space: nowrap; }
+.pa-tabs { display: flex; gap: 2px; padding: 5px 6px 0; background: var(--surface-raised); border-bottom: 1px solid var(--line); }
+.pa-tabs i { flex: 1; height: 10px; border-radius: 4px 4px 0 0; background: var(--line); }
+.pa-tabs i.on { background: var(--glass-fill-solid); box-shadow: inset 0 1px 0 var(--pain-warn); }
+.pa-who { display: flex; align-items: center; gap: 6px; }
+.pa-who .ia-line { flex: 1; }
+.pa-face { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--line-strong); opacity: 0.6; font-style: normal; }
+.pa-stat { font-size: 8px; color: var(--ink-muted); white-space: nowrap; }
+.pa-stat b { color: var(--pain-warn); }
+.pa-field { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 6px; }
+.pa-field em { font: 500 7px var(--font-mono); font-style: normal; color: var(--ink-muted); white-space: nowrap; }
+.pa-field i { padding: 1px 6px; border: 1px solid var(--pain-warn); border-radius: var(--radius-sm); color: var(--pain-warn); font-style: normal; font-size: 7px; letter-spacing: 1px; overflow: hidden; white-space: nowrap; }
+.pa-alert { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 9px; color: var(--pain-warn); }
+.pa-alert i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--coral); }
+.pa-pill { padding: 2px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--coral) 14%, transparent); color: var(--pain-warn); font: 700 7px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.pa-line { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.pa-line em { font-style: normal; font-size: 8px; color: var(--ink-muted); }
+.pa-line b { font-size: 11px; color: var(--ink); }
+.pa-line:first-of-type b { color: var(--pain-warn); }
+.pa-wave-row { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font-size: 8px; color: var(--ink-muted); }
+.pa-wave-row b { color: var(--ink); }
+.pa-wave-row time { font: 500 7px var(--font-mono); }
+.pa-wave .pa-face { display: inline-grid; place-items: center; opacity: 1; background: var(--surface-tint); color: var(--ink); font: 600 6px var(--font-sans); }
+.pa-ticket { background: var(--surface-tint); }
+.pa-ticket .pa-body { justify-items: center; padding: 18px 10px; }
+.pa-free { font: 800 34px/1 var(--font-display); letter-spacing: -0.02em; color: var(--ink-wordmark); }
+
+/* The dock: one tile per pain, under the stage. */
+.pain-dock { display: flex; align-items: center; justify-content: center; gap: var(--space-2); position: relative; z-index: 1; margin-top: calc(-1 * var(--space-6)); }
+.pain-dock[hidden] { display: none; }
+.pain-tab {
+  position: relative; overflow: hidden;
+  display: inline-grid; place-items: center; flex: none;
+  width: 48px; height: 48px; padding: 0;
+  border: 1px solid var(--line); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink-muted);
+  box-shadow: var(--glass-shadow); cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.2s, border-color 0.2s;
+}
+.pain-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+.pain-tab.is-on { color: var(--ink); border-color: var(--teal); transform: translateY(-6px) scale(1.12); }
+.pain-tab.is-on::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
+  background: var(--teal); transform-origin: left center;
+}
+.pain-stage[data-playing] .pain-tab.is-on::after { animation: pain-progress var(--pain-dwell) linear both; }
+.pain-pause { width: 36px; height: 36px; border-radius: 50%; margin-left: var(--space-2); box-shadow: none; }
+.pain-pause[aria-pressed="true"] { border-color: var(--teal); color: var(--ink); }
+@media (max-width: 399px) {
+  .pain-dock { gap: var(--space-1); }
+  .pain-tab { width: 44px; height: 44px; }
+  .pain-pause { width: 36px; height: 36px; }
+}
+
+/* The stage. */
+.pain-stage[data-live] .pain-columns { display: none; }
+.pain-stage[data-live] .pain-row.card {
+  grid-area: 1 / 1; visibility: hidden; opacity: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "art" "before" "after";
+  gap: var(--space-6); padding: var(--space-6) var(--space-6) var(--space-12);
+  align-content: start;
+}
+.pain-stage[data-live] .pain-row.card.is-on { visibility: visible; opacity: 1; transition: opacity 0.35s ease; }
+.pain-stage[data-live] .pain-before,
+.pain-stage[data-live] .pain-after { display: contents; }
+.pain-stage[data-live] .pain-before .pain-copy { grid-area: before; }
+.pain-stage[data-live] .pain-after .pain-copy {
+  grid-area: after; padding: var(--space-6);
+  border-radius: var(--radius-md); background: var(--surface-tint);
+}
+.pain-stage[data-live] .pain-art { grid-area: art; place-self: center; margin: var(--space-8) 0; }
+.pain-stage[data-live] .pain-art::before {
+  content: ""; position: absolute; z-index: -1; inset: -45% -30%;
+  border-radius: 50%; filter: blur(28px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--pain-glow) 55%, transparent), transparent);
+}
+.pain-stage[data-live] .pain-row.card { isolation: isolate; overflow: clip; }
+.pain-stage[data-live] .pain-art-before { --pain-glow: color-mix(in srgb, var(--coral) 55%, var(--yellow)); }
+.pain-stage[data-live] .pain-art-after { --pain-glow: var(--teal-bright); }
+.pain-stage[data-live] .pain-art > * { box-shadow: var(--glass-shadow-lift); border-radius: var(--radius-md); }
+.pain-stage[data-live] .is-on .pain-art-before { animation: pain-leave 0.7s var(--pain-beat) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pain-stage[data-live] .is-on .pain-art-after { animation: pain-arrive 0.8s calc(var(--pain-beat) + 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pain-stage[data-live] .is-on .pain-after .pain-copy { animation: pain-settle 0.6s calc(var(--pain-beat) + 0.3s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pain-stage[data-live] .is-on .pa-wave-row { animation: pain-settle 0.45s calc(var(--pain-beat) + 0.5s) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.pain-stage[data-live] .is-on .pa-wave-row:nth-child(2) { animation-delay: calc(var(--pain-beat) + 0.75s); }
+.pain-stage[data-live] .is-on .pa-wave-row:nth-child(3) { animation-delay: calc(var(--pain-beat) + 1s); }
+.pain-stage[data-live] .is-on .pa-wave-row:nth-child(4) { animation-delay: calc(var(--pain-beat) + 1.25s); }
+@media (min-width: 900px) {
+  .pain-stage[data-live] .pain-row.card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "before art" "after art";
+    grid-template-rows: auto 1fr;
+    gap: var(--space-6) var(--grid-gap); padding: var(--card-pad);
+  }
+  .pain-stage[data-live] .pain-before .pain-copy { padding: var(--space-4) var(--space-6) 0; }
+  .pain-stage[data-live] .pain-after .pain-copy { align-self: start; }
+  .pain-stage[data-live] .pain-art { margin: 0; scale: 1.35; }
+  .pain-dock { width: 50%; margin-left: 50%; }
+}
+@keyframes pain-leave {
+  from { opacity: 1; transform: none; filter: none; }
+  to { opacity: 0; transform: translateY(-12px) scale(0.94); filter: blur(6px); }
+}
+@keyframes pain-arrive {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pain-settle {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pain-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* Issue #1249: Max Potential First Input Delay. The longest main-thread task

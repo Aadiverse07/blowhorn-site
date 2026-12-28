@@ -569,6 +569,10 @@ test-card-deal:
 test-platform-deck:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/platform-deck.test.mjs
 
+## Unit tests for the home page's "Sound familiar?" stage: the order it plays the pains in and when autoplay may run.
+test-pains:
+	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/pains.test.mjs
+
 ## Unit tests for social-proof rotation pausing while the pointer or focus is inside the carousel.
 test-proof-rotation:
 	node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test assets/js/proof-rotation.test.mjs
@@ -602,7 +606,7 @@ test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
 ## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search and proof-rotation tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-proof-rotation test-support test-build-windows test-resources test-pagefind-search test-action-filter
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-support test-build-windows test-resources test-pagefind-search test-action-filter
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
