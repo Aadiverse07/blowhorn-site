@@ -20,9 +20,12 @@ one confirmation email, for exactly two cases:
 Every other waitlist topic sends nothing. It sends only for a new row or a
 re-subscribe (a row that had been unsubscribed); a repeat submit for an
 active row sends nothing, so repeated submissions cannot mail-bomb an
-address. The checks that come first are unchanged: body size, the honeypot
-(a filled `website` field sends nothing), validation and the per-IP rate
-limit. There is no Turnstile in this Worker today.
+address. Two identical new signups that arrive together both succeed and
+store one row; only the winning request can send a confirmation. The losing
+request does not update the row, so it preserves a subsequent unsubscribe.
+The checks that come first are unchanged: body size, the honeypot (a filled
+`website` field sends nothing), validation and the per-IP rate limit. There
+is no Turnstile in this Worker today.
 
 `/api/support` also allows 5 new cases per address in each clock hour. Once
 that budget is used, new submissions receive 429 and store nothing. An
@@ -234,7 +237,7 @@ that the two partial uniqueness indexes still reject duplicate rows. The
 lookup index changes query planning only; submitting the form behaves the same.
 
 `node --test signup-worker/worker.test.mjs` (also run by the
-deploy workflow). The tests inject an in-memory fake for the six
+deploy workflow). The tests use an in-memory fake or local SQLite for the
 db methods, so no D1 instance is needed. Cloud is a mocked `fetch` with an
 injected sleep, so nothing is sent and no test waits. A small JSON Schema
 subset validator in the test file checks the full variables for both slugs

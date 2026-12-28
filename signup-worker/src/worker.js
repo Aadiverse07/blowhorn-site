@@ -78,13 +78,16 @@ export function d1Db(db) {
         .bind(email, kind, topic)
         .first();
     },
+    // False when the row already exists: another request for the same signup
+    // can insert between this request's lookup and its insert.
     async insertSignup(row) {
-      await db
+      const inserted = await db
         .prepare(
-          'INSERT INTO signups (email, kind, topic, remark, token, created_at, source_page) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)',
+          'INSERT INTO signups (email, kind, topic, remark, token, created_at, source_page) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7) ON CONFLICT DO NOTHING RETURNING id',
         )
         .bind(row.email, row.kind, row.topic, row.remark, row.token, row.created_at, row.source_page)
-        .run();
+        .first();
+      return Boolean(inserted);
     },
     async updateSignup(row) {
       await db
@@ -967,28 +970,20 @@ export function createHandler(db, options = {}) {
     let knownRow = null;
     try {
       const existing = await db.getSignup(valid.email, kind, valid.topic);
+      const signup = {
+        email: valid.email,
+        kind,
+        topic: valid.topic,
+        remark: valid.remark,
+        source_page: valid.sourcePage,
+      };
       if (existing) {
         if (existing.unsubscribed_at) {
           sendConfirmationFor = confirmationTemplate(kind, valid.topic);
           knownRow = { ...existing };
         }
-        await db.updateSignup({
-          email: valid.email,
-          kind,
-          topic: valid.topic,
-          remark: valid.remark,
-          source_page: valid.sourcePage,
-        });
-      } else {
-        await db.insertSignup({
-          email: valid.email,
-          kind,
-          topic: valid.topic,
-          remark: valid.remark,
-          token: randomToken(),
-          created_at: new Date().toISOString(),
-          source_page: valid.sourcePage,
-        });
+        await db.updateSignup(signup);
+      } else if (await db.insertSignup({ ...signup, token: randomToken(), created_at: new Date().toISOString() })) {
         sendConfirmationFor = confirmationTemplate(kind, valid.topic);
       }
     } catch {

@@ -45,6 +45,7 @@ function fakeDb() {
       const full = { ...row, id: rows.size + 1, unsubscribed_at: null };
       rows.set(key(row.email, row.kind, row.topic), full);
       byToken.set(row.token, full);
+      return true;
     },
     async updateSignup(row) {
       const full = rows.get(key(row.email, row.kind, row.topic));
@@ -2215,9 +2216,15 @@ test('the deployed entry point wires the secret, the override var, ctx and the r
     prepare(sql) {
       return {
         bind: (...args) => ({
-          first: async () => (/FROM signups WHERE email/.test(sql) ? await db.getSignup(...args) : null),
+          first: async () => {
+            if (/INSERT INTO signups/.test(sql)) {
+              await db.insertSignup({ email: args[0], kind: args[1], topic: args[2], remark: args[3], token: args[4], created_at: args[5], source_page: args[6] });
+              return { id: 1 };
+            }
+            return /FROM signups WHERE email/.test(sql) ? db.getSignup(...args) : null;
+          },
           all: async () => ({ results: [{ count: 1 }] }),
-          run: async () => { if (/INSERT INTO signups/.test(sql)) await db.insertSignup({ email: args[0], kind: args[1], topic: args[2], remark: args[3], token: args[4], created_at: args[5], source_page: args[6] }); },
+          run: async () => {},
         }),
       };
     },
@@ -2380,3 +2387,72 @@ test('the unsubscribe URL in the email works for GET and for the RFC 8058 one-cl
   assert.match(await oneClick.text(), /You are unsubscribed/);
   assert.ok(row.unsubscribed_at, 'the row is marked unsubscribed');
 });
+
+for (const [path, body, kind, topic] of [
+  ['/api/subscribe', {}, 'newsletter', null],
+  ['/api/waitlist', { topic: 'windows' }, 'waitlist', 'windows'],
+]) {
+  test(`real SQLite: two simultaneous first signups on ${path} both succeed and mail once`, async () => {
+    const sqlite = new DatabaseSync(':memory:');
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const m of ALL_MIGRATIONS) sqlite.exec(readFileSync(join(here, 'migrations', m), 'utf8'));
+    const sent = [];
+    const handle = createHandler(d1Db(sqliteBinding(sqlite)), {
+      email: {
+        token: 'test-token',
+        fetchImpl: async (url) => {
+          sent.push(url);
+          return Response.json({ status: 'queued' });
+        },
+      },
+    });
+
+    const responses = await Promise.all(
+      [1, 2].map(() => handle(post(path, { email: 'twice@example.com', ...body }))),
+    );
+
+    assert.deepEqual(responses.map((res) => res.status), [200, 200]);
+    const rows = sqlite.prepare('SELECT email, kind, topic FROM signups').all();
+    assert.deepEqual(rows.map((row) => ({ ...row })), [{ email: 'twice@example.com', kind, topic }]);
+    assert.equal(sent.length, 1);
+  });
+
+  test(`a losing signup on ${path} preserves a subsequent unsubscribe`, async () => {
+    const sqlite = new DatabaseSync(':memory:');
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const m of ALL_MIGRATIONS) sqlite.exec(readFileSync(join(here, 'migrations', m), 'utf8'));
+    const db = d1Db(sqliteBinding(sqlite));
+    const insert = db.insertSignup.bind(db);
+    let releaseLoser;
+    let loserReady;
+    const loserPaused = new Promise((resolve) => { loserReady = resolve; });
+    const resumeLoser = new Promise((resolve) => { releaseLoser = resolve; });
+    let insertCount = 0;
+    db.insertSignup = async (row) => {
+      insertCount += 1;
+      if (insertCount === 1) {
+        await loserPaused;
+        await resumeLoser;
+      } else {
+        loserReady();
+      }
+      return insert(row);
+    };
+    const sent = [];
+    const handle = createHandler(db, { email: { token: 'test-token', fetchImpl: async (url) => {
+      sent.push(url);
+      return Response.json({ status: 'queued' });
+    } } });
+    const loser = handle(post(path, { email: 'race@example.com', ...body }));
+    const winner = handle(post(path, { email: 'race@example.com', ...body }));
+    assert.equal((await winner).status, 200);
+    const row = sqlite.prepare('SELECT token FROM signups').get();
+    const unsubscribe = await handle(new Request(`https://api.blowhorn.ai/api/unsubscribe?token=${row.token}`, { method: 'POST' }));
+    assert.equal(unsubscribe.status, 200);
+    releaseLoser();
+    assert.equal((await loser).status, 200);
+    assert.ok(sqlite.prepare('SELECT unsubscribed_at FROM signups').get().unsubscribed_at);
+    assert.equal(sqlite.prepare('SELECT count(*) AS count FROM signups').get().count, 1);
+    assert.equal(sent.length, 1);
+  });
+}
