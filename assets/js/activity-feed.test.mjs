@@ -1369,3 +1369,11 @@ test("mountActivityFeed hides nav when consecutive live items collapse to a sing
   assert.equal(view.progress.children.length, 0);
   mount.destroy();
 });
+
+test("activity feed partial captions the card as real customer activity", () => {
+  const partial = readFileSync(new URL("../../layouts/_partials/activity-feed.html", import.meta.url), "utf8");
+  assert.equal(partial.includes("Illustrative examples, not real customer activity."), false);
+  const note = partial.match(/<[^>]*\bdata-activity-note\b[^>]*>([^<]*)</);
+  assert.ok(note, "data-activity-note element is present");
+  assert.match(note[1], /Real customer activity\./);
+});

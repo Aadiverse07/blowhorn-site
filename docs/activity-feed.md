@@ -42,7 +42,7 @@ Actions used: post, comment, reply, amplify, react, follow, unfollow, accept, wi
 
 Roles are generic personas. There is no display name, avatar, or profile URL. `createdAt` is a fixed date in October 2026. The card does not turn those into "just now" or "2m ago". Example rows show the label "Example activity".
 
-The static HTML shows the first item in the same structure the script paints (Examples badge, monogram with its network badges, role as the name, platform name, line) with the note "Illustrative examples, not real customer activity." With script off, that first item stays. Previous and Next keep their space and stay hidden until the script is running, so the card does not jump.
+The static HTML shows the first item in the same structure the script paints (Examples badge, monogram with its network badges, role as the name, platform name, line) with the note "Real customer activity." With script off, that first item stays. Previous and Next keep their space and stay hidden until the script is running, so the card does not jump.
 
 ## Runtime behaviour
 
