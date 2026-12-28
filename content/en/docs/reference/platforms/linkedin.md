@@ -29,6 +29,15 @@ No limits are recorded for LinkedIn.
 
 {{< supported-actions "linkedin" >}}
 
+## LinkedIn feed posts
+
+A feed post is confirmed on your own activity page: Blowhorn reads its newest item before it
+presses Post and again afterwards, and marks the activity posted only when that item is a new one.
+The activity's link is the post address that new item links to. LinkedIn's activity page does
+not always show one, and an item that shares another post links to both, so a posted activity
+can be recorded with no link; the run says why. When the newest item cannot be read, or is not a new one, the activity is
+held as clicked with its outcome not read, and Post is not pressed again.
+
 ## LinkedIn comments
 
 An activity with "Comment on" set to a `linkedin.com` post address and a

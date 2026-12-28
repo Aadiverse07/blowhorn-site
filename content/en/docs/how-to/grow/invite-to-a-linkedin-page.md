@@ -31,6 +31,17 @@ invite-credit budget and never attempts more invitations than there are
 credits, reporting the shortfall. A budget it cannot read is reported as
 unknown and bounds nothing.
 
+Your Risk Profile bounds a run too. When it holds one (outreach turned off, a
+daily or hourly cap, quiet hours), the run says why and sends nothing. To run
+that once anyway, add `--ignore-risk`:
+
+```bash
+blowhorn invite --page my-page --limit 25 --ignore-risk
+```
+
+Only that run skips the checks, and your Risk Profile stays as it is. The
+Page's invite credits and any limit LinkedIn publishes still apply.
+
 ## Held people
 
 Once Invite was clicked for someone and nothing read afterwards says whether it

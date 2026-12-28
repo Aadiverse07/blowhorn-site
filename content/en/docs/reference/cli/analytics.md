@@ -1,7 +1,7 @@
 ---
 title: "blowhorn analytics"
 linkTitle: "analytics"
-description: "blowhorn analytics: activities, activity, daily, history, import-exports, operations, pages, posts."
+description: "blowhorn analytics: activities, activity, daily, history, import-exports, operations, pages, posts, rollup."
 weight: 101
 ---
 
@@ -20,10 +20,11 @@ The `blowhorn analytics` commands. Each one's `--help` prints the same text.
 | [`analytics operations`](#blowhorn-analytics-operations) | Aggregate the run ledger, read from the store, into operations per profile, per platform, per command, per day or per host. |
 | [`analytics pages`](#blowhorn-analytics-pages) | List, add, connect, rename, remove or seed the LinkedIn pages analytics collects from for the signed-in organization, read from and written to the store. |
 | [`analytics posts`](#blowhorn-analytics-posts) | Print the posts made in a window, each with its latest figures, read from the store: impressions, clicks, reactions, comments, reposts and views, one row per post, oldest post first. |
+| [`analytics rollup`](#blowhorn-analytics-rollup) | Rebuild each page's stored periods from its days. |
 
 ## blowhorn analytics
 
-Export analytics data for the selected profile into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). LinkedIn exports honor `--lookback`; X appends a follower/following trend row to the profile's CSV history; Bluesky reads follower and following counts through its API with the profile's app password and records them in your Blowhorn account.
+Export analytics data for the selected profile into your account's analytics folder, data/accounts/&lt;user id&gt;/analytics/ (data/machine/analytics/ when signed out). LinkedIn exports honor `--lookback`; X appends a follower/following trend row to the profile's CSV history; Bluesky reads follower and following counts through its API with the profile's app password and records them in your Blowhorn account; GitHub does the same with the profile's token.
 
 ```text
 blowhorn analytics [OPTIONS]
@@ -34,7 +35,7 @@ blowhorn analytics [OPTIONS]
 | `--lookback` | integer |  | Days to look back for export |
 | `--page` | string |  | LinkedIn pages to collect, comma separated: each a page name, a numeric page id or a LinkedIn page URL, from the pages `blowhorn analytics pages` lists. Without it every enabled page is collected. A name that matches none of them is refused before a browser opens. A repeated `--page` keeps the last one. Applies to the LinkedIn part of the run only |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Pace of the random delays between `blowhorn analytics` actions (page loads, typing, clicks, API calls): a preset name (fast/normal/slow) or a numeric multiplier (e.g. 0.5, 2.0). Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Risk Profile this run uses: cautious, standard or brisk. For this one run it beats the schedule's value, the profile's choice and configuration. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -50,6 +51,7 @@ blowhorn analytics --platform x --profile personal,acme
 blowhorn analytics --platform x --profile all --exclude ""
 blowhorn analytics --platform youtube --profile personal
 blowhorn analytics --platform bluesky --profile personal
+blowhorn analytics --platform github --profile personal
 ```
 
 Output: json with `--json`, text otherwise.
@@ -69,7 +71,7 @@ blowhorn analytics activities [OPTIONS] activities...
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics activities` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics activities` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -99,7 +101,7 @@ blowhorn analytics activity [OPTIONS] activity
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics activity` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics activity` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -127,8 +129,9 @@ blowhorn analytics daily [OPTIONS]
 | `--since` | string |  | How far back to read: a number with d, w, m or y (30d, 12m, 1y), a day written YYYY-MM-DD, or `all` (default: 12m) |
 | `--until` | string |  | The last day to read, written YYYY-MM-DD (default: today) |
 | `--subject` | string |  | One page, by its exact name (all by default) |
+| `--months` | string |  | Also read the stored months this far back, written as a number with m or y (24m, 2y): each month of the span that the days read do not cover, with how many of its days it was built from (the app asks for the days of the recent weeks and the stored months beyond them) |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics daily` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics daily` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -139,6 +142,7 @@ Examples:
 ```bash
 blowhorn analytics daily --json --since 90d
 blowhorn analytics daily --subject Acme --since 2026-06-01 --until 2026-06-30
+blowhorn analytics daily --json --since 60d --months 24m
 ```
 
 Output: json with `--json`, text otherwise.
@@ -156,7 +160,7 @@ blowhorn analytics history [OPTIONS]
 | `--since` | string |  | How far back to read: a number with d, w, m or y (30d, 12m, 1y), or `all` (default: 12m) |
 | `--subject` | string |  | One page or profile name (all by default) |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics history` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics history` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -187,7 +191,7 @@ blowhorn analytics import-exports [OPTIONS] [paths...]
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics import-exports` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics import-exports` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -216,7 +220,7 @@ blowhorn analytics operations [OPTIONS]
 | `--group-by` | string |  | Aggregate per profile, platform, command, day or host -- host is the machine that ran it (default: profile) |
 | `--kind` | string |  | Which ledger records to aggregate: run (action runs, the default) or tick (scheduler passes) |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string |  | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics operations` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics operations` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -254,7 +258,7 @@ blowhorn analytics pages [OPTIONS] [pages_action] [pages_name] [pages_kind] [pag
 | `--kind` | string |  | The page's LinkedIn kind for connect, company (the default) or showcase, when the page is given by its public name or id; an address carries its own |
 | `--disabled` | boolean | `false` | Add or connect the page disabled: listed, but collection skips it until it is added again without this flag |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics pages` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics pages` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -291,7 +295,7 @@ blowhorn analytics posts [OPTIONS]
 | `--until` | string |  | The last day a post was made on, written YYYY-MM-DD (default: today); figures are as they stood that day |
 | `--subject` | string |  | One page, by its exact name (all by default) |
 | `--json` | boolean | `false` | Emit machine-readable JSON output |
-| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, hn, linkedin, x, youtube, all (`all` means every platform listed here) |
 | `--pace` | string |  | Accepted by `blowhorn analytics posts` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
 | `--risk-profile` | string |  | Accepted by `blowhorn analytics posts` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
 
@@ -302,6 +306,34 @@ Examples:
 ```bash
 blowhorn analytics posts --json --since 90d
 blowhorn analytics posts --subject Acme --since 2026-06-01 --until 2026-06-30
+```
+
+Output: json with `--json`, text otherwise.
+
+## blowhorn analytics rollup
+
+Rebuild each page's stored periods from its days: the weekly, monthly, quarterly and yearly figures the analysis kernel computes, with how many days each was built from, and the 30-day windows a platform reported, stored as read and never summed. A closed period is never overwritten: a day restated after it closed adds the next revision beside it. A period the plan's history window hides is left as stored. Collection already does this for the days it writes; run it to rebuild on demand, for one page with `--subject` or from a day with `--since`. `--dry-run` counts what it would write. A store that cannot be reached exits 3.
+
+```text
+blowhorn analytics rollup [OPTIONS]
+```
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--since` | string |  | How far back to rebuild periods from: a number with d, w, m or y (30d, 12m, 1y), a day written YYYY-MM-DD, or `all` (default: all) |
+| `--subject` | string |  | One page or account, by its exact name (all by default) |
+| `--json` | boolean | `false` | Emit machine-readable JSON output |
+| `--platform` | string | `all` | Platform scope for `blowhorn analytics`. One of: bluesky, github, linkedin, x, youtube, all (`all` means every platform listed here) |
+| `--pace` | string |  | Accepted by `blowhorn analytics rollup` because `--pace` is a global flag, but this command does no paced work -- it sleeps between nothing -- so the value changes nothing about how it runs and appears only in the Pace column of the -v summary. Resolved as CLI flag, then `BLOWHORN_PACE`, then defaults.pace in .blowhorn.yaml (normal when none is set); an unrecognized value is rejected before anything runs |
+| `--risk-profile` | string |  | Accepted by `blowhorn analytics rollup` because `--risk-profile` is a global flag, but this command does no gated work -- no Risk Profile hold, cap or pace applies to it -- so the value changes nothing about how it runs. A value after the command word wins over one before it; an unrecognized value is rejected before anything runs |
+
+Also takes the [shared flags](/docs/reference/cli/shared-flags/): `--config`, `--log-dir`, `--profile`, `--exclude`, `--headless`, `--chrome-launch`, `--headed`, `--dry-run`, `--verbose`.
+
+Examples:
+
+```bash
+blowhorn analytics rollup --dry-run
+blowhorn analytics rollup --subject Acme --since 2026-01-01 --json
 ```
 
 Output: json with `--json`, text otherwise.

@@ -1,24 +1,65 @@
 ---
 title: "Collect and read your analytics"
-description: "Collect LinkedIn, X, Bluesky and YouTube follower numbers, read the history, one activity's result and the HTML report."
+description: "Collect LinkedIn, X, Bluesky, GitHub and YouTube follower numbers and Slack reactions and replies, read the history, one activity's result and the HTML report."
 weight: 160
 aliases: [/docs/how-to/collect-analytics/]
 ---
 
 
-Collect follower numbers from LinkedIn, X, Bluesky and YouTube, then read them back as
+Collect follower numbers from LinkedIn, X, Bluesky, GitHub and YouTube, then read them back as
 dated series in the app or the command line.
 
-Blowhorn collects LinkedIn pages, X profiles, Bluesky accounts and YouTube
-channels. Bluesky is read through its API with the profile's own app password,
-the one `follow` and `comment` use, so it needs no browser. YouTube analytics are read-only
-metrics: Blowhorn never writes or changes figures on YouTube. They are
-read through each profile's own OAuth consent. Figures are kept for 30
-days, and a daily organization-wide purge deletes YouTube readings older
-than that, under
+Blowhorn collects LinkedIn pages, X profiles, Bluesky and GitHub accounts and
+YouTube channels.
+
+Bluesky is read through its API with the profile's own app password, the one
+`follow` and `comment` use, so it needs no browser. The same run reads the posts
+Blowhorn sent from that account, which then show their likes, replies, reposts,
+quotes and bookmarks in Performance and Dispatches
+(`blowhorn analytics posts --platform bluesky`); `analytics daily` shows the
+day-to-day change as a derived figure.
+
+Slack has no followers; Blowhorn reads the reactions and replies of the messages
+it sent there instead, through Slack's official Web API with the workspace's
+**app token** (`SLACK_BOT_TOKEN` or `SLACK_USER_TOKEN`), never a captured
+browser session. The app needs the `reactions:read` permission (for
+`reactions.get`) and `channels:history` (for `conversations.replies`, whose
+`reply_count` is the message's replies); a workspace with no app token, or
+without one of them, shows no figures and the run says which permission is
+missing.
+
+Each message is read once a day, its reactions as Reactions and its replies as
+Comments in Performance and Dispatches
+(`blowhorn analytics posts --platform slack`), and `analytics daily` shows the
+day-to-day change as a derived figure. Slack may allow some apps one
+`conversations.replies` call a minute: Blowhorn waits out the `Retry-After`
+Slack names, for up to three minutes a run, and reads the messages not yet
+reached on the next run.
+
+Hacker News is read through its public API, with no sign-in and no browser: run
+`blowhorn analytics --platform hn --profile <name>` to read the points and
+comments of the stories Blowhorn submitted, and the replies to its comments, as
+they stand today. They show in Performance and Dispatches
+(`blowhorn analytics posts --platform hn`), and `analytics daily` shows the
+day-to-day change as a derived figure.
+
+GitHub is read through its REST API with the profile's own `GH_TOKEN`, the one
+`follow` and `star` use, in one request that needs no extra scope and no
+browser.
+
+YouTube analytics are read-only metrics: Blowhorn never writes or changes
+figures on YouTube. They are read through each profile's own OAuth consent.
+Figures read with that consent are kept for up to two years, so a year can be
+compared with the one before it, while Blowhorn can confirm the consent still
+works and each video still exists at least every 30 days. A video that no longer
+exists loses its readings, and a profile whose consent cannot be confirmed
+within 30 days loses all of its readings. Titles and published dates are kept
+for 30 days. This follows
 [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies)
-III.E.4. Taking one profile's consent back deletes only that profile's
-stored YouTube figures; other profiles' figures stay. See
+III.E.4.
+
+Taking one profile's consent back deletes that profile's stored YouTube figures
+at once; other profiles' figures stay. See
 [YouTube](/docs/reference/platforms/youtube/#how-long-youtube-figures-are-kept).
 
 ## Before you collect YouTube
@@ -53,22 +94,31 @@ See
 blowhorn analytics --platform linkedin --profile ada --lookback 30
 blowhorn analytics --platform x --profile all
 blowhorn analytics --platform bluesky --profile ada
+blowhorn analytics --platform slack --profile ada
+blowhorn analytics --platform github --profile ada
 blowhorn analytics --platform youtube --profile ada
 ```
 
-LinkedIn exports honor `--lookback`; X and Bluesky append a follower and
-following trend row per profile; a Bluesky profile whose app password does not
-sign in, or signs in as another account than the one the profile records, gets
-a failed row and no reading, and the other profiles are still read. That row's
+LinkedIn exports honor `--lookback`. X, Bluesky and GitHub append a follower and
+following trend row per profile, one a day for each. A second run on the same
+day replaces that day's reading.
+
+A GitHub profile with no token, or whose token signs in as another account than
+the one the profile records, gets a failed row and no reading. So does a Bluesky
+profile whose app password does not sign in, or signs in as another account than
+the one the profile records. The other profiles are still read. That row's
 status is a few words, such as `login failed` or `error: wrong account`; the
 line above the summary gives the reason in full, and names both accounts when
 the account is the wrong one
-([the account check](/docs/how-to/set-up/platform-accounts/#blowhorn-checks-who-is-signed-in-before-it-acts)). YouTube reads the 30 days ending yesterday, and a run that
-covers every platform leaves out a profile with no YouTube or Bluesky credential. Each
-run prints a receipt of the LinkedIn and X rows it collected, and a summary of the YouTube
-or Bluesky figures it read. In the
-app, Performance collects on demand with Collect now, in Details, and
-draws the period you pick.
+([the account check](/docs/how-to/set-up/platform-accounts/#blowhorn-checks-who-is-signed-in-before-it-acts)).
+
+YouTube reads the 30 days ending yesterday, and a run that covers every platform
+leaves out a profile with no YouTube, Bluesky, Slack or GitHub credential. Each
+run prints a receipt of the LinkedIn and X rows it collected, and a summary of
+the YouTube, Bluesky, Slack or GitHub figures it read. A scheduled Collect
+analytics order may run on GitHub alone or on every platform. In the app,
+Performance collects on demand with Collect now, in Details, and draws the
+period you pick.
 
 A YouTube profile that is not read in full gets a few words in the summary's
 Status column: `skipped: no consent`, `held: API quota` or `held: rate limit`,
@@ -174,6 +224,32 @@ opens, and the refusal lists the pages you do have. Without `--page`, every
 enabled page is collected. The app's New order does not offer this choice yet:
 a saved routine has nowhere to keep it.
 
+## Read X post figures
+
+> **Read this first.** X's developer guidelines name browser automation as
+> grounds for permanent suspension of an account. This read drives your own
+> signed-in Chrome on x.com, so it is off until you turn it on, and turning it
+> on accepts that risk.
+
+```bash
+blowhorn config set defaults.x_post_figures true
+blowhorn analytics --platform x
+```
+
+With the setting on, `analytics --platform x` also opens the posts Blowhorn
+sent to X, after it reads the account's counts, and reads each one's views,
+likes, replies, reposts, quotes and bookmarks. It reads at most 20 posts a
+run. A post sent in the last 30 days is read daily for two weeks and weekly
+after that; a post gets one closing reading at about 60 days and another at
+about 90 days, and none after. It only navigates: it opens a post, and the
+post's analytics view when a figure is not on the post itself, and clicks
+nothing. Pauses between pages are random and follow `--pace`.
+
+A figure the page did not show is left out, never written as zero. A sign-in
+wall or a challenge stops the walk with what happened. The figures are
+stored as history readings, so `analytics posts` and `analytics daily` read
+them like Bluesky's.
+
 ## Read the history
 
 ```bash
@@ -181,7 +257,7 @@ blowhorn analytics history --since 30d
 blowhorn analytics history --subject ada --json
 ```
 
-`history` renders every LinkedIn page and every X and Bluesky profile as one dated series
+`history` renders every LinkedIn page and every X, Bluesky and GitHub profile as one dated series
 from your account, whichever computer collected it. `--since` takes days, weeks,
 months, years or `all`, and filters which points print, never what the 30-day
 figures compute from. When the history cannot be read (no organization is
@@ -189,8 +265,8 @@ selected, say), the table says why instead of showing an empty history.
 
 Treat the 30-day net, growth rate and unfollowed figures as derived, not
 measured: the output labels them so. LinkedIn measures new followers, so only
-LinkedIn pages carry an unfollowed figure. X and Bluesky measure nothing but the
-total, so an X or Bluesky profile has a net change and no unfollowed figure at all.
+LinkedIn pages carry an unfollowed figure. X, Bluesky and GitHub measure nothing but the
+total, so an X, Bluesky or GitHub profile has a net change and no unfollowed figure at all.
 
 A LinkedIn page also carries its reception: the latest impressions and
 reactions, the date they were read, and their 30-day change (derived, like
@@ -217,6 +293,28 @@ unique impressions: they count distinct people on one day and are never
 summed. The `--json` answer also says when each export was last recorded
 (`freshness`), so you can tell how fresh the figures are.
 
+Add `--months 24m` (or `2y`) to read the stored months before the first day
+`--since` reads. Each month is the sum of the days it was built from, at its newest
+closed revision, and a month that the days read already cover is left out. The
+`--json` answer carries them as `months`, with `days_covered` and `days_expected`
+for a month built from part of its days.
+
+## Choose a longer range in Performance
+
+Performance offers 30 days, 90 days, 6 months, 12 months and year to date. The
+trend is cut by day, week or month on 30 and 90 days, and by month, quarter or
+year on the longer ranges. Compare sets each bucket beside the period before
+it; for 12 months that is the 12 months before, and for year to date it is the
+same days of last year.
+
+The app reads the recent days and the stored months, never two years of days, so
+a 12-month view of 40 accounts is 480 monthly rows. A month you have closed
+reads the same next year. A period built from part of its days, such as a month
+collected for 20 of 28 days, says "20 of 28 days" beside its name in the table
+and in the chart's tooltip. A whole period says nothing. Stored months carry
+no unique impressions, so the Reach figure is left out of a long range's
+total, never shown as zero.
+
 ## Read your posts and their latest figures
 
 ```bash
@@ -233,8 +331,8 @@ on LinkedIn itself. Reposts and replies are not counted as posts.
 A post's figures are running totals, so `posts` shows the latest reading on
 or before `--until`, never a sum of readings: a past window shows the figures
 as they stood then. A post with no reading yet prints `N/A` for every figure
-(`null` with `--json`), never zero. Only LinkedIn page posts have readings
-today; a post on another platform is listed with no figures. With `--json`,
+(`null` with `--json`), never zero. Readings come from LinkedIn page exports and from the
+Bluesky, YouTube and X reads; a post on another platform is listed with no figures. With `--json`,
 each post also carries the page it is on, when it was sent, its link, its
 picture and the content item and profile that sent it (both empty for a post
 only the export lists, which has no send time).
@@ -406,10 +504,21 @@ blowhorn report --no-open
 `report` builds `analytics_report.html` in your account's analytics folder
 (`data/accounts/<user id>/analytics/`, or `data/machine/analytics/` when you
 are signed out) and opens it; `--no-open` writes the file and leaves it
-closed. Its LinkedIn page figures
-come from the store. When the store has none, the report says so in one line
-and still writes the rest, including X history. Collect first when you want
-fresh numbers.
+closed. Its figures are the
+months the store holds, for every platform that has figures, one point a month.
+A month with a closed revision shows that revision, and a month built from part of
+its days says "19 of 31 days" in the table under the charts. When the store has no
+months, the report says so in one line and still writes the rest. Collect first
+when you want fresh numbers, or rebuild the months:
+
+```bash
+blowhorn analytics rollup --dry-run
+blowhorn analytics rollup --subject Acme --since 2026-01-01
+```
+
+`analytics rollup` recomputes a subject's weeks, months, quarters and years from
+its stored days and writes the ones that changed. A period the store has closed gets
+a new revision beside it. `--dry-run` says what it would write and writes nothing.
 
 ## Related
 

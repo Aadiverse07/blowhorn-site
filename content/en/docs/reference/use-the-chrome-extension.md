@@ -42,9 +42,9 @@ While nothing is running, **New activity** on the control bar opens a view for t
 
 When the page has exactly one activity (accept, withdraw, invite to the LinkedIn admin page you are on, or a single post), the view preselects it and shows only its fields, such as **Limit**, **Older than** and **Withdraw now** (unchecked, so a withdraw only previews). A teal **Picked** box above the fields says so, for example "Picked for this page: Accept invitations", with why: "The only activity for invitations received." When the page has several, the title is **This post** for a post you can answer or rally, or **New activity** otherwise, the view lists the choices, and the box reads "3 fit this post. Answer the line is picked." Choosing another updates it.
 
-**Answer the line** and **Compose** include a message, a **Snippets** hook (Snippets are not in this version), and a compact **Media** well for images or video. Each platform has its own size and count limits, which the well's tooltip says without inventing numbers.
+**Answer the line** and **Compose** include a message, a **Snippets** button on LinkedIn, Reddit and Bluesky that lists the comments this profile saved for the site ([Save a comment you use often](/docs/how-to/publish/reply-to-a-post/#save-a-comment-you-use-often)), and a compact **Media** well for images or video. **Alt+Shift+V** (**Control+Shift+V** on a Mac) opens the panel with the snippets list open. Each platform has its own size and count limits for media, which the well's tooltip says without inventing numbers.
 
-The run button starts an ad hoc run now for Accept, Withdraw, Rally, Answer the line (LinkedIn, Reddit and Bluesky) and Invite, and it runs even when the duty toggle is Off; the toggle is a status, not a lock. The button reads **March**, or **Accept** for accept. A message is required before March is available for Answer the line; Rally, Accept, Withdraw and Invite can run with the fields already shown. Invite runs for the admin page you are on.
+The run button starts an ad hoc run now for Accept, Withdraw, Rally, Answer the line (LinkedIn, Reddit and Bluesky) and Invite, and it runs even when the duty toggle is Off; the toggle is a status, not a lock. The button reads **March**, or **Accept** for accept. A message is required before March is available for Answer the line, and a placeholder Blowhorn could not fill in from the page must be written over first; Rally, Accept, Withdraw and Invite can run with the fields already shown. Invite runs for the admin page you are on.
 
 **Compose** and a Slack **Answer the line** cannot start from the panel yet, so the button is disabled with a short tooltip, and so is March while files are in the **Media** well (media does not go with a start yet). On a Mac, a start opens the Blowhorn app in the menu bar when it is not running, and the run starts without waiting for it; its window opens only if setup is unfinished or the menu bar icon is off. If Chrome cannot reach Blowhorn's helper at all, the panel opens a tab that opens the app (choose **Open Blowhorn** if Chrome asks) and its notice reads "Opening Blowhorn. Try again once it's open." Nothing starts until you try again. Any other failed start reads "Didn't start. Try again." A start that succeeds means Blowhorn launched the run; it does not confirm the run began, so watch the status line.
 
@@ -75,7 +75,7 @@ Right-clicking a page, a link, an image or selected text on any web page also of
 
 ## The activity log
 
-**Activity log**, under **This Chrome profile**, is this Chrome profile's short record of each step Blowhorn takes:
+**Activity log**, under **This Google Chrome profile**, is this Chrome profile's short record of each step Blowhorn takes:
 no post text, names, cookies or page addresses. It stays on this computer unless you send a support case, which
 includes it ([support packages](/docs/reference/support-packages/)). **Clear activity log** empties it.
 

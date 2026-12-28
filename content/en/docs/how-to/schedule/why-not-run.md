@@ -35,6 +35,10 @@ quote it in a bug report with `--json` for the same answer scripts can read.
 - **On hold.** The activity's `Enabled` column is no. It is a hold, not a pause: `blowhorn schedule release --activity 7` puts it back in effect.
 - **Paused.** The scope is named: the activity, this computer, or all computers. Lift
   it with `blowhorn schedule resume`, with `--all` or `--activity 7` to match.
+- **Quiet hours.** The window and the hour it lifts are named, including quiet
+  hours inherited from the cautious Risk Profile while a profile or computer
+  warms up (22:00-07:00, named as coming from your cautious risk profile). The
+  activity stays due and runs when the window ends.
 - **Claimed by another computer.** A claim is a lease, not a lock: the holder
   renews it while the job runs, and a dead computer stops
   renewing, so its activities return to the pool when the lease lapses. `schedule

@@ -41,6 +41,53 @@ Name one profile: ad-hoc mode refuses `--profile all`. For a Slack thread
 reply, use `blowhorn post --target` with a Slack message link instead
 ([Send a Slack message](/docs/how-to/publish/send-a-slack-message/)).
 
+## Save a comment you use often
+
+A snippet is a ready-made comment. Each one belongs to one profile on one
+platform: LinkedIn, Reddit or Bluesky. Snippets are kept in your Blowhorn
+account, so the app and the side panel in Google Chrome show the same ones.
+
+To use one while you look at a post:
+
+1. Open the Blowhorn side panel on the post and choose the reply.
+2. Click **Snippets**, then the one you want. It goes into the message, where
+   you can still edit it. Nothing is posted yet.
+3. Start the reply. It runs as the profile this Chrome profile is linked to.
+   If the panel says to update the Blowhorn app, do that first.
+
+Or press **Alt+Shift+V** (**Control+Shift+V** on a Mac) on the post. The side
+panel opens with your snippets listed and the first one selected: press Enter
+to use it, or Tab to move to another. To change the keys, open
+`chrome://extensions/shortcuts`.
+
+Add, change or delete snippets in the same list in the side panel, or in the
+desktop app: open **Profiles**, click the profile, then **Snippets**.
+
+A snippet can hold placeholders. Blowhorn fills them in from the post you have
+open:
+
+| Placeholder | Becomes |
+|---|---|
+| `@author` | Who wrote the post: their name on LinkedIn, their username on Reddit, their handle on Bluesky. On a link to a Reddit comment, Blowhorn leaves it for you to write over, because your reply goes to the person who commented |
+| `@firstname` | The author's first name, on LinkedIn when the author is a person |
+| `@title` | The post's title, on Reddit |
+| `@community` | The community the post is in, on Reddit, such as r/golang |
+| `@day` | Today's day of the week, such as Thursday |
+
+Blowhorn never guesses. A placeholder it can't read from the page stays in the
+message, and the reply can't start until you write over it.
+
+From the command line:
+
+```bash
+blowhorn snippets list --profile company
+blowhorn snippets save --profile company --platform linkedin --title "Thanks" --text "Thanks for sharing this, @firstname."
+blowhorn snippets delete --profile company --platform linkedin --title "Thanks"
+```
+
+Change the words to suit each post. Platforms can treat the same comment
+posted again and again as spam, and Blowhorn does not vary the text for you.
+
 ## Run one or the other over the same activities
 
 `blowhorn post` also acts on `Comment on` activities, so a reply activity left

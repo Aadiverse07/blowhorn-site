@@ -191,6 +191,13 @@ renderSegments = ["public"]
   # [params.og] is the one source the social-meta partial reads.
   images = ["assets/brand/marketing/blowhorn-og-1200x630.png"]
 
+[params.ui]
+  # How many entries the docs menu lists per section. Docsy's default is 100 and
+  # it drops the rest with only a build warning; Reference passed that with the
+  # error code pages, one page per code. A page left out of the menu fails
+  # check-docs-layout ("marks no current page").
+  sidebar_menu_truncate = 500
+
 [params.og]
   image = "assets/brand/marketing/blowhorn-og-1200x630.png"
   image_width = 1200

@@ -105,7 +105,7 @@ If it says the extension is too old for this Blowhorn, update it: open
 On first install the extension opens the Blowhorn welcome page. Its
 toolbar button shows the Blowhorn paw in grey until this Chrome profile
 is ready, then in colour; hovering it names what is missing. Click it to
-open the Blowhorn side panel; its **This Chrome profile** section says what
+open the Blowhorn side panel; its **This Google Chrome profile** section says what
 is missing, then follow its one button:
 
 - **Download the Blowhorn app** - the app is not installed.
@@ -214,6 +214,14 @@ with the file, its exact content, and the one `sudo` command that writes
 that file. Write that file, then run the plain install as yourself for the
 host.
 
+On Windows both routes are registry entries under your own user, so no
+administrator is asked: **Every profile** writes the extension into
+`HKEY_CURRENT_USER\Software\Policies\Google\Chrome\ExtensionInstallForcelist`,
+and **Ask in each profile** writes `update_url` under
+`HKEY_CURRENT_USER\Software\Google\Chrome\Extensions\<extension id>`.
+Switching route removes the other route's entry for this extension and
+leaves every other entry in place.
+
 ## See which route is on disk
 
 ```bash
@@ -227,9 +235,9 @@ profile's copy was confirmed.
 
 ## From the desktop app
 
-Settings has one **Chrome extension** card, on its **Setup** page. Its **Install route** list is the
+Settings has one **Google Chrome extension** card, on its **Setup** page. Its **Install route** list is the
 route: **Every profile** or **Turn on in each profile**; what Chrome does for each sits behind its **?**.
-The button stays **Install Chrome extension** either way. Below it, **Extension mode** and
+The button stays **Install Google Chrome extension** either way. Below it, **Extension mode** and
 **Where Blowhorn works** are lists of choices, with the explanation behind each **?**, and **Keep the Blowhorn tab group
 open** is a switch: on keeps the group open beside your tabs, off keeps it collapsed. After the command, the card lists
 one row per Chrome profile with the same words the terminal prints.

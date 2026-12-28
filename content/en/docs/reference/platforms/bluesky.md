@@ -19,8 +19,11 @@ threads. Reposts for amplify activities. Follows with `blowhorn follow`,
 unfollows one account with `blowhorn unfollow`, searches posts with
 `blowhorn find`. `blowhorn analytics --platform bluesky` signs in with the
 profile's app password, reads its follower and following counts once and
-records them as one dated reading in your Blowhorn account. Per-post
-figures (likes, reposts, replies) are not collected yet.
+records them as one dated reading in your Blowhorn account. The same run reads
+each sent post's likes, replies, reposts, quotes and bookmarks (and views, which
+Bluesky calls approximate and returns only on some signed-in reads) with
+`app.bsky.feed.getPosts`, 25 posts to a call, one reading per post per day.
+Reposts are skipped, and a figure Bluesky does not report is empty, never zero.
 
 Bluesky publishes a limit of 1,666 records an hour and 11,666 a day per
 account, every post, like, repost, reply and follow counted together.

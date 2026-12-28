@@ -9,16 +9,45 @@ Every number is either measured, read off the platform during
 collection, or trended, appended to the profile's history so growth
 reads across runs. Nothing is estimated and no reach is promised.
 
-LinkedIn tiles count the page: total followers, new followers over 30
-days, impressions, and reactions, each read from the page's own
-analytics export during collection. LinkedIn collects for one profile
-at a time; a run asked for all profiles says so and collects none for
-LinkedIn. X and Bluesky each add one follower and following reading per
-run instead of tiles: two counts and a date, kept in your Blowhorn
-account so growth reads across runs. X's reading also grows the CSV
-history beside the exports. Bluesky's is read through Bluesky's API with
-the profile's app password, with no browser, and a profile that cannot
-sign in gets no reading rather than a zero one.
+LinkedIn tiles count the page: total followers, new followers over 30 days,
+impressions, and reactions, each read from the page's own analytics export
+during collection. LinkedIn collects for one profile at a time; a run asked for
+all profiles says so and collects none for LinkedIn.
+
+X, Bluesky and GitHub each add one follower and following reading per run
+instead of tiles: two counts and a date, kept in your Blowhorn account so growth
+reads across runs. X's reading also grows the CSV history beside the exports.
+
+Bluesky's reading comes through Bluesky's API with the profile's app password,
+with no browser, and a profile that cannot sign in gets no reading rather than a
+zero one. It also reads the likes, replies, reposts, quotes and bookmarks of the
+posts Blowhorn sent from that account, 25 posts to a request, and views where
+Bluesky reports them. Reposts are skipped, and a figure Bluesky does not report
+stays empty, never zero. Bluesky gives running totals, so the daily table shows
+a day as the difference between two readings of a post and marks it derived; a
+post's first reading shows no figure for that day.
+
+Slack has no follower count, so its account figures are not offered and a
+channel's member count is never shown as followers. Blowhorn reads the reactions
+and the thread's reply count of each message it sent, once a message a day. It
+uses the workspace's app token only (a bot or user token a Slack app was issued,
+never a captured browser session), and names the missing permission
+(`reactions:read` or `channels:history`) when the token lacks one. Its daily
+table works the same difference rule as Bluesky's.
+
+GitHub's reading comes through GitHub's REST API with the profile's own token,
+in one request, with no browser; the history starts at the first reading, so
+nothing before it is guessed, and a difference between two readings is the net
+change, never new followers. Stars, traffic and downloads are not read.
+
+Hacker News is read through its official public API, with no sign-in and no
+browser: the points and comments of the stories Blowhorn submitted from a
+profile, and the replies to the comments it wrote, one reading per item per day.
+An item is recorded only when the API names the profile's own Hacker News
+account as its author, so a story Hacker News already held, or someone else's
+thread, is never counted as yours. Hacker News has no followers and Blowhorn
+never shows karma as followers. It gives running totals, so the daily table
+works a day out as the difference between two readings and marks it derived.
 
 `blowhorn analytics` collects into `data/analytics/` in the engine's folder
 (`~/Library/Application Support/Blowhorn/home` for the app, or a contributor's
@@ -26,12 +55,24 @@ checkout) and records the readings beside the exports, so a later
 collection reads as change, not as a fresh claim. The exports also land
 in the store on import - the daily series as well as the summary
 readings - and `blowhorn report` builds `analytics_report.html` from
-those stored rows. When the store has no LinkedIn page metrics, the report
-says so and still writes the rest. Stale figures give a stale report, and
-it says which exports its figures came from. The analytics
+the stored months. When the store has none, the report says so and still
+writes the rest. Stale figures give a stale report. The analytics
 screen states each number's freshness in its header for the same
 reason: a count without a date is decoration. Performance shows the period
 you pick, and a figure that was not taken says "not collected yet".
+
+Whoever writes the days also computes the periods they fall in. In the same pass
+that stores a subject's days, Blowhorn rewrites that subject's open weeks,
+months, quarters and years, each stored with how many of its days it was built
+from out of how many it should have had. A month with 19 of 31 days says so, in
+the report and in the store, and its sums cover only those days.
+
+A platform restates past days, so a period closes about five weeks after it
+ends. After that a changed day never rewrites it: Blowhorn stores a new revision
+beside it, and the report cites the closed one. A figure a platform gives for a
+window, such as YouTube's 30-day totals or LinkedIn's window highlights, is
+stored as reported, with its own window, and never summed into a month.
+`blowhorn analytics rollup` rebuilds the periods on demand.
 
 A page's daily figures are measured the same way. Each row of the page's
 content export is one day: that day's impressions, clicks, reactions,
@@ -62,8 +103,8 @@ top post but takes no part in the best time. A post with no reading yet is
 still a post, and has no figures rather than zero ones.
 
 A dry run prints the tile shapes with no values, proving the shape of
-the read without touching a platform. Bluesky page-style tiles do not
-exist: Bluesky gives the follower and following totals, and asking the
+the read without touching a platform. Bluesky and GitHub page-style tiles do not
+exist: each gives the follower and following totals, and asking the
 tiles for more would be inventing numbers the platform never showed.
 Two totals give a net change, never how many followed and how many left.
 

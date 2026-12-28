@@ -21,6 +21,7 @@ computer never sees a Google password or token.
 4. Come back to the app. The card says **Connected as** your Google email as soon
    as the connection appears. It checks again every few seconds for five minutes,
    and whenever you come back to the window; **Check again** checks at once.
+   Until you allow access in the browser, nothing is listed for the attempt.
 
 If your browser showed a problem instead, choose **Connect** again. The `?`
 beside the line lists what each problem means.
@@ -28,6 +29,11 @@ beside the line lists what each problem means.
 To change a connection's name, choose **Rename**. To remove it, choose
 **Disconnect** and confirm: your Blowhorn account takes back Blowhorn's access
 with Google and removes the connection.
+
+A connection reads **needs a reconnect** only when a Google Drive that was
+connected has lost its access, for example after you removed Blowhorn's access
+in your Google account. Choose **Reconnect** and sign in to that Google account
+again.
 
 ## From the command line
 

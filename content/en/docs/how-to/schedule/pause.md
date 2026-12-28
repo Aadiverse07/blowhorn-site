@@ -178,6 +178,28 @@ A profile whose audience keeps different hours carries its own: set its
 **Quiet Hours** and **Quiet Hours Time Zone** settings and they win over the
 defaults for that profile's activities, each key on its own.
 
+The cautious Risk Profile (Safety on) carries quiet hours of its own,
+22:00-07:00 on this computer's clock, and a new profile or a new computer runs
+cautious while it warms up - so an activity can be held by quiet hours nobody
+named in a setting. Those inherited hours hold exactly as a named window does,
+and `schedule list` and `schedule why N` name them the same way, with the preset
+they came from. When both a named window and the preset's hours are in force, an
+activity is held under either; where the windows chain - one starting before the
+other lifts - the time named is when the last of them lifts.
+
+Scheduling inside quiet hours is allowed, because carrying forward is often the
+point - a recurring activity due at 23:00 runs at 07:00 rather than failing. It
+is never silent: `blowhorn schedule save` answers with a warning naming the
+window, where it came from, and the next eligible time (the
+`quiet_hours_warning` field with `--json`), while saving the activity as
+scheduled, and the desktop app shows the same warning when a routine is saved or
+moved inside the window.
+
+A recurring activity is judged on its occurrences within a day, so an hourly
+routine created at noon still warns about the night, and a warm-up is judged at
+the scheduled time, so scheduling past its end does not warn. Scheduling outside
+every window in force answers with no warning.
+
 `--ignore-quiet-hours` on `tick` or `trigger-now` runs through the window
 once, the way `--ignore-pause` runs through a pause; `trigger-now` inside
 the window otherwise exits 1 and says so. Quiet hours hold scheduled work

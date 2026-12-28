@@ -52,7 +52,7 @@ After setup, both walks also check the console a new person sees:
   reconnect that same account and say so, and a second press must say
   **Nothing new found** and leave one LinkedIn account.
 - **Browser tab:** the mapped profile's LinkedIn row shows that same guidance (or, with
-  the planted cookie, that LinkedIn is found), with **Set up** and **Open in Chrome**.
+  the planted cookie, that LinkedIn is found), with **Set up** and **Open in Google Chrome**.
   **Discover** sits at the top of the list. It shows no setting name like `LI_PASSWORD`, no
   password field, no **advanced** section (by its label or its slot) and no raw `LI_`, `X_` or `RDDT_`
   field: LinkedIn's sign-in is the person's own Chrome session.

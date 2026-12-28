@@ -36,8 +36,8 @@ is disabled. **Confirm** maps the same directory again when Chrome's name
 or account has changed. A deleted Chrome profile has no confirm: pick
 another.
 
-The Setup screen's **Chrome profiles** row reports the same state for every
-profile at once. Its **Map Chrome profiles** button lists each Blowhorn
+The Setup screen's **Google Chrome profiles** row reports the same state for every
+profile at once. Its **Map Google Chrome profiles** button lists each Blowhorn
 profile without a mapping, with a **Map** button beside its name and, under
 the name, the Chrome profile it would map to: the folder, the name Chrome
 shows and the signed-in account. Press **Map** to map that one.
@@ -111,7 +111,7 @@ which may not be the account signed in now. "Couldn't read the sign-in in
 Chrome." means Blowhorn could not open that profile's cookie file, so it does
 not know whether the profile is signed in; wait a moment and choose
 **Discover** again. Nothing about that sign-in is saved to your Blowhorn account
-until it can be read. "Couldn't read the saved logins in Chrome." means
+until it can be read. "Couldn't read the saved logins in Google Chrome." means
 Blowhorn could not open that profile's saved logins (Google Chrome holds them
 locked while the profile is open), so it does not know whether a username is
 saved there. Whether the profile is signed in is read from the cookie file, as
@@ -330,7 +330,7 @@ identity no longer holds, why:
 | `Profile 2` | mapped, and the name and account Chrome shows still match the ones recorded | nothing |
 | `Profile 5 (drift)` | Chrome now shows a different display name or signed-in account for that directory | check the profile in Chrome, then `blowhorn chrome map grace 'Profile 5'` to confirm the new identity |
 | `Profile 5 (missing)` | Chrome no longer has that directory | `blowhorn chrome profiles` names it as a stale mapping with its exact `blowhorn chrome unmap` command; remove it, or map the profile to a directory Chrome still lists |
-| `Profile 5 (unknown)` | Chrome's profile list could not be read, so the identity cannot be checked | `blowhorn chrome status`, then fix what it names |
+| `Profile 5 (unknown)` | Google Chrome's profile list could not be read, so the identity cannot be checked | `blowhorn chrome status`, then fix what it names |
 | `-` | no mapping on this computer | `blowhorn chrome map <profile> <directory>` |
 
 `blowhorn chrome profiles` shows the same thing from Chrome's side, in its

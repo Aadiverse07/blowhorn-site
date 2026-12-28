@@ -46,7 +46,7 @@ included even when Chrome shows no sign-in for them. Use a platform card for
 anything else, such as a GitHub token.
 
 The profile's header states its worst problem in the list's own words, such
-as `Not signed in · authenticate` or `Chrome profile changed`, and reads
+as `Not signed in · authenticate` or `Google Chrome profile changed`, and reads
 `Ready` only when nothing needs you. The **Checked** column says how long ago
 the last session check ran; hover it for the exact date and time.
 
