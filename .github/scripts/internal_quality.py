@@ -176,7 +176,7 @@ def summary(run: dict | None) -> str:
     if run is None:
         return "No run recorded"
     counts = run.get("counts", {})
-    verdict = {"passed": "✅ Passed", "failed": "❌ Failed", "did-not-run": "⚠️ Did not build, or stopped before the tests"}.get(run["result"], run["result"])
+    verdict = {"passed": "✅ Passed", "failed": "❌ Failed", "gate-pending": "⏳ Passed, gate pending", "did-not-run": "⚠️ Did not build, or stopped before the tests"}.get(run["result"], run["result"])
     return (f"{verdict}: {counts.get('passed', 0)} passed, {counts.get('failed', 0)} failed, "
             f"{counts.get('ignored', 0)} ignored")
 

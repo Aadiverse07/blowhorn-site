@@ -188,7 +188,9 @@ def inbox_document(raw: bytes) -> dict | None:
         require(all(isinstance(c, list) and len(c) == 3 and all(isinstance(v, str) for v in c) and c[2] in OUTCOMES
                     for c in cases))
         require(len({(c[0], c[1]) for c in cases}) == len(cases))
-        require(doc["result"] in (("passed", "failed") if cases else ("did-not-run",)))
+        require(doc["result"] in (("passed", "failed", "gate-pending") if cases else ("did-not-run",)))
+        # Every test passed and the gate still waits, so it cannot list a failure.
+        require(doc["result"] != "gate-pending" or all(c[2] != "fail" for c in cases))
         require(doc["failed"] == [f"{t}::{n}" for t, n, o in sorted(cases) if o == "fail"])
 
         def tally(rows) -> dict:

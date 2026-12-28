@@ -304,6 +304,23 @@ class InboxTest(unittest.TestCase):
         self.assertEqual(self.read(path)["scope"], ["lint"])
         self.assertEqual(self.branches(), "second")
 
+    def test_a_run_whose_gate_is_still_pending_is_filed_as_history_and_does_not_read_failed(self):
+        path = self.leave("one", self.document(result="gate-pending"))
+        self.collect()
+        filed = self.read(path)
+        self.assertEqual((filed["result"], filed["on_master"]), ("gate-pending", False))
+        self.assertIn("Passed, gate pending", internal_quality.summary(filed))
+        self.assertNotIn("Failed:", internal_quality.summary(filed))
+
+    def test_a_gate_pending_run_that_lists_a_failure_is_not_filed(self):
+        self.leave("one", self.document(
+            result="gate-pending", failed=["t::a"], cases=[["t", "a", "fail"]],
+            counts={"passed": 0, "failed": 1, "ignored": 0},
+            targets=[{"name": "t", "passed": 0, "failed": 1, "ignored": 0}]))
+        self.collect()
+        self.assertEqual(self.filed(), [])
+        self.assertEqual(self.branches(), "one")
+
     def test_the_inbox_accepts_what_the_dashboard_renders(self):
         self.assertEqual(collect.PLATFORMS, tuple(p for p, _ in internal_quality.PLATFORMS))
         self.assertEqual(set(collect.OUTCOMES), set(internal_quality.MARK))
