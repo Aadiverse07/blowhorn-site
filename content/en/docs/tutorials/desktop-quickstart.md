@@ -6,17 +6,21 @@ draft: true
 ---
 
 
-In this tutorial you will install the Blowhorn menu-bar console and use it
+In this tutorial you will install the Blowhorn desktop app and use it
 to inspect a run - without letting it publish anything. It takes about
 fifteen minutes.
 
-You need macOS 13 or newer and a browser signed in to GitHub. The app
+You need macOS 13 or newer, or 64-bit Windows 10 or 11, and a browser signed in to GitHub. The app
 carries its own engine, so you need no checkout of this repository and no
 Python.
 
 ## 1. Install the app {#section-1-install-the-app}
 
-The app ships as one universal DMG that runs on Apple silicon and Intel Macs.
+The steps below are for a Mac. On Windows, install the app with
+[Install the Windows preview](/docs/how-to/set-up/install-on-windows-preview/)
+instead, then go on to step 2.
+
+The Mac app ships as one universal DMG that runs on Apple silicon and Intel Macs.
 
 1. Open the [download page at blowhorn.ai](https://blowhorn.ai/download/)
    in your browser.
@@ -74,10 +78,10 @@ are due, each with who would post it (the same selection
 Nothing here publishes on its own. The screen reads on no timer - it shows you
 what it read when it read it.
 
-## 5. Find the app in your menu bar {#section-5-find-the-app-in-your-menu-bar}
+## 5. Find the Blowhorn icon {#section-5-find-the-blowhorn-icon}
 
-Close the console window. The app is still running: its icon sits in the menu
-bar, and clicking it opens the popover with the service state, the next
+Close the console window. The app is still running: its icon stays in the menu
+bar on a Mac and by the clock on Windows, and clicking it opens the popover with the service state, the next
 scheduled tick, and the content about to post: **ready to post** lists the activities
 some profile would post on its next run - its count is the `pending` beside
 content in the console's rail - and **scheduled to post** lists what waits for

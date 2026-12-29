@@ -170,7 +170,7 @@ The Cloud support-case API and archive adapter must be deployed and configured b
 can succeed. `case-send` needs the diagnostics client key, and finds it itself: first
 `BLOWHORN_DIAGNOSTICS_KEY` when you set it, then the `diagnostics-key.json` file the release
 build puts beside the app's `engine` folder (inside the app, next to the bundled `blowhorn`
-command). So the `blowhorn` command that ships inside the macOS app sends with nothing to
+command). So the `blowhorn` command that ships inside the app sends with nothing to
 configure. A source checkout and a build with neither cannot create a case: `case-send` stops with
 `no-client-key` before it sends anything, which no retry fixes, and the local package stays where
 it is. No customer GitHub credential is required.

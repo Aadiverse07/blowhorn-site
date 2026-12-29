@@ -61,7 +61,7 @@ run is recorded as stopped
 by you, never as failed or as a crash; a scheduled activity that was not yet
 posted goes back to the queue for its next turn.
 
-You can also press **Alt+Shift+S** (**Control+Shift+S** on a Mac) from any tab,
+You can also press **Alt+Shift+S** or **⌃⇧S** from any tab,
 even with the panel closed. To change the keys, open `chrome://extensions/shortcuts`.
 Hover **Stop** to see the keys you have set.
 

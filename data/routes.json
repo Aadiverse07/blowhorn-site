@@ -1067,7 +1067,15 @@
           "group": "broadcast",
           "summary": "Comment on an existing post, or reply in a conversation or thread.",
           "status": "planned",
-          "behavior": "Planned: replies to comments on your own posts."
+          "behavior": "Planned: replies to comments on your own posts, and comments on other people's posts."
+        },
+        {
+          "id": "amplify",
+          "name": "Amplify a post (repost, quote, like, upvote or react)",
+          "group": "rally",
+          "summary": "Repost, quote, upvote, like or react to existing content from each of your profiles.",
+          "status": "planned",
+          "behavior": "Planned: likes a post from each of your profiles."
         },
         {
           "id": "analytics",

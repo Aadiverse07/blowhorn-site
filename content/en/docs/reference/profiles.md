@@ -219,9 +219,9 @@ sentence; what Bluesky's server wrote goes only to the `--debug` log.
 ## The Chrome column
 
 The Chrome column says which real Chrome profile a Blowhorn profile acts in on
-this computer. It is kept on this computer for your macOS user and the Blowhorn
-account and organization you are signed in to, keyed by the profile's id,
-because a Chrome profile exists on one Mac and nowhere else. Another Blowhorn
+this computer. It is kept on this computer for your user account on it and the
+Blowhorn account and organization you are signed in to, keyed by the profile's
+id, because a Chrome profile exists on one computer and nowhere else. Another Blowhorn
 account signed in here, or your account in another organization, never sees or
 changes it. `blowhorn chrome map` writes it; `blowhorn chrome unmap` clears it.
 A browser run with no mapping for its profile refuses before anything opens,

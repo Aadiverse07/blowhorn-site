@@ -654,7 +654,7 @@ With the extension driver, a run uses one of two behaviors:
 | bringing the tab forward | never. When Blowhorn needs you it turns the Blowhorn group yellow and opens it, posts a notification when "Tell me when something needs me" is on in Posture, and waits for you to click the tab | the same |
 | no Chrome window open | that profile stops and you are asked to open a Chrome window. Opening one itself would bring Chrome in front of what you are doing. A post moves on to the next profile; other commands end there, and nothing that did not happen is recorded | the same |
 
-In background mode a run keeps working while your Mac's display is asleep or
+In background mode a run keeps working while your computer's display is asleep or
 its screen is locked: focus emulation keeps Blowhorn's tab visible to Chrome,
 so its clicks and typing still land.
 
@@ -881,7 +881,7 @@ and changes nothing. `--json` prints one object: `mode`,
 
 ## `blowhorn chrome active-tab`
 
-The front Chrome tab's address and title, asked of the extension through the bridge. The menu-bar
+The front Chrome tab's address and title, asked of the extension through the bridge. The
 popover's New order asks here first: a tab the extension answers needs no Apple Event, so macOS
 never prompts for Chrome. It navigates nowhere, reads no page, and contacts no platform. When no
 Chrome with the extension answers a front tab, `--json` carries `tab: null` with `connected` saying
