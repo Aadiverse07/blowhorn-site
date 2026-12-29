@@ -9,6 +9,7 @@ site and fails when:
 
 - a link to the Tells host carries UTM parameters other than the ones in
   data/tells.json, or a utm_content that is not a listed placement;
+- a callout image has an empty or missing src or srcset entry;
 - a placement is missing from a page that must carry it (REQUIRED below):
   the header on the home page, the home Trust line, the callout on
   every /compare/<slug>/ page, /ai/ and /agents/, the thanks card, the card on
@@ -52,12 +53,33 @@ class Links(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.hrefs: list[str] = []
+        self.in_art = False
+        self.bad_images: list[str] = []
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a":
+        if tag == "figure":
+            self.in_art = "tells-callout-art" in (dict(attrs).get("class") or "").split()
+        elif tag == "img" and self.in_art:
+            self.check_image(dict(attrs))
+        elif tag == "a":
             href = dict(attrs).get("href")
             if href:
                 self.hrefs.append(href)
+
+    def handle_endtag(self, tag):
+        if tag == "figure":
+            self.in_art = False
+
+    def check_image(self, attrs):
+        sources = {"src": [attrs.get("src") or ""]}
+        if "srcset" in attrs:
+            sources["srcset"] = [(entry.split() or [""])[0] for entry in (attrs["srcset"] or "").split(",")]
+        for name, urls in sources.items():
+            for url in urls:
+                # Hugo renders an empty data value through relURL as the site root, not as "".
+                path = urlsplit(url).path
+                if not path or path.endswith("/"):
+                    self.bad_images.append(f'{name}="{url}"')
 
 
 def is_redirect(html: str) -> bool:
@@ -75,7 +97,7 @@ def page_placements(rel: str, html: str, data: dict) -> tuple[set[str], list[str
     parser = Links()
     parser.feed(html)
     found: set[str] = set()
-    problems: list[str] = []
+    problems = [f"{rel}: callout image has an empty or missing source ({bad})" for bad in parser.bad_images]
     for href in parser.hrefs:
         url = urlsplit(href)
         if url.netloc != host:
