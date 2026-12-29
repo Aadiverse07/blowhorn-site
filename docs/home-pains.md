@@ -22,8 +22,8 @@ pain and its graphic on the left, the relief and the same graphic on the right. 
 pain side shows first; then the relief side arrives beside it and its marks turn teal
 one by one. Both sides stay in view. A dock of tiles under the stage picks the pain. It
 plays through the pains while the stage is in view and nobody is pointing at it or
-focused in it, and the first pick stops it for good, until the reader presses Play
-motion.
+focused in it. The first pick stops it until the reader presses Play motion, which
+restarts autoplay immediately even while the pointer or focus stays on the button.
 
 As served, with scripting off, or under `prefers-reduced-motion`, the section is a list
 of every pain, each with both graphics and both texts, and no dock. Layout is decided by

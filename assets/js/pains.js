@@ -36,6 +36,7 @@
 
   var PAUSE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   var PLAY_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  var lastPaused = null;
 
   var motionQuery = null;
   try { motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)"); } catch (e) {}
@@ -63,9 +64,12 @@
   function syncPause() {
     if (!pauseBtn) return;
     var paused = state.held || state.stopped;
-    pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
-    pauseBtn.setAttribute("aria-label", paused ? "Play motion" : "Pause motion");
-    pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
+    if (lastPaused !== paused) {
+      lastPaused = paused;
+      pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+      pauseBtn.setAttribute("aria-label", paused ? "Play motion" : "Pause motion");
+      pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
+    }
     if (shouldAutoplay(state)) stage.setAttribute("data-playing", ""); else stage.removeAttribute("data-playing");
   }
 
@@ -131,6 +135,10 @@
       var paused = state.held || state.stopped;
       state.held = !paused;
       state.stopped = false;
+      if (paused) {
+        state.hovered = false;
+        state.focused = false;
+      }
       schedule();
     });
   }
