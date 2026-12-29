@@ -67,10 +67,12 @@
       "description": "The line that closes Trust on the Signal home page (layouts/_partials/home/tells.html).",
       "type": "object",
       "additionalProperties": false,
-      "required": ["text", "link"],
+      "required": ["text", "link", "art", "art_640"],
       "properties": {
         "text": { "$ref": "#/definitions/text" },
-        "link": { "$ref": "#/definitions/text" }
+        "link": { "$ref": "#/definitions/text" },
+        "art": { "description": "Path under static/ to the 1280x720 callout art (the 1280w srcset candidate).", "type": "string", "pattern": "^assets/.+\\.webp$" },
+        "art_640": { "description": "Path under static/ to the 640x360 version of the same art (the 640w srcset candidate).", "type": "string", "pattern": "^assets/.+\\.webp$" }
       }
     },
     "callouts": {

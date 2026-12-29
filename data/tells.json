@@ -26,7 +26,9 @@
   },
   "home": {
     "text": "Websites quietly check whether you're a person or a script.",
-    "link": "Am I a Bot? Run the free check"
+    "link": "Am I a Bot? Run the free check",
+    "art": "assets/brand/cast/sleeper-cell-bot-radar.webp",
+    "art_640": "assets/brand/cast/sleeper-cell-bot-radar-640.webp"
   },
   "callouts": {
     "compare": {
