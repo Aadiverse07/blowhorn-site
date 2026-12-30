@@ -5,7 +5,8 @@ blowhorn.ai's URLs and the home page's section anchors are linked from the
 README, the app, release notes and other sites, so they are a contract:
 moving one breaks those links silently. The list below is every URL and
 anchor the hand-written site published before the Hugo migration, and the
-Trust Center under /legal/. Add to it when a new public URL or anchor ships;
+Trust Center under /legal/. It also fails if a path in UNPUBLISHED comes
+back. Add to it when a new public URL or anchor ships;
 remove an entry only together with a redirect (`aliases:` front matter) for
 the old URL, and list that redirect in REDIRECTS.
 
@@ -353,6 +354,12 @@ FILES = [
     "brand/blowhorn-logo-kit.zip",
     "downloads/blowhorn-cursors-windows.zip",
 ]
+# Paths that must stay unpublished. Each was an empty section page that Hugo
+# generated on its own; the section's _index.md turns it off.
+UNPUBLISHED = [
+    "coming-soon/index.html",
+    "coming-soon/index.md",
+]
 
 
 class RedirectCollector(HTMLParser):
@@ -385,6 +392,10 @@ def check_redirects(root: Path) -> list:
         if collector.canonical != target:
             missing.append(f"/{page} does not name {target} as canonical (canonical: {collector.canonical})")
     return missing
+
+
+def check_unpublished(root: Path) -> list:
+    return [f"/{name} must not be published" for name in UNPUBLISHED if (root / name).is_file()]
 
 
 def check_llms_content(root: Path, base_url: str = "") -> list:
@@ -490,6 +501,7 @@ def main(root: Path) -> int:
         collector.feed(path.read_text(encoding="utf-8"))
         missing += [f"/{page}#{anchor} is gone" for anchor in ids if anchor not in collector.ids]
     missing += check_redirects(root)
+    missing += check_unpublished(root)
     missing += [f"/{name} is not published" for name in FILES if not (root / name).is_file()]
     missing += check_llms_content(root, os.environ.get("BASE_URL", ""))
     missing += check_sitemap_descriptions(root, os.environ.get("BASE_URL", ""))

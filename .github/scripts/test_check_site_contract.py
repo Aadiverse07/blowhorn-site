@@ -72,6 +72,26 @@ class RedirectCheckTest(unittest.TestCase):
             self.assertIn(anchor, ids)
 
 
+class UnpublishedCheckTest(unittest.TestCase):
+    def check(self, names):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in names:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("x", encoding="utf-8")
+            return contract.check_unpublished(root)
+
+    def test_thanks_page_alone_passes(self):
+        self.assertEqual(self.check(["coming-soon/thanks/index.html", "coming-soon/thanks/index.md"]), [])
+
+    def test_coming_soon_section_page_fails(self):
+        self.assertEqual(
+            self.check(["coming-soon/index.html", "coming-soon/index.md"]),
+            ["/coming-soon/index.html must not be published", "/coming-soon/index.md must not be published"],
+        )
+
+
 class LlmsContentCheckTest(unittest.TestCase):
     url = "https://blowhorn.ai/integrations/actions/index.md"
     markdown = "# All actions\n\n| Action | Platform |\n| --- | --- |\n| Post | LinkedIn |\n"
