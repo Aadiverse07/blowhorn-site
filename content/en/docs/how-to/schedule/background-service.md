@@ -86,7 +86,7 @@ the service's own log:
   `blowhorn-engine-1007` to quote to support.
 
 Below that card, the Troubleshooting tab has the rest: how the service last exited,
-who registered it, and the service log's last lines, with **Open log** and **Show in Finder**.
+who registered it, and the service log's last lines, with **Open log** and **Show in Finder** (**Show in File Explorer** on Windows).
 If the log can't be opened, the screen says why.
 From the command line, `blowhorn service status --json` carries the same facts
 under `last_exit`, `logs` and `diagnosis`.

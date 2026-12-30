@@ -59,7 +59,16 @@ profile's installed-extension preferences. It reads profile directory names and 
 entries only: never display names, account emails, cookies, history, bookmarks, saved logins or
 extension storage. A profile whose extension entry is missing carries a reason. If a recognized
 profile directory has no Preferences file for the extension reader, its extension status is listed
-as unknown rather than leaving the profile out.
+as unknown rather than leaving the profile out. Each profile also carries a `versionState` against
+the app version: `current`, `behind` (above the compatibility floor but not the app's version),
+`ahead`, `outdated` (below the floor), or `unknown` when either version cannot be read. A profile
+can be behind without being outdated, so `outdated: false` alone does not mean it is current.
+
+The environment file also carries an `evidence` summary: how many failure records the package
+holds, how many log lines it collected, how many of those were excluded, and `diagnosable`, which
+is false when there are no failures and every collected log line was excluded. A package with
+`diagnosable: false` captured no evidence of what went wrong, and says so instead of leaving that
+to be inferred.
 
 Each listed profile also says whether it is `paired`, meaning this computer maps it to a live
 profile of the organization you are signed in to:

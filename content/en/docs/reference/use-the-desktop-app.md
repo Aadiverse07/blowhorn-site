@@ -398,7 +398,10 @@ The buttons at the bottom:
   **Now** chosen, the action starts at once, and the result shows a line for
   each one: **Starting** on your computer, **Next in line** when the computer is
   busy with another activity for the same profile, then **Running** and **Done**.
-  Each one is still recorded in your schedule. See
+  Each one is still recorded in your schedule. A post, reply or amplify with
+  **Now** chosen goes out at once the same way, and is recorded in your content
+  queue and your schedule; where your posts wait for approval it waits as
+  before. See
   [Start an activity now](/docs/how-to/schedule/schedule-a-job/#start-an-activity-now).
 - **Dry fire** rehearses the order. For each platform and profile, it opens the
   profile's browser, checks the sign-in and stops before composing. API-backed
