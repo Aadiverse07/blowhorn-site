@@ -21,10 +21,12 @@
   var step = 80;
   var jobs = new Map();
 
+  var revealed = 'section.pricing-section, section.compare-section, section.agent-section';
+
   function sectionOf(node) {
     var el = node && node.nodeType === 1 ? node : null;
     while (el && el !== main) {
-      if (el.tagName === 'SECTION') return el;
+      if (el.matches(revealed)) return el;
       el = el.parentElement;
     }
     return null;
@@ -120,9 +122,7 @@
     });
   }, { rootMargin: '0px 0px -8% 0px' });
 
-  main.querySelectorAll(
-    'section.pricing-section, section.compare-section, section.agent-section'
-  ).forEach(function (section) {
+  main.querySelectorAll(revealed).forEach(function (section) {
     if (section === jumped || section === focused || onScreen(section)) return;
     var part = pieces(section);
     var targets = part.head.concat(part.rest);

@@ -92,6 +92,33 @@ class UnpublishedCheckTest(unittest.TestCase):
         )
 
 
+class ScrollTableCheckTest(unittest.TestCase):
+    good = '<section class="compare-scroll card-plain" aria-label="A table" tabindex="0"></section>'
+
+    def check(self, html):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "compare").mkdir()
+            (root / "compare/index.html").write_text(html, encoding="utf-8")
+            return contract.check_scroll_tables(root)
+
+    def test_focusable_named_region_passes(self):
+        self.assertEqual(self.check(self.good), [])
+
+    def test_div_with_region_role_passes(self):
+        self.assertEqual(self.check(self.good.replace("section", "div").replace("<div ", '<div role="region" ')), [])
+
+    def test_plain_div_fails(self):
+        self.assertEqual(len(self.check(self.good.replace("section", "div"))), 1)
+
+    def test_missing_attribute_fails(self):
+        for attribute in (' aria-label="A table"', ' tabindex="0"'):
+            with self.subTest(attribute=attribute):
+                problems = self.check(self.good.replace(attribute, ""))
+                self.assertEqual(len(problems), 1)
+                self.assertIn("/compare/index.html", problems[0])
+
+
 class LlmsContentCheckTest(unittest.TestCase):
     url = "https://blowhorn.ai/integrations/actions/index.md"
     markdown = "# All actions\n\n| Action | Platform |\n| --- | --- |\n| Post | LinkedIn |\n"

@@ -38,7 +38,7 @@
             <h2 id="fm-matrix-title" class="h2">Every graded action, every platform</h2>
             <p class="muted">How risky each action is by that platform's own rules. Scroll sideways on a phone. <a href="{{ relURL "integrations/actions/" }}">See every action on every platform</a>.</p>
           </div>
-          <div class="compare-scroll card-plain">
+          <section class="compare-scroll card-plain" aria-label="Action risk by platform table" tabindex="0">
             <table class="compare-table fm-matrix">
               <thead>
                 <tr>
@@ -57,7 +57,7 @@
                 {{- end }}
               </tbody>
             </table>
-          </div>
+          </section>
           <ul class="fm-legend caption muted">
             {{- range $grade := slice "safe" "care" "risky" }}
             <li><span class="fm-dot fm-{{ $grade }}" aria-hidden="true"></span>{{ index (dict "safe" "Safe" "care" "Use care" "risky" "Risky") $grade }}: {{ index $fm.grades $grade }}</li>

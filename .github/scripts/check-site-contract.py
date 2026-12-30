@@ -6,7 +6,8 @@ README, the app, release notes and other sites, so they are a contract:
 moving one breaks those links silently. The list below is every URL and
 anchor the hand-written site published before the Hugo migration, and the
 Trust Center under /legal/. It also fails if a path in UNPUBLISHED comes
-back. Add to it when a new public URL or anchor ships;
+back, or a comparison table's scroll area is not keyboard focusable and
+named. Add to it when a new public URL or anchor ships;
 remove an entry only together with a redirect (`aliases:` front matter) for
 the old URL, and list that redirect in REDIRECTS.
 
@@ -398,6 +399,37 @@ def check_unpublished(root: Path) -> list:
     return [f"/{name} must not be published" for name in UNPUBLISHED if (root / name).is_file()]
 
 
+class ScrollTableCollector(HTMLParser):
+    """Attributes of every .compare-scroll container on a page."""
+
+    def __init__(self):
+        super().__init__()
+        self.containers = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "compare-scroll" in (attrs.get("class") or "").split():
+            self.containers.append((tag, attrs))
+
+
+def check_scroll_tables(root: Path) -> list:
+    """A table that scrolls sideways must be reachable and named for keyboard users."""
+    failures = []
+    for path in sorted(root.rglob("*.html")):
+        collector = ScrollTableCollector()
+        collector.feed(path.read_text(encoding="utf-8"))
+        for tag, attrs in collector.containers:
+            # A <section> with an accessible name is a region already.
+            region = tag == "section" or attrs.get("role") == "region"
+            if (attrs.get("tabindex") != "0" or not region
+                    or not (attrs.get("aria-label") or "").strip()):
+                failures.append(
+                    f"/{path.relative_to(root).as_posix()} has a .compare-scroll that is not"
+                    ' a region with an aria-label and tabindex="0"'
+                )
+    return failures
+
+
 def check_llms_content(root: Path, base_url: str = "") -> list:
     """The full export must contain the same content as its linked Markdown files."""
     index_path = root / "llms.txt"
@@ -502,6 +534,7 @@ def main(root: Path) -> int:
         missing += [f"/{page}#{anchor} is gone" for anchor in ids if anchor not in collector.ids]
     missing += check_redirects(root)
     missing += check_unpublished(root)
+    missing += check_scroll_tables(root)
     missing += [f"/{name} is not published" for name in FILES if not (root / name).is_file()]
     missing += check_llms_content(root, os.environ.get("BASE_URL", ""))
     missing += check_sitemap_descriptions(root, os.environ.get("BASE_URL", ""))
