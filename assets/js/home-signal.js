@@ -226,7 +226,7 @@
       if (!btn) return;
       btn.addEventListener("click", function () {
         var paused = wrap.classList.toggle("is-paused");
-        btn.setAttribute("aria-pressed", paused ? "true" : "false");
+        btn.classList.toggle("is-paused", paused);
         btn.textContent = paused ? "Play motion" : "Pause motion";
       });
     });

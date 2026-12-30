@@ -1194,7 +1194,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 .constellation-pause:focus-visible {
   border-color: var(--teal);
 }
-.constellation-pause[aria-pressed="true"] {
+.constellation-pause.is-paused {
   border-color: var(--teal);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--teal) 40%, transparent);
 }
@@ -1775,7 +1775,7 @@ html[data-theme="signal"] #platforms .logo-tile img[src*="github-invertocat-blac
 }
 .pain-stage[data-playing] .pain-tab.is-on::after { animation: pain-progress var(--pain-dwell) linear both; }
 .pain-pause { width: 36px; height: 36px; border-radius: 50%; margin-left: var(--space-2); box-shadow: none; }
-.pain-pause[aria-pressed="true"] { border-color: var(--teal); color: var(--ink); }
+.pain-pause.is-paused { border-color: var(--teal); color: var(--ink); }
 @media (max-width: 399px) {
   .pain-dock { gap: var(--space-1); }
   .pain-tab { width: 44px; height: 44px; }
