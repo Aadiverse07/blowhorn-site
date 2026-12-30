@@ -646,7 +646,8 @@ screen. The public site shows neither.
   hide.
 
 `make check-internal-tables`, after `make site-internal-build`, presses every
-button in headless Chrome. `test_internal_tables.py` runs the same check in
+button in headless Chrome. When a page's script or stylesheet did not load, it
+names that file instead of reporting the buttons. `test_internal_tables.py` runs the same check in
 CI on an internal build over stand-in content, as the real content is private.
 The deploy runs it on the real build and only warns: an unclosed tag in one
 document can stop that page's scripts, and must not hold back the rest. The
