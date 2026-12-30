@@ -224,6 +224,11 @@
 
   function removeFromQueue(key) {
     if (running) return;
+    // Rebuilding the board drops the focused button, so remember its row.
+    var focused = document.activeElement;
+    var row = focused && focused.getAttribute && focused.getAttribute("data-demo-remove") === key
+      ? Array.prototype.indexOf.call(board.querySelectorAll("[data-demo-remove]"), focused)
+      : -1;
     completed = false;
     if (key === duplicateKey) setFormStatus("");
     queue = queue.filter(function (q) { return keyOf(q.platform, q.text) !== key; });
@@ -236,6 +241,11 @@
     setMajor(queueBubble, queue.length ? QUEUE_PULLED : QUEUE_EMPTY);
     setMajor(launchBubble, queue.length ? LAUNCH_READY : LAUNCH_WAITING);
     renderBoard();
+    if (row < 0) return;
+    // The next post moved into this row; after the last row, take the previous.
+    var left = board.querySelectorAll("[data-demo-remove]");
+    var target = left[Math.min(row, left.length - 1)] || document.getElementById("demo-custom-text");
+    if (target) target.focus();
   }
 
   function clearTimers() {
