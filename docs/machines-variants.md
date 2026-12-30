@@ -1,11 +1,13 @@
 # Home page computers section variants
 
 The home page's How it works section (the orders section, `#how`) shows one of
-four designs for how computers join the fleet. The designs, their headlines and
+four designs for how computers join the fleet, under one `heading` that says
+plainly how Blowhorn works and never rotates. The heading, the designs and their
 subheads come from [`data/machines.json`](../data/machines.json), which must
 validate against [`schemas/machines.schema.json`](../schemas/machines.schema.json)
 (`make check-schemas`, part of `make site-check` and so of CI). Each variant has
-an `id`, a `headline`, a `subhead` and an optional reviewer `note`. The designs
+an `id`, a `headline` (shown on `/showcase/` and the demo page, not on the home
+page), a `subhead` and an optional reviewer `note`. The designs
 were brainstormed on the Landing concepts page of the Blowhorn Figma file.
 
 ## The rotation
@@ -45,7 +47,7 @@ while someone is reading the page.
   variant or if `default` is not in the rotating ids. Mode and
   `intervalSeconds` are schema-checked (`make check-schemas`).
 - [`layouts/_partials/home/signal.html`](../layouts/_partials/home/signal.html)
-  renders the section once: one `h2` and one intro paragraph, each holding a
+  renders the section once: one `h2` from `heading`, one intro paragraph holding a
   `<span data-machines-only="<id>">` per rotating design, then one panel per
   design from [`layouts/_partials/home/machines/`](../layouts/_partials/home/machines/).
 - [`layouts/_partials/machines-rotation-head.html`](../layouts/_partials/machines-rotation-head.html),
