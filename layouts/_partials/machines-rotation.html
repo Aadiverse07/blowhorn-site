@@ -1,5 +1,5 @@
 {{- /* The home page computers section rotation, from data/machines.json
-  (schema: schemas/machines.schema.json). Returns variants (id, headline,
+  (schema: schemas/machines.schema.json). Returns heading (the section's one h2), variants (id, headline,
   subhead, in rotation order), default (the variant no-JS visitors see),
   mode and intervalSeconds. Fails the build when rotation.ids names an
   unknown variant or when default is not in the rotation. Mode and
@@ -24,4 +24,4 @@
 {{- end -}}
 {{- $seconds := 0 -}}
 {{- with $cfg.intervalSeconds }}{{ $seconds = . }}{{ end -}}
-{{- return dict "variants" $variants "default" $default "mode" $cfg.mode "intervalSeconds" (int $seconds) -}}
+{{- return dict "heading" $data.heading "variants" $variants "default" $default "mode" $cfg.mode "intervalSeconds" (int $seconds) -}}

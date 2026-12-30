@@ -50,9 +50,7 @@
         <div class="wrap">
           <div class="section-head">
             <p class="label">How it works</p>
-            <h2 id="how-title" class="display">
-              {{- range $mrot.variants }}<span data-machines-only="{{ .id }}">{{ .headline }}</span>{{ end -}}
-            </h2>
+            <h2 id="how-title" class="display">{{ $mrot.heading }}</h2>
             <p class="body-lg muted">
               {{- range $mrot.variants }}<span data-machines-only="{{ .id }}">{{ .subhead }}</span>{{ end -}}
             </p>
