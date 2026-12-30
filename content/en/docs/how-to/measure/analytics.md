@@ -43,6 +43,17 @@ they stand today. They show in Performance and Dispatches
 (`blowhorn analytics posts --platform hn`), and `analytics daily` shows the
 day-to-day change as a derived figure.
 
+Instagram is read through the Graph API with the profile's own Business or
+Creator account credential (`IG_USER_ID` and `IG_ACCESS_TOKEN`), with no browser.
+It is not on yet: the command answers only once the live check of Instagram's
+insights has passed. When it does, `blowhorn analytics --platform instagram
+--profile <name>` keeps the account's followers, views, reach, accounts engaged
+and total interactions for the day, and for each of its 25 most recent posts the
+views, reach, likes, comments, shares, saves and total interactions. Reach and
+accounts engaged are counts of distinct accounts in one period, so Performance
+never adds them across days. A figure Instagram does not answer, such as a post
+too new for insights, is left empty, never recorded as zero.
+
 GitHub is read through its REST API with the profile's own `GH_TOKEN`, the one
 `follow` and `star` use, in one request that needs no extra scope and no
 browser. A profile with no app connection is read with its
