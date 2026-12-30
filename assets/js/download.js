@@ -54,10 +54,14 @@
 //   data/download.json (#download-status data-version), which is the build
 //   every Download on the page fetches. It must be published, not a
 //   prerelease, and carry the fixed-name alias (data-asset). Its size fills
-//   [data-release="mac-size"] and its date fills both
-//   [data-release="mac-date"] and [data-release="windows-date"]. A newer
-//   desktop release that is not pinned yet is ignored, so the page never
-//   describes a file it does not download.
+//   [data-release="mac-size"] and its date fills [data-release="mac-date"].
+//   A newer desktop release that is not pinned yet is ignored, so the page
+//   never describes a file it does not download.
+// - The Windows installer's release: the one tagged v<windows version>
+//   (#download-status data-windows-version, from windows.version in
+//   data/download.json), or the pinned release when that is not set. It can
+//   be older than the pinned one. Its date fills
+//   [data-release="windows-date"].
 // - blowhorn-axi: the newest published, non-prerelease release tagged
 //   exactly axi-vX.Y.Z (not axi-v1.2.3-tarball). Its version fills
 //   [data-release="axi-version"] and its page [data-release="axi-notes"].
@@ -76,6 +80,7 @@
   var repo = card.getAttribute("data-repo");
   var alias = card.getAttribute("data-asset");
   var version = card.getAttribute("data-version");
+  var windowsVersion = card.getAttribute("data-windows-version") || version;
   var AXI_TAG = /^axi-v(\d+\.\d+\.\d+)$/;
   var RELEASE_PAGE = /^https:\/\/github\.com\//;
 
@@ -131,7 +136,15 @@
       // No-break spaces keep the date on one line when the facts wrap.
       var label = "Published " + date.replace(/ /g, "\u00a0");
       fill("mac-date", label);
-      fill("windows-date", label);
+    }
+  }
+
+  // The Windows card can list an older release's installer, so it takes that
+  // release's date.
+  function showWindows(release) {
+    var date = release.published_at ? publishedOn(release.published_at) : null;
+    if (date) {
+      fill("windows-date", "Published " + date.replace(/ /g, "\u00a0"));
     }
   }
 
@@ -165,6 +178,12 @@
       var axi = published.find(function (r) { return AXI_TAG.test(r.tag_name); });
       if (desktop) {
         showDesktop(desktop);
+      }
+      var windows = published.find(function (r) {
+        return r.tag_name === "v" + windowsVersion;
+      });
+      if (windows) {
+        showWindows(windows);
       }
       if (axi) {
         showAxi(axi);

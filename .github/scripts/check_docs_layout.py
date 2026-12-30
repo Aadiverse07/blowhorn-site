@@ -438,6 +438,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class SiteServer(http.server.ThreadingHTTPServer):
+    """The local server every headless Chrome check reads the build from.
+
+    Python's default queue holds 5 connections waiting to be accepted. Chrome
+    opens up to 6 at once, and several checks can share a busy machine. When
+    the queue is full Windows refuses the next connection and macOS can reset
+    it, so a page loads without one of its scripts (issue #1449)."""
+
+    request_queue_size = 128
+
+
 class Run:
     """One harness run: the result the harness posts, when it arrived, and
     the page the harness last said it was measuring, and when."""
@@ -536,7 +547,7 @@ def measure(
     run = Run()
     handler_class = type("RunHandler", (Handler,), {"harness": harness or harness_html(pages), "run": run})
     handler = functools.partial(handler_class, directory=str(build_dir))
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    server = SiteServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     exited = None
