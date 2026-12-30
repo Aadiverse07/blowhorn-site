@@ -119,6 +119,8 @@ test("hover and focus changes do not replace the Play button icon", () => {
   pauseBtn.dispatch("click");
   assert.equal(pauseBtn.getAttribute("aria-label"), "Play motion");
   assert.equal(pauseBtn.innerHTMLWrites, initialWrites + 1);
+  assert.equal(pauseBtn.classList.values.has("is-paused"), true);
+  assert.equal(pauseBtn.getAttribute("aria-pressed"), null);
 });
 
 test("Play clears current pointer and focus holds, then later holds and tile picks pause", () => {
@@ -143,4 +145,22 @@ test("Play clears current pointer and focus holds, then later holds and tile pic
 
   runtime.tabs[2].dispatch("click");
   assert.equal(runtime.stage.hasAttribute("data-playing"), false);
+});
+
+test("pause buttons that change their label do not also set aria-pressed", () => {
+  const read = (path) => readFileSync(new URL(`../../layouts/_partials/${path}`, import.meta.url), "utf8");
+  for (const [path, hook] of [
+    ["home/pains.html", "data-pains-pause"],
+    ["home/platform-deck.html", "data-plat-deck-pause"],
+    ["integrations/platform-views.html", "data-constellation-pause"],
+    ["hero-video.html", 'data-film="pause"'],
+  ]) {
+    const tag = read(path).match(new RegExp(`<button[^>]*${hook}[^>]*>`));
+    assert.ok(tag, path);
+    assert.doesNotMatch(tag[0], /aria-pressed/, path);
+  }
+  for (const file of ["pains.js", "platform-deck.js", "home-signal.js", "hero-video.js"]) {
+    const script = readFileSync(new URL(`./${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(script, /\b(pauseBtn|pause)\.setAttribute\(['"]aria-pressed/, file);
+  }
 });

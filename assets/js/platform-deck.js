@@ -99,7 +99,7 @@
   function syncPauseButton() {
     if (!pauseBtn) return;
     var paused = state.held || state.stopped;
-    pauseBtn.setAttribute("aria-pressed", paused ? "true" : "false");
+    pauseBtn.classList.toggle("is-paused", paused);
     pauseBtn.setAttribute("aria-label", paused ? "Play motion" : "Pause motion");
     pauseBtn.innerHTML = paused ? PLAY_ICON : PAUSE_ICON;
   }

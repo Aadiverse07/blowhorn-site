@@ -40,7 +40,6 @@
     sound.setAttribute('aria-pressed', String(!video.muted));
     soundLabel.textContent = video.muted ? 'Sound on' : 'Sound off';
     frame.classList.toggle('is-sound', !video.muted);
-    pause.setAttribute('aria-pressed', String(video.paused));
     pauseLabel.textContent = video.paused ? 'Play' : 'Pause';
     frame.classList.toggle('is-paused', video.paused);
   }

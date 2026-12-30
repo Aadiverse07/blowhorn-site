@@ -15,7 +15,7 @@ function el(attrs = {}) {
   const e = {
     listeners,
     style: { props: {}, setProperty(k, v) { this.props[k] = v; }, removeProperty(k) { delete this.props[k]; } },
-    classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, contains(c) { return this.set.has(c); } },
+    classList: { set: new Set(), add(c) { this.set.add(c); }, remove(c) { this.set.delete(c); }, toggle(c, on) { if (on) this.set.add(c); else this.set.delete(c); }, contains(c) { return this.set.has(c); } },
     children: [],
     innerHTML: "",
     textContent: "",
@@ -177,11 +177,11 @@ test("the first interaction stops autoplay for good, until Play motion", () => {
   page.next.fire("click");
   assert.equal(page.focused(), 1);
   assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  assert.equal(page.pause.classList.contains("is-paused"), true);
   assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
   assert.equal(page.status.textContent, "2 of 8: x");
   page.pause.fire("click");
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
+  assert.equal(page.pause.classList.contains("is-paused"), false);
   assert.equal(page.pendingTimers(), 1);
 });
 
@@ -247,13 +247,13 @@ test("Pause motion pressed from outside the deck stays paused when the pointer l
   page.deck.fire("focusin", { target: page.pause });
   page.pause.fire("click");
   page.deck.fire("pointerleave");
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  assert.equal(page.pause.classList.contains("is-paused"), true);
   assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
   assert.equal(page.pendingTimers(), 0);
   // A second press plays again.
   page.deck.fire("focusin", { target: page.pause });
   page.pause.fire("click");
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
+  assert.equal(page.pause.classList.contains("is-paused"), false);
   assert.equal(page.pendingTimers(), 1);
 });
 
@@ -321,7 +321,7 @@ test("turning reduced motion on live releases every card and stops autoplay; tur
     assert.equal(card.link.getAttribute("tabindex"), "-1");
   });
   assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  assert.equal(page.pause.classList.contains("is-paused"), true);
   assert.equal(page.pause.getAttribute("aria-label"), "Play motion");
 
   // Play resumes autoplay from that card.
@@ -349,11 +349,11 @@ test("a page scroll that starts on the deck leaves autoplay running; a tap stops
   page.stage.fire("pointermove", { pointerId: 1, clientX: 208, clientY: 340 });
   page.stage.fire("pointercancel", { pointerId: 1 });
   assert.equal(page.pendingTimers(), 1);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
+  assert.equal(page.pause.classList.contains("is-paused"), false);
   page.stage.fire("pointerdown", { pointerId: 2, clientX: 200, clientY: 400, button: 0 });
   page.stage.fire("pointerup", { pointerId: 2 });
   assert.equal(page.pendingTimers(), 0);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  assert.equal(page.pause.classList.contains("is-paused"), true);
 });
 
 test("a horizontal drag stops autoplay as soon as it moves the deck", () => {
@@ -361,7 +361,7 @@ test("a horizontal drag stops autoplay as soon as it moves the deck", () => {
   page.scrollIntoView();
   page.stage.fire("pointerdown", { pointerId: 1, clientX: 400, clientY: 300, button: 0 });
   page.stage.fire("pointermove", { pointerId: 1, clientX: 380, clientY: 302 });
-  assert.equal(page.pause.getAttribute("aria-pressed"), "true");
+  assert.equal(page.pause.classList.contains("is-paused"), true);
   page.stage.fire("pointercancel", { pointerId: 1 });
   assert.equal(page.pendingTimers(), 0);
 });
@@ -373,7 +373,7 @@ test("a press released outside the deck lets autoplay go again", () => {
   page.stage.fire("pointermove", { pointerId: 1, clientX: 204, clientY: 200 });
   page.fireDocument("pointerup", { pointerId: 1 });
   assert.equal(page.pendingTimers(), 1);
-  assert.equal(page.pause.getAttribute("aria-pressed"), "false");
+  assert.equal(page.pause.classList.contains("is-paused"), false);
 });
 
 test("browser shortcuts pass through the deck", () => {
