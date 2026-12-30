@@ -219,7 +219,9 @@ Whether connect, invite and follow actions may run: cautious off, standard on es
 
 How long a profile on a platform is held after a CAPTCHA, checkpoint or restriction page: cautious 72 hours, standard 24 hours, brisk 12 hours, counted from the last such record in the ledger. The hold names the reason and the time it can run again. Blowhorn never solves a CAPTCHA or 2FA prompt; a challenge is left for you.
 
-A run stopped at sign-in by such a page counts too, on LinkedIn, X, Reddit, Hacker News and Bluesky: the run records the platform's reason and the next run on that profile and platform is held. On Instagram a sign-in wall, a security check, a captcha or an "Action Blocked" notice does the same: the run is recorded as restricted, so the hold covers post, like, comment and follow on that profile from every computer that shares your account's run history. Nothing resumes it sooner than the preset's hours today. For a post, the post summary shows the reason as an error. This includes a signed-out profile that Blowhorn signs back in during the identity check, before the run's first action. A wrong password or a missing credential does not start the pause.
+A run stopped at sign-in by such a page counts too, on LinkedIn, X, Reddit, Hacker News and Bluesky: the run records the platform's reason and the next run on that profile and platform is held. On Instagram a sign-in wall, a security check, a captcha or an "Action Blocked" notice does the same: the run is recorded as restricted, so the hold covers post, like, comment and follow on that profile from every computer that shares your account's run history. Nothing resumes it sooner than the preset's hours today.
+
+For a post, the post summary shows the reason as an error. This includes a signed-out profile that Blowhorn signs back in during the identity check, before the run's first action. A wrong password or a missing credential does not start the pause.
 
 ### Retries of a failed scheduled job
 

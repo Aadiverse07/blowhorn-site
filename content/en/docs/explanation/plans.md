@@ -42,7 +42,7 @@ the next connected run carries on where the last one stopped.
 ## What happens past your voice count
 
 With plan checks on, a plan includes a number of voices, and the ones added
-last sit out when you have more: the oldest profiles keep running, a hand run
+last sit out when you have more: the oldest profiles keep running. A hand run
 for one that sits out is refused by name, and a scheduled activity for it is held,
 left due and unsent. Pressing **Run now** never lifts this hold, because the press
 covers a plan without scheduling, not a voice past the count. The engine counts the

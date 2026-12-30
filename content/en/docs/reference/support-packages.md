@@ -59,7 +59,9 @@ profile's installed-extension preferences. It reads profile directory names and 
 entries only: never display names, account emails, cookies, history, bookmarks, saved logins or
 extension storage. A profile whose extension entry is missing carries a reason. If a recognized
 profile directory has no Preferences file for the extension reader, its extension status is listed
-as unknown rather than leaving the profile out. Each profile also carries a `versionState` against
+as unknown rather than leaving the profile out.
+
+Each profile also carries a `versionState` against
 the app version: `current`, `behind` (above the compatibility floor but not the app's version),
 `ahead`, `outdated` (below the floor), or `unknown` when either version cannot be read. A profile
 can be behind without being outdated, so `outdated: false` alone does not mean it is current.

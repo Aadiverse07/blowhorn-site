@@ -367,7 +367,9 @@ left: what the activity will look like once it runs, the post first, then the
 reply, then engagement, with one tab for each platform you picked. It reads
 your order as you type. Media whose type was not checked is never drawn as a
 picture; the panel says so. The panel opens the first time you pick a
-platform, and after that it stays as you left it. The order moves over so both
+platform, and after that it stays as you left it.
+
+The order moves over so the order and the panel both
 show whole. The **Manifest**, the summary on the order's right, tucks away
 while the panel is open if the window has no room for all three. Press Esc, or
 the **?** again, to close the panel.

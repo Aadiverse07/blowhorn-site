@@ -36,9 +36,11 @@ Instagram is coming soon. Blowhorn does not run there yet, so what follows is wh
 - **Liking and commenting on other people's posts are built, and switched off.** The two actions
   work on a practice copy of Instagram, not on your account: no command runs them yet, so nothing
   is liked or commented on. They will count against Blowhorn's own daily caps of 60 likes and 20
-  comments, and an "Action Blocked" notice from Instagram stops Instagram work for that profile
-  for the rest of that run and, once a command records the run as restricted, holds the profile's
-  next Instagram run for the same pause as a security check. Both need the Blowhorn extension in Google Chrome. They go live only
+  comments.
+
+  An "Action Blocked" notice from Instagram stops Instagram work for that profile for the rest of
+  that run. Once a command records the run as restricted, it also holds the profile's next
+  Instagram run for the same pause as a security check. Both actions need the Blowhorn extension in Google Chrome. They go live only
   after a first like and comment between two test accounts, undone, has been watched by hand.
 
 Following is not available yet.

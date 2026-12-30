@@ -170,7 +170,9 @@ and checked against it, so a page says what `--help` says.
 - `auth login` signs you in to [Blowhorn](https://cloud.blowhorn.ai) in your browser (Blowhorn's native client
   sign-in: Blowhorn sends the browser straight back to 127.0.0.1 with a one-time code redeemed with a PKCE
   verifier, with no consent page). Pass `--signup` to open the signup page instead if you are new - see [Create
-  a Blowhorn account](/docs/how-to/set-up/create-an-account/). It keeps a `purpose=blowhorn` Blowhorn API token in
+  a Blowhorn account](/docs/how-to/set-up/create-an-account/).
+
+  It keeps a `purpose=blowhorn` Blowhorn API token in
   this computer's credential store, the Keychain on a Mac or Credential Manager on Windows (revoking the one the previous sign-in kept) and reads your plan once, sending an account
   without Blowhorn straight to Blowhorn to start the beta. `--no-browser` prints the address instead of opening
   it, and `--json` opens nothing either, its first line naming the address, which is how the desktop app runs it.
