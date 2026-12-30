@@ -383,6 +383,7 @@ function createFakeDom({ reduceMotion = false } = {}) {
     scheduled,
     advanceBy,
     boardItems,
+    activeElement: () => activeElement,
   };
 }
 
@@ -633,4 +634,32 @@ test("duplicate custom post keeps the typed text and shows a status until it no 
   env.boardEl.querySelectorAll("[data-demo-remove]")[0]._dispatch("click");
   assert.equal(env.formStatusEl.hidden, true);
   assert.equal(env.customTextEl.value, "Same post");
+});
+
+function removeByKeyboard(posts, index) {
+  const env = createFakeDom();
+  for (const post of posts) {
+    env.customTextEl.value = post;
+    env.formEl._dispatch("submit");
+  }
+  const button = env.boardEl.querySelectorAll("[data-demo-remove]")[index];
+  button.focus();
+  button._dispatch("click");
+  return { env, left: env.boardEl.querySelectorAll("[data-demo-remove]") };
+}
+
+test("removing a post moves focus to the next Remove button", () => {
+  const { env, left } = removeByKeyboard(["One", "Two", "Three"], 1);
+  assert.equal(env.activeElement(), left[1]);
+  assert.match(left[1].getAttribute("data-demo-remove"), /Three$/);
+});
+
+test("removing the last post in the list moves focus to the previous Remove button", () => {
+  const { env, left } = removeByKeyboard(["One", "Two"], 1);
+  assert.equal(env.activeElement(), left[0]);
+});
+
+test("removing the only post moves focus to the custom post input", () => {
+  const { env } = removeByKeyboard(["One"], 0);
+  assert.equal(env.activeElement(), env.customTextEl);
 });
