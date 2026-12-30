@@ -26,6 +26,7 @@
   var LAUNCH_DONE = "All posts out. That is how you launch. Dismissed.";
   var QUEUE_EMPTY = "Queue is empty, recruit. Load a round.";
   var QUEUE_PULLED = "Round pulled. The queue adjusts.";
+  var ALREADY_QUEUED = "That post is already in the queue";
   var SLOT_MINUTES = 90;
   var STEP_MS = 1100;
   var MIN_SLOTS = 3;
@@ -51,6 +52,7 @@
   var completed = false;
   var runId = 0;
   var lastFormation = selectedFormation();
+  var duplicateKey = null;
 
   function reducedMotion() {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -193,7 +195,8 @@
     setTabsLocked(disabled);
   }
 
-  function setFormStatus(message) {
+  function setFormStatus(message, duplicate) {
+    duplicateKey = duplicate || null;
     if (!formStatus) return;
     formStatus.textContent = message || "";
     formStatus.hidden = !message;
@@ -203,7 +206,7 @@
     if (running) return;
     var item = { platform: platform, text: text };
     var key = keyOf(platform, text);
-    if (queue.some(function (q) { return keyOf(q.platform, q.text) === key; })) return;
+    if (queue.some(function (q) { return keyOf(q.platform, q.text) === key; })) return false;
     completed = false;
     setFormStatus("");
     queue.push(item);
@@ -216,11 +219,13 @@
     setMajor(queueBubble, queueLine(queue.length));
     setMajor(launchBubble, LAUNCH_READY);
     renderBoard();
+    return true;
   }
 
   function removeFromQueue(key) {
     if (running) return;
     completed = false;
+    if (key === duplicateKey) setFormStatus("");
     queue = queue.filter(function (q) { return keyOf(q.platform, q.text) !== key; });
     var button = sampleButton(key);
     if (button) {
@@ -360,7 +365,13 @@
     var customInput = document.getElementById("demo-custom-text");
     if (customInput) {
       customInput.addEventListener("input", function () {
-        if (customInput.value.trim()) setFormStatus("");
+        if (duplicateKey || customInput.value.trim()) setFormStatus("");
+      });
+    }
+    var customPlatform = document.getElementById("demo-custom-platform");
+    if (customPlatform) {
+      customPlatform.addEventListener("change", function () {
+        if (duplicateKey) setFormStatus("");
       });
     }
     form.addEventListener("submit", function (event) {
@@ -375,8 +386,11 @@
         text.focus();
         return;
       }
-      addToQueue(platform.value, value);
-      text.value = "";
+      if (addToQueue(platform.value, value) === false) {
+        setFormStatus(ALREADY_QUEUED, keyOf(platform.value, value));
+      } else {
+        text.value = "";
+      }
       text.focus();
     });
   }

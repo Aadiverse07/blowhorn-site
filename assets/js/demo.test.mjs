@@ -596,3 +596,41 @@ test("reduced-motion execution completes in 200ms per post with full consistency
   assert.equal(env.runBtn.disabled, false);
   assert.match(env.summaryEl.textContent, /^Posted 1 post across 1 platform as Muster\./);
 });
+
+test("duplicate custom post keeps the typed text and shows a status until it no longer applies", () => {
+  const env = createFakeDom();
+  const submit = (value) => {
+    env.customTextEl.value = value;
+    env.formEl._dispatch("submit");
+  };
+  const assertDuplicate = () => {
+    assert.equal(env.formStatusEl.hidden, false);
+    assert.equal(env.formStatusEl.textContent, "That post is already in the queue");
+  };
+  submit("Same post");
+  submit("Other post");
+
+  submit("  Same post ");
+  assertDuplicate();
+  assert.equal(env.customTextEl.value, "  Same post ");
+  assert.equal(env.boardEl.querySelectorAll("[data-demo-remove]").length, 2);
+
+  // Clears when the text changes, including emptying the box
+  env.customTextEl.value = "";
+  env.customTextEl._dispatch("input");
+  assert.equal(env.formStatusEl.hidden, true);
+
+  // Clears when the platform changes
+  submit("Same post");
+  assertDuplicate();
+  env.customPlatformEl._dispatch("change");
+  assert.equal(env.formStatusEl.hidden, true);
+
+  // Stays when another post is removed, clears when the queued copy is removed
+  submit("Same post");
+  env.boardEl.querySelectorAll("[data-demo-remove]")[1]._dispatch("click");
+  assertDuplicate();
+  env.boardEl.querySelectorAll("[data-demo-remove]")[0]._dispatch("click");
+  assert.equal(env.formStatusEl.hidden, true);
+  assert.equal(env.customTextEl.value, "Same post");
+});
