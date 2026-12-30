@@ -19,6 +19,7 @@ import contextlib
 import io
 import os
 import signal
+import socket
 import subprocess
 import tempfile
 import unittest
@@ -196,6 +197,16 @@ class CheckDocsLayoutTest(unittest.TestCase):
         code, err = run([str(self.site / "nowhere")])
         self.assertEqual(code, 2)
         self.assertIn("build the site first", err)
+
+    def test_the_server_queues_more_connections_than_chrome_opens(self) -> None:
+        # Nothing accepts here, as when a busy machine keeps the server's
+        # thread waiting. With Python's default queue of 5 the later
+        # connections are refused, reset or left hanging, by system (#1449).
+        with contextlib.ExitStack() as opened:
+            server = layout.SiteServer(("127.0.0.1", 0), layout.Handler)
+            opened.callback(server.server_close)
+            for _ in range(40):
+                opened.enter_context(socket.create_connection(server.server_address, timeout=5))
 
     def test_missing_chrome_is_an_error_not_a_pass(self) -> None:
         with mock.patch.dict(os.environ, {"CHROME_BIN": str(self.site / "no-chrome")}):

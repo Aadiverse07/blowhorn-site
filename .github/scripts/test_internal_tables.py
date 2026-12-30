@@ -8,6 +8,9 @@ repository, one page per way a table reaches the site, then opens each page
 in headless Chrome and presses each button (check_internal_tables.py). The
 deploy runs the same check on the real pages (make check-internal-tables).
 
+A second test drops requests on purpose, and holds the check to naming the file
+that did not load instead of reporting a broken button. It needs only Chrome.
+
 Needs Hugo, Go and Chrome. CI's runner has them; without them the test fails
 under CI and is skipped elsewhere. Run with `make test-scripts`.
 """
@@ -20,6 +23,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+import check_docs_layout
 import check_internal_tables
 from check_docs_layout import find_chrome
 from pinned_hugo import ROOT, hugo_binary, run_hugo
@@ -128,9 +132,9 @@ PRODUCT = {
 }
 
 
-def find_tools():
-    """Chrome, or the reason this machine cannot run the test."""
-    if not hugo_binary() or not shutil.which("go"):
+def find_tools(builds=True):
+    """Why this machine cannot run a test, or "" when it can. builds: the test builds the site."""
+    if builds and (not hugo_binary() or not shutil.which("go")):
         return "Hugo and Go are needed to build the internal site"
     try:
         find_chrome()
@@ -140,6 +144,7 @@ def find_tools():
 
 
 MISSING = find_tools()
+MISSING_CHROME = find_tools(builds=False)
 
 
 @unittest.skipIf(MISSING and not os.environ.get("CI"), MISSING)
@@ -158,6 +163,54 @@ class InternalTablesTest(unittest.TestCase):
             pages = check_internal_tables.check(build)
         self.assertEqual({p["path"]: p["tables"] for p in pages}, TABLES)
         self.assertEqual([(p["path"], p["problems"]) for p in pages if p["problems"]], [])
+
+
+# A page with one table and a small stand-in for cmp-table.js.
+SMALL_PAGE = """<!doctype html><html lang="en"><head><title>Page</title>
+<link rel="stylesheet" href="/{style}"><script src="/{script}" defer></script></head><body>
+<div data-cmp-block><button data-cmp-maximize>Maximize</button><table><tr><td>Cell</td></tr></table></div>
+<dialog id="cmp-dialog"><div></div><button data-cmp-fs>Full screen</button></dialog></body></html>"""
+SMALL_SCRIPT = """document.querySelector("[data-cmp-maximize]").onclick = () => {
+  const dialog = document.getElementById("cmp-dialog");
+  dialog.firstChild.replaceChildren(document.querySelector("table").cloneNode(true));
+  dialog.showModal();
+};"""
+
+
+class DroppingHandler(check_docs_layout.Handler):
+    """Closes the connection without an answer for any path with "dropped" in it."""
+
+    def do_GET(self):
+        if "dropped" not in self.path:
+            super().do_GET()
+
+
+@unittest.skipIf(MISSING_CHROME and not os.environ.get("CI"), MISSING_CHROME)
+class FailedLoadTest(unittest.TestCase):
+    def test_a_failed_load_is_named_and_not_reported_as_a_broken_button(self):
+        cases = {
+            "loaded": ("page.css", "page.js", []),
+            "script": ("page.css", "dropped.js", ["failed to load /dropped.js (no response)"]),
+            "style": ("dropped.css", "page.js", ["failed to load /dropped.css (no response)"]),
+            "missing": ("page.css", "missing.js", ["failed to load /missing.js (HTTP 404)"]),
+            "dropped-page": ("page.css", "page.js", ["the page did not load"]),
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory)
+            for name in ("page.css", "dropped.css"):
+                (build / name).write_text("td { color: red; }", encoding="utf-8")
+            for name in ("page.js", "dropped.js"):
+                (build / name).write_text(SMALL_SCRIPT, encoding="utf-8")
+            for name, (style, script, _) in cases.items():
+                (build / "internal" / name).mkdir(parents=True)
+                html = SMALL_PAGE.format(style=style, script=script)
+                (build / "internal" / name / "index.html").write_text(html, encoding="utf-8")
+            with mock.patch.object(check_docs_layout, "Handler", DroppingHandler):
+                pages = check_internal_tables.check(build)
+        self.assertEqual(
+            {p["path"]: p["problems"] for p in pages},
+            {f"/internal/{name}/index.html": problems for name, (_, _, problems) in cases.items()},
+        )
 
 
 if __name__ == "__main__":

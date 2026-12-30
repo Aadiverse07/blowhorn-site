@@ -10,6 +10,10 @@ assets/js/cmp-table.js. For each table it fails when:
 - pressing the button does not open the dialog with that table's visible rows;
 - the dialog has no Full screen button.
 
+A page whose own script or stylesheet did not load fails with that file's name
+instead, because its buttons cannot work without it. So does a page that did
+not load at all.
+
 A table inside another table's cell belongs to the outer one. Files under
 DOWNLOADS are sources a page offers for download, not pages.
 
@@ -42,12 +46,33 @@ const PAGES = __PAGES__;
 const post = (path, data) => fetch(path, { method: "POST", body: JSON.stringify(data) });
 const shown = (el) => el.getClientRects().length > 0;
 const rows = (el) => [...el.querySelectorAll("tr")].filter(shown).length;
+// The page's own scripts and stylesheets that did not arrive. The iframe's
+// load event fires without them, so the check asks the browser: a request the
+// server never answered has status 0, and a missing file has its error status.
+function failedLoads(doc) {
+  const win = doc.defaultView;
+  const entries = win.performance.getEntriesByType("resource");
+  const failed = [];
+  for (const el of doc.querySelectorAll("script[src], link[rel~=stylesheet][href]")) {
+    const url = new URL(el.src || el.href, doc.baseURI);
+    if (url.origin !== win.location.origin) continue;
+    const entry = entries.findLast((e) => e.name === url.href);
+    if (!entry || (entry.responseStatus >= 200 && entry.responseStatus < 400)) continue;
+    failed.push(url.pathname + (entry.responseStatus ? " (HTTP " + entry.responseStatus + ")" : " (no response)"));
+  }
+  return [...new Set(failed)];
+}
 function check(doc) {
+  if (!doc) return { tables: 0, problems: ["the page did not load"] };
   const problems = [];
   // The page list comes from the source, so a page with no table in the DOM
   // lost them, to an unclosed raw-text tag such as <title> for one.
   const dialog = doc.getElementById("cmp-dialog");
   const tables = [...doc.querySelectorAll("table")].filter((t) => !t.parentElement.closest("table"));
+  // Without its script a page has buttons that do nothing, so a failed load is
+  // the finding, not the buttons.
+  const failed = failedLoads(doc);
+  if (failed.length) return { tables: tables.length, problems: failed.map((path) => "failed to load " + path) };
   if (!tables.length) problems.push("the browser shows none of its tables");
   tables.forEach((table, i) => {
     const bad = (text) => problems.push("table " + (i + 1) + " of " + tables.length + ": " + text);
