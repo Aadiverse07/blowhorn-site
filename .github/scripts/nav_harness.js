@@ -9,12 +9,16 @@
                "steps": [ {"do": "enter", "id": "product"}, {"do": "leave", "id": ...},
                           {"do": "wait", "ms": 100}, {"do": "click", "id": ...},
                           {"do": "focus", "id": ...}, {"do": "escape"},
-                          {"do": "outside"}, {"do": "link"} ] }
+                          {"do": "outside"}, {"do": "link"}, {"do": "menu"},
+                          {"do": "focus-leave", "to": "outside"} ] }
    "focus" is a Tab onto a group's trigger: a Tab keydown, then focusout on the
    group that has focus (relatedTarget set) and focusin on the new one, as a
-   browser fires them. "click" is a press on a trigger: pointerdown, the same
+   browser fires them. "menu" clicks the Menu button. "focus-leave" is a
+   focusout on the header whose relatedTarget is page content ("outside"), the
+   Menu button ("inside") or nothing ("none"). "click" is a press on a trigger: pointerdown, the same
    focus move (unless "nofocus": true, as Safari does), then click.
-   Prints: { "openIds": [...], "openCount": n, "swap": bool, "samples": [...] }
+   Prints: { "openIds": [...], "openCount": n, "swap": bool, "menuOpen": bool,
+             "samples": [...] }
    A sample is { "after": step, "openCount", "mismatch", "swap" }, taken after
    each step and after every timer callback that fires during a wait; openCount
    is the larger of the .is-open groups and the aria-expanded=true triggers, and
@@ -191,6 +195,10 @@ function moveFocus(g, label) {
       fire("keydown", { key: "Tab" });
       moveFocus(g, label);
       break;
+    case "menu": toggle.dispatch("click"); break;
+    case "focus-leave":
+      header.dispatch("focusout", { relatedTarget: { outside, inside: toggle, none: null }[step.to] });
+      break;
     case "escape": fire("keydown", { key: "Escape" }); break;
     case "outside": fire("click", { target: outside }); break;
     case "link": fire("click", { target: group[ids[0]].li.querySelector("a") }); break;
@@ -204,5 +212,6 @@ process.stdout.write(JSON.stringify({
   openIds: open,
   openCount: open.length,
   swap: header.classList.contains("is-mm-swap"),
+  menuOpen: header.classList.contains("is-menu-open"),
   samples,
 }));

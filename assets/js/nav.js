@@ -5,7 +5,7 @@
 // group by hovering; the first click on a hover-opened group keeps it open.
 // Moving to a sibling group by hover or click swaps the open panel in one step. Below
 // 1080px the Menu button opens the whole nav as a sheet and groups expand in
-// place. Without this script the CSS opens panels on hover and focus instead.
+// place, and the sheet closes when focus leaves the header. Without this script the CSS opens panels on hover and focus instead.
 (function () {
   var header = document.querySelector('.site-header');
   if (!header) return;
@@ -123,6 +123,13 @@
       setSheet(toggle.getAttribute('aria-expanded') !== 'true');
     });
   }
+
+  // The open sheet covers the page, so focus must not move on behind it. A null
+  // relatedTarget (a press on something unfocusable) leaves the sheet open.
+  header.addEventListener('focusout', function (e) {
+    if (wide.matches || !e.relatedTarget || header.contains(e.relatedTarget)) return;
+    if (toggle && toggle.getAttribute('aria-expanded') === 'true') setSheet(false);
+  });
 
   document.addEventListener('keydown', function (e) {
     pressed = leftFor = null;

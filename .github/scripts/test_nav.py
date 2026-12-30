@@ -152,6 +152,15 @@ class NavTest(unittest.TestCase):
         out = run_nav(OPEN_PRODUCT, wide=False)
         self.assertEqual(out["openCount"], 0)
 
+    def test_focus_leaving_the_header_closes_the_narrow_sheet(self):
+        menu = {"do": "menu"}
+        out = run_nav([menu, click("product"), {"do": "focus-leave", "to": "outside"}], wide=False)
+        self.assertFalse(out["menuOpen"], "focus must not move on behind the sheet")
+        self.assertEqual(out["openCount"], 0)
+        for to in ("inside", "none"):
+            out = run_nav([menu, {"do": "focus-leave", "to": to}], wide=False)
+            self.assertTrue(out["menuOpen"], to)
+
 
 if __name__ == "__main__":
     unittest.main()
