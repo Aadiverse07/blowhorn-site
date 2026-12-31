@@ -297,7 +297,7 @@ test('fleet page shows the disk guard per computer, flags and unreachable ones i
   assert.match(html, /<td>bastion<\/td><td>ok<\/td><td class="n">20 min<\/td><td class="n" data-v="142">142 GB<\/td><td class="n">25 GB<\/td><td class="n">3<\/td>/);
   assert.match(html, /<td>mac<\/td><td><span class="hot">last run 130 minutes ago; still low: \/ 4 GB free<\/span><\/td>/);
   assert.match(html, /class="n hot" data-v="4"/);
-  assert.match(html, /gone<\/td><td colspan="7" class="stale">Unreachable: no readable status: &lt;timeout&gt;/);
+  assert.match(html, /gone<\/td><td colspan="6" class="stale">Unreachable: no readable status: &lt;timeout&gt;/);
 });
 test('fleet page flags a stale guard snapshot and a guard check that stopped', async () => {
   const old = { ...guardSnap, collected_at: '2020-01-01T00:00:00Z' };

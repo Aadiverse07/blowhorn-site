@@ -458,7 +458,7 @@ function guardTable(snap) {
   const rows = guardRows(snap)
     .map((c) => {
       if (!c.reachable) {
-        return `<tr><td>${escHtml(c.name)}</td><td colspan="7" class="stale">Unreachable: ${escHtml(c.error || 'no answer')}</td></tr>`;
+        return `<tr><td>${escHtml(c.name)}</td><td colspan="6" class="stale">Unreachable: ${escHtml(c.error || 'no answer')}</td></tr>`;
       }
       const state = c.flags ? `<span class="hot">${escHtml(c.flags)}</span>` : c.ok ? 'ok' : `failed (${escHtml(num(c.errors))} errors)`;
       const hot = c.low ? ' hot' : '';
