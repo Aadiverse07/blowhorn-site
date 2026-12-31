@@ -13,9 +13,8 @@
     ev.preventDefault();
     if (submitting) return;
     submitting = true;
-    // Disabling a focused button drops focus to the body.
-    var hadFocus = submitBtn && document.activeElement === submitBtn;
-    if (submitBtn) submitBtn.disabled = true;
+    // aria-disabled, not disabled, so a focused button keeps focus.
+    if (submitBtn) submitBtn.setAttribute('aria-disabled', 'true');
     var data = {};
     new FormData(form).forEach(function (value, key) {
       data[key] = value;
@@ -49,9 +48,7 @@
       })
       .finally(function () {
         submitting = false;
-        if (submitBtn) submitBtn.disabled = false;
-        // Give focus back unless the user has moved elsewhere meanwhile.
-        if (hadFocus && document.activeElement === document.body) submitBtn.focus();
+        if (submitBtn) submitBtn.removeAttribute('aria-disabled');
       });
   });
 })();

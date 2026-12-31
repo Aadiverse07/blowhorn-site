@@ -11,7 +11,12 @@ function load(reply) {
   let submit;
   let settle;
   const page = { activeElement: body, body };
+  const attributes = new Map();
+  let requests = 0;
   const button = {
+    setAttribute: (name, value) => attributes.set(name, value),
+    removeAttribute: (name) => attributes.delete(name),
+    getAttribute: (name) => attributes.get(name) ?? null,
     off: false,
     get disabled() { return this.off; },
     set disabled(value) {
@@ -32,6 +37,7 @@ function load(reply) {
     document: page,
     FormData: class { forEach() {} },
     fetch: () => new Promise((resolve, reject) => {
+      requests += 1;
       settle = () => (reply === "offline"
         ? reject(new Error("offline"))
         : resolve({ ok: reply === "success", text: async () => JSON.stringify({ ok: reply === "success" }) }));
@@ -41,6 +47,7 @@ function load(reply) {
     page,
     button,
     status,
+    requests: () => requests,
     submit: () => submit({ preventDefault() {} }),
     async finish() {
       settle();
@@ -56,15 +63,27 @@ const replies = {
 };
 
 for (const [reply, message] of Object.entries(replies)) {
-  test(`${reply}: focus returns to the button that had it`, async () => {
+  test(`${reply}: the button keeps focus during and after the request`, async () => {
     const env = load(reply);
     env.button.focus();
     env.submit();
-    assert.equal(env.page.activeElement, env.page.body);
+    assert.equal(env.page.activeElement, env.button);
+    assert.equal(env.button.disabled, false);
+    assert.equal(env.button.getAttribute("aria-disabled"), "true");
     await env.finish();
     assert.equal(env.status.textContent, message);
-    assert.equal(env.button.disabled, false);
+    assert.equal(env.button.getAttribute("aria-disabled"), null);
     assert.equal(env.page.activeElement, env.button);
+  });
+
+  test(`${reply}: a second submit while pending sends nothing`, async () => {
+    const env = load(reply);
+    env.submit();
+    env.submit();
+    assert.equal(env.requests(), 1);
+    await env.finish();
+    env.submit();
+    assert.equal(env.requests(), 2);
   });
 
   test(`${reply}: focus stays where the user moved it`, async () => {
@@ -75,12 +94,5 @@ for (const [reply, message] of Object.entries(replies)) {
     env.page.activeElement = elsewhere;
     await env.finish();
     assert.equal(env.page.activeElement, elsewhere);
-  });
-
-  test(`${reply}: a button without focus does not take it`, async () => {
-    const env = load(reply);
-    env.submit();
-    await env.finish();
-    assert.equal(env.page.activeElement, env.page.body);
   });
 }
