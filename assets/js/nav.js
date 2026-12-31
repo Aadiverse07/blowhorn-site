@@ -24,6 +24,11 @@
   if (toggle) toggle.hidden = false;
 
   function trig(li) { return li.querySelector('.mm-trigger'); }
+  // True while keyboard focus (focus-visible) is inside li. A mouse click does
+  // not match, so a group the pointer opened still closes when it leaves.
+  function keyboardFocusIn(li) {
+    try { return !!li.querySelector(':focus-visible'); } catch (e) { return li.contains(document.activeElement); }
+  }
   function setOpen(li, open) {
     var t = trig(li);
     t.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -48,7 +53,11 @@
     setOpen(li, true);
     if (swap) header.classList.add('is-mm-swap');
   }
+  // A group holding keyboard focus is not given up to a pointer passing over
+  // a sibling: the switch would hide the focused link. A click on the
+  // sibling's trigger is an explicit choice and still switches.
   function hoverOpen(li) {
+    if (groups.some(function (g) { return g !== li && isOpen(g) && keyboardFocusIn(g); })) return;
     switchTo(li);
     hovered = li;
   }
@@ -98,7 +107,13 @@
     li.addEventListener('pointerleave', function (e) {
       if (e.pointerType !== 'mouse' || !wide.matches || !hover.matches) return;
       clearTimeout(openTimer);
-      closeTimer = setTimeout(function () { setOpen(li, false); }, 220);
+      closeTimer = setTimeout(function () {
+        // Keyboard focus inside the group keeps it open: closing would hide
+        // the focused link and drop focus to the page. A focus change out of
+        // the group or Escape closes it instead.
+        if (keyboardFocusIn(li)) return;
+        setOpen(li, false);
+      }, 220);
     });
     li.addEventListener('focusout', function (e) {
       if (!wide.matches || li.contains(e.relatedTarget)) return;
