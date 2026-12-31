@@ -13,7 +13,8 @@
     ev.preventDefault();
     if (submitting) return;
     submitting = true;
-    if (submitBtn) submitBtn.disabled = true;
+    // aria-disabled, not disabled, so a focused button keeps focus.
+    if (submitBtn) submitBtn.setAttribute('aria-disabled', 'true');
     var data = {};
     new FormData(form).forEach(function (value, key) {
       data[key] = value;
@@ -47,7 +48,7 @@
       })
       .finally(function () {
         submitting = false;
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) submitBtn.removeAttribute('aria-disabled');
       });
   });
 })();
