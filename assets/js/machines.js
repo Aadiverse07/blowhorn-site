@@ -169,8 +169,10 @@
     var chick = stage.querySelector('.machines-node:not(.is-mate):not(.is-add) img');
     var n = stage.querySelectorAll('.machines-node:not(.is-add)').length;
     function post(name, text, mate) {
-      var m = minute++;
-      var hh = '09:' + (m < 10 ? '0' : '') + (m % 60);
+      // Minutes since 09:00 become HH:MM, so the feed rolls over the hour
+      // and every value stays a valid, zero-padded, increasing time.
+      var total = 9 * 60 + minute++;
+      var hh = pad(Math.floor(total / 60) % 24) + ':' + pad(total % 60);
       var li = document.createElement('li');
       if (mate) li.className = 'is-mate';
       li.innerHTML = '<time></time><span><b></b></span>';
