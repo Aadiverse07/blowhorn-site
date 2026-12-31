@@ -191,3 +191,64 @@ test('army.js pauses auto-rotation on hidden tab and stops on live reduced-motio
   motionHandler();
   assert.equal(clearedIntervals, 2);
 });
+
+test('machines.js battalion feed keeps valid, increasing HH:MM times past the first hour', () => {
+  let tickReport = null;
+  const posted = [];
+  const feed = makeNode({
+    firstChild: null,
+    querySelectorAll: () => [],
+    insertBefore(li) { posted.push(li); },
+  });
+  const stage = makeNode({
+    qa: { '.machines-node': [], '.machines-packets i': [], '.machines-node:not(.is-add)': [] },
+  });
+  const panel = makeNode({
+    attrs: { 'data-machines-only': 'battalion-map' },
+    q: {
+      '.machines-map-stage': stage,
+      '[data-battalion="feed"]': feed,
+      '[data-battalion="count"]': makeNode(),
+    },
+  });
+  const win = {
+    innerHeight: 800,
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    IntersectionObserver: class {
+      constructor(cb) { win.io = cb; }
+      observe() {}
+    },
+  };
+  const doc = {
+    hidden: false,
+    querySelectorAll: (sel) => (sel === '.machines-panel' ? [panel] : []),
+    addEventListener() {},
+    createTextNode: (text) => ({ text }),
+    createElement: () => {
+      const time = makeNode();
+      return makeNode({
+        q: { time, b: makeNode(), span: makeNode({ appendChild() {} }) },
+      });
+    },
+  };
+
+  runInNewContext(machinesSrc, {
+    window: win,
+    document: doc,
+    IntersectionObserver: win.IntersectionObserver,
+    setInterval: (fn) => { tickReport = fn; return 1; },
+    clearInterval() {},
+  });
+  win.io([{ isIntersecting: true, intersectionRatio: 0.5, intersectionRect: { height: 400 } }]);
+
+  for (let i = 0; i < 70; i += 1) tickReport();
+  const times = posted.map((li) => li.querySelector('time').textContent);
+  const stamps = posted.map((li) => li.querySelector('time').getAttribute('datetime'));
+
+  assert.equal(times.length, 70);
+  times.forEach((t) => assert.match(t, /^\d\d:\d\d$/));
+  assert.deepEqual(stamps, times);
+  assert.deepEqual(times.slice(0, 2), ['09:04', '09:05']);
+  assert.deepEqual(times.slice(55, 58), ['09:59', '10:00', '10:01']);
+  for (let i = 1; i < times.length; i += 1) assert.ok(times[i] > times[i - 1], `${times[i]} follows ${times[i - 1]}`);
+});
