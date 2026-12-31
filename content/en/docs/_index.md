@@ -1,7 +1,7 @@
 ---
 title: "Blowhorn docs"
 linkTitle: "Docs"
-description: "Tutorials, how-to guides, reference, and explanation for the Blowhorn app for macOS."
+description: "Tutorials, how-to guides, reference, and explanation for the Blowhorn desktop app and Chrome extension."
 layout: "landing"
 cascade:
   type: "docs"

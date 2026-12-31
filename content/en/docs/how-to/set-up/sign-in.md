@@ -11,7 +11,7 @@ you can run and which platforms you can post to.
 
 **Early access:** sign in from the command line or from the desktop app.
 Both go through your browser, and the command line keeps a Blowhorn API
-token in the macOS Keychain.
+token in your computer's credential store.
 
 ## From the command line
 
@@ -28,7 +28,8 @@ back to Blowhorn and the command:
 1. keeps a Blowhorn API token: Blowhorn issues it for this sign-in, and
    it is separate from your browser session. It is listed, named Blowhorn,
    among your tokens in Blowhorn, where you can revoke it. The command
-   keeps it in the macOS Keychain, or elsewhere in a `cloud-token` file only
+   keeps it in your computer's credential store (the Keychain on a Mac,
+   Credential Manager on Windows), or elsewhere in a `cloud-token` file only
    you can read, beside `cloud.yaml`, and never prints it. Signing in again
    revokes the token the previous sign-in kept; if that fails, the command
    says so and you can revoke it in Blowhorn's token list.
@@ -85,7 +86,7 @@ If the sign-in ran in Google Chrome with the Blowhorn extension installed, the t
 closes itself a moment later. Anywhere else, including a first sign-in before you
 have installed the extension, it stays open: close it, or choose **Return to Blowhorn**
 to bring the app forward. The token is kept by Blowhorn's command line, never by
-the app. If the browser stays on an update page, update Blowhorn. If it stays on a Blowhorn error page instead, the sign-in was refused: no answer comes back. If Blowhorn cannot be reached at all, the app says it could not reach cloud.blowhorn.ai: check your connection, then try again. If you signed in but macOS would not let Blowhorn save the sign-in in your Keychain, guided setup says **Sign-in didn't finish**: quit Blowhorn, open it again, then sign in. In guided setup, **Cancel** on the
+the app. If the browser stays on an update page, update Blowhorn. If it stays on a Blowhorn error page instead, the sign-in was refused: no answer comes back. If Blowhorn cannot be reached at all, the app says it could not reach cloud.blowhorn.ai: check your connection, then try again. If you signed in but your computer would not let Blowhorn save the sign-in in its credential store, guided setup says **Sign-in didn't finish**: quit Blowhorn, open it again, then sign in. In guided setup, **Cancel** on the
 waiting screen stops the wait at once; left alone, the app tells you
 you're not signed in once the wait runs out. Try again, and if that page
 comes back, send us its message.
