@@ -1027,6 +1027,9 @@ body.docs { --measure: var(--measure-docs); }
 .is-menu-open .mm-toggle-bars span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 @media (max-width: 1079px) {
+  /* Without the script every group is listed open, so the header is taller
+     than the screen and has to scroll away with the page. */
+  .site-header:not(.is-enhanced) { position: relative; }
   .site-header .wrap { flex-wrap: wrap; }
   .mm-toggle { display: inline-flex; margin-left: auto; order: 2; }
   .site-cta { display: none; }
