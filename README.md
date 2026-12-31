@@ -78,6 +78,11 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `test-proof-rotation` | `node --test` for pausing social-proof rotation until both pointer and focus leave (`assets/js/proof-rotation.test.mjs`) | `test-scripts` |
 | `test-resources` | `node --test` for resources page category filtering, pressed state and hash deep-linking (`assets/js/resources.test.mjs`) | `test-scripts` |
 | `test-pagefind-search` | `node --test` for Pagefind search modal focus and asset loading (`assets/js/pagefind-search.test.mjs`) | `test-scripts` |
+| `test-docs-copy-markdown` | `node --test` for the docs Copy as Markdown script (`assets/js/docs-copy-markdown.test.mjs`) | `test-scripts` |
+| `test-docs-toc-scrollspy` | `node --test` for the docs table of contents scrollspy (`assets/js/docs-toc-scrollspy.test.mjs`) | `test-scripts` |
+| `test-docs-toggle` | `node --test` for the docs menu toggle (`assets/js/docs-toggle.test.mjs`) | `test-scripts` |
+| `test-offline-search` | `node --test` for the offline docs search (`assets/js/offline-search.test.mjs`) | `test-scripts` |
+| `test-tabs` | `node --test` for the tabs script (`assets/js/tabs.test.mjs`) | `test-scripts` |
 | `test-support` | Worker intake/forwarding tests and progressive contact-field tests | `test-scripts` |
 | `test-download` | `node --test` for the download page's scripts (`assets/js/download.test.mjs`, `assets/js/download-thanks.test.mjs`): the Windows waitlist form in both Windows card states, the setup step picked for the visitor's system, the release lookup (the pinned desktop release's size and date, the newest `axi-vX.Y.Z` version), and that /download/thanks/ only downloads on a fresh visit | `test-scripts` |
 | `test-asset-catalog` | `node --test` for the asset catalog search and grid paging (`assets/js/asset-catalog.test.mjs`) | `test-scripts` |
@@ -86,7 +91,7 @@ Every CI step that runs repository logic is a make target, and the workflow call
 | `test-build-windows` | `node --test` for how `build-windows.yml`'s win11 path splits the product's packaging plan between win11 and the signing job (`.github/scripts/build-windows/package_part.test.mjs`) | `test-scripts` |
 | `test-cloud-auth-smoke` | `cargo fmt --check`, clippy with `-D warnings` and the unit tests of the Cloud auth smoke driver (`.github/scripts/cloud-auth-smoke/`, a Rust crate); no network or secrets. Outside CI it is skipped with a note when cargo is missing, and on native Windows, where the driver's Unix APIs do not build (use WSL) | `workflow-checks.yml`, `test-scripts` |
 | `cloud-auth-smoke-build` | `cargo build --release --locked` for the Cloud auth smoke driver, before any step that gets the smoke secrets | `cloud-auth-smoke.yml` |
-| `test-scripts` | unit tests for the check scripts in `.github/scripts/`, plus the activity-feed, home-signal, proof-rotation, resources, Pagefind search, download, asset-catalog, image-lightbox, card-deal, platform-deck, pains, support and win11 packaging-split tests, and the Cloud auth smoke driver's checks | `site.yml` and `workflow-checks.yml` (`test-scripts-site`, `test-scripts-workflows`) |
+| `test-scripts` | unit tests for the check scripts in `.github/scripts/`, plus the activity-feed, home-signal, proof-rotation, resources, Pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, offline search, tabs, download, asset-catalog, image-lightbox, card-deal, platform-deck, pains, support and win11 packaging-split tests, and the Cloud auth smoke driver's checks | `site.yml` and `workflow-checks.yml` (`test-scripts-site`, `test-scripts-workflows`) |
 | `site-check` | one production build, then the checks below | `site.yml` |
 | `site-check-pin` | `site-check` without `check-docs-layout` and `check-platform-deck`, for a run that only moves the download pin | `site.yml` |
 | `pin-only` | prints whether this run changes only `data/download.json` since the last green one on master | `site.yml` |

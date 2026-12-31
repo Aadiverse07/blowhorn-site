@@ -646,6 +646,26 @@ test-resources:
 test-pagefind-search:
 	node --test assets/js/pagefind-search.test.mjs
 
+## Unit tests for the docs Copy as Markdown script: shortcode stripping, relative-link resolution and the copy fallback.
+test-docs-copy-markdown:
+	node --test assets/js/docs-copy-markdown.test.mjs
+
+## Unit tests for the docs table of contents scrollspy: the rail and inline copy stay current only after crossing a heading.
+test-docs-toc-scrollspy:
+	node --test assets/js/docs-toc-scrollspy.test.mjs
+
+## Unit tests for the docs menu toggle: open and close behavior, focus handling and Escape.
+test-docs-toggle:
+	node --test assets/js/docs-toggle.test.mjs
+
+## Unit tests for the offline docs search: lazy loading, result rendering and keyboard navigation.
+test-offline-search:
+	node --test assets/js/offline-search.test.mjs
+
+## Unit tests for the tabs script: keyboard navigation, hash deep-linking and cross-tab sync.
+test-tabs:
+	node --test assets/js/tabs.test.mjs
+
 ## The check-script tests that read a workflow file, so a workflow change can break them. They run in workflow-checks.yml, with the workflow lint. Any other test_*.py in .github/scripts is a site test and runs in site.yml (a new test defaults to the site).
 WORKFLOW_TESTS ?= test_attach_windows test_cut_windows test_build_dmg test_build_windows test_windows_update_lab_workflow test_internal_catalog_mounts test_product_ci_run test_product_ci_tip test_publish_dmg_workflow test_regenerate_schemas test_release_desktop test_reuse_linux_gates test_site_preview test_sync_docs_workflow
 SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildcard .github/scripts/test_*.py)))))
@@ -654,8 +674,8 @@ SITE_TESTS ?= $(filter-out $(WORKFLOW_TESTS),$(sort $(basename $(notdir $(wildca
 test-scripts-workflows:
 	PYTHONPATH=.github/scripts python3 -m unittest $(WORKFLOW_TESTS)
 
-## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search, machines panel, nav dropdown, proof-rotation and cookie notice tests. What site.yml runs.
-test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-action-filter test-demo test-machines-army test-signup test-consent
+## The site's own tests: the other check-script tests in .github/scripts/, then the hero activity feed, hero demo, download page, asset catalog, image lightbox, card deal, action filter, platform deck, internal worker, support, win11 packaging-split, resources, pagefind search, docs copy-markdown, docs toc scrollspy, docs toggle, offline search, tabs, machines panel, nav dropdown, proof-rotation and cookie notice tests. What site.yml runs.
+test-scripts-site: test-internal-worker test-activity-feed test-download test-home-signal test-onboarding test-asset-catalog test-image-lightbox test-card-deal test-platform-deck test-pains test-proof-rotation test-nav-dropdown test-support test-build-windows test-resources test-pagefind-search test-docs-copy-markdown test-docs-toc-scrollspy test-docs-toggle test-offline-search test-tabs test-action-filter test-demo test-machines-army test-signup test-consent
 	PYTHONPATH=.github/scripts python3 -m unittest $(SITE_TESTS)
 
 ## Every check-script test: test-scripts-site, then test-scripts-workflows and the Cloud auth smoke driver's checks.
@@ -1009,6 +1029,11 @@ clean:
 	test-resources \
 	test-machines-army \
 	test-pagefind-search \
+	test-docs-copy-markdown \
+	test-docs-toc-scrollspy \
+	test-docs-toggle \
+	test-offline-search \
+	test-tabs \
 	preview-internal \
 	check-blowhorn \
 	test-scripts \
