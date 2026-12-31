@@ -452,7 +452,7 @@ check-action-matrix: site-build
 check-platform-pages: site-build
 	python3 .github/scripts/check_platform_pages.py $(BUILD_DIR)
 
-SITE_CHECKS := check-schemas validate-html check-docs-headings check-docs-readability check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-platform-deck check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image check-home-seo
+SITE_CHECKS := check-schemas validate-html check-docs-headings check-docs-readability check-docs-strikethrough check-links check-third-party check-security-headers check-urls check-no-internal check-theme check-platform-docs check-naming check-action-matrix check-platform-pages check-download-links check-download-page check-install-cta check-docs-layout check-platform-deck check-header-nojs check-feeds check-brand-kits check-tells check-tips check-api-reference check-tokens check-og-image check-home-seo
 
 ## Build for production once, then validate-html, check-links, check-third-party and check-urls, plus check-schemas (what site.yml runs).
 site-check: $(SITE_CHECKS)
@@ -483,6 +483,10 @@ check-docs-layout: site-build
 ## Production build, then step the home page's platform deck in headless Chrome from 320 to 1440px and fail if a logo leaves its card or the left of its platform name at any point of a transition, a card in view shows no logo or two, or a card reaches outside the stage (issue #1350). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
 check-platform-deck: site-build
 	python3 .github/scripts/check_platform_deck.py $(BUILD_DIR)
+
+## Production build, then scroll the home page in headless Chrome with scripts off, at 390 and 1024px, and fail if the header stays in view (issue #1500). Needs Google Chrome or Chromium (CHROME_BIN to pick one).
+check-header-nojs: site-build
+	python3 .github/scripts/check_header_nojs.py $(BUILD_DIR)
 
 ## Production build, then fail if the Brand page links a kit zip the build does not publish, or states its size wrong.
 check-brand-kits: site-build
@@ -919,6 +923,7 @@ clean:
 .PHONY: \
 	check-schemas \
 	check-platform-deck \
+	check-header-nojs \
 	check-brand-kits \
 	check-naming \
 	check-download-links \
