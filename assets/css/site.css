@@ -1749,6 +1749,11 @@ html[data-hero-art="fan"] .platforms-fan { display: none; }
 .download-requirements .label { margin-bottom: var(--space-2); }
 .download-requirements .h3 { margin: 0; }
 .download-requirements-note { margin: var(--space-2) 0 0; }
+.download-requirements-note a {
+  text-decoration: underline;
+  text-decoration-thickness: var(--stroke-hairline);
+  text-underline-offset: 3px;
+}
 .download-requirements-list {
   display: grid;
   gap: var(--space-3);
